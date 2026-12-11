@@ -1,8 +1,8 @@
 ---
 name: definition
-description: "This skill should be used when the developer runs /task:definition or asks to \"define a task\", \"create a task file\" or \"turn this description into a task\". It turns an initial description of a change into a task file in tasks/ from TASK_TEMPLATE.md: goal, verifiable acceptance criteria, scope, open decisions, and readiness for investigation.\n"
+description: "This skill should be used when the developer runs /task:definition or asks to \"define a task\", \"create a task file\" or \"turn this description into a task\". It turns an initial description of a change into a task file using the project’s selected template: goal, verifiable acceptance criteria, scope, open decisions, and readiness for investigation.\n"
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Task definition: initial description → tasks/<task>.md
@@ -14,10 +14,10 @@ This is the first phase of the task workflow: `/task:definition` → `/task:inve
 ## Inputs
 
 - The developer's initial description of the desired change, problem or outcome is the **only** source of scope. It may be one sentence or a filled-in brief (see Developer brief below).
-- Read in full: `AGENTS.md` (especially scope and approval, and task records), "Define a task" in `docs/AI_WORKFLOW.md`, and `tasks/TASK_TEMPLATE.md`. Follow their rules, and link to them instead of repeating them.
-- Read only the parts of other docs that this task touches: the relevant sections of `docs/PRODUCT_REQUIREMENTS.md`; the story this task implements in `IMPLEMENTATION_PLAN.md`, if there is one; the modules and rules (`AR-xx`) it touches in `ARCHITECTURE.md`, if that exists; `docs/TESTING.md` for test levels, manual platform smoke tests and the Supabase local stack; and `docs/FEATURE_IMPLEMENTATION.md` or `docs/BACKEND_CONTRACTS.md` when the task changes those mechanisms.
+- Read in full: `AGENTS.md` (especially scope and approval, and task records), "Define a task" in `docs/AI_WORKFLOW.md`, and the template selected by that workflow. Follow their rules, and link to them instead of repeating them.
+- Read only the parts of other docs that this task touches: the relevant sections of `docs/PRODUCT_REQUIREMENTS.md`; the story this task implements in `IMPLEMENTATION_PLAN.md`, if there is one; the modules and rules (`AR-xx`) it touches in `ARCHITECTURE.md`, if that exists; `docs/TESTING.md` for test levels, manual platform smoke tests and the project’s authorized backend test environment; and `docs/FEATURE_IMPLEMENTATION.md` or `docs/BACKEND_CONTRACTS.md` when the task changes those mechanisms.
 - If the task implements a plan story (`S-xxx`), that story's outcome and acceptance criteria are your starting point. Cite its ID in Goal.
-- Destination: `tasks/<task-slug>.md`. Template: the full `TASK_TEMPLATE.md`. If the developer gave no file name, propose one. If the task looks eligible for `TASK_TEMPLATE_LIGHT.md`, say so in the outline, but use the full template unless the developer switches.
+- Select the task template using the target repository’s task-definition rules. Propose a filename if needed. Throughout this skill, map section names to the selected template’s fields and omit absent sections. Keep lightweight tasks in their one-cycle format.
 
 ## Ground rules
 
@@ -25,8 +25,8 @@ This is the first phase of the task workflow: `/task:definition` → `/task:inve
 2. **Don't settle decisions silently.** Architecture, security, payment, database or Row Level Security, dependency and provider decisions go under Open Questions with the work they block, as `AGENTS.md` scope and approval requires. Never record a significant decision as approved without the developer's instruction. Keep integration-design questions separate from provider selection.
 3. **Edit developer-authored sections only.** Fill Goal through Open Questions. Leave AI Investigation, Step Results, Remaining Work and Verification Results as template placeholders. Leave every checkbox in Acceptance Criteria and Definition of Done unchecked. Mark a section that doesn't apply as N/A, with the reason.
 4. **Make every criterion observable and verifiable.** Use the format below. Each criterion names its verification: a test level (unit, widget or integration), a backend check, or a manual smoke check on a named platform, device or browser. Where relevant, include at least one error or edge case. Don't write vague criteria such as "works correctly" or "handles errors".
-5. **Name the platforms.** State the affected platforms: customer iOS/Android, owner iOS/Android/web, or the Raspberry Pi controller. When behaviour depends on platform capabilities, such as scanning, payments or hardware, give the required behaviour and its verification for each platform.
-6. **Name backend checks.** For changes to the Supabase schema, Row Level Security policies or backend functions, name the migration, validation, authorization, store-isolation and trusted-operation checks from `docs/TESTING.md`, or give the reason one is N/A.
+5. **Name the platforms.** Derive affected applications and platforms from the task and project instructions. Describe platform-specific behavior and its verification where capabilities differ.
+6. **Name backend checks.** Use the project testing guide to identify applicable migration, validation, authorization and data-isolation checks for backend changes.
 7. **Don't invent targets.** Check whether accessibility, responsiveness, performance or offline behaviour affects acceptance. Record the constraints that apply. If a target is needed but unknown, it becomes an open question.
 8. **Keep scope minimal.** Expected Scope lists only what the acceptance criteria need, and related work goes under Out of Scope. If the description bundles independent outcomes, propose splitting it into separate tasks.
 9. **List only real paths.** Relevant Existing Code lists paths you have confirmed exist. You may search the repository to find and confirm them. Don't analyze implementations or plan steps; that is investigation.
@@ -68,7 +68,7 @@ Stop and wait for the developer to answer or change the outline. If no one is th
   - `Ready`: no open questions.
   - `Ready with open questions`: none of them blocks investigation, only later implementation.
   - `Not ready`: the goal or acceptance criteria are unclear, or an open question blocks investigation itself. Give the reason.
-- **Next:** when ready, the command to continue, for example `/task:investigation tasks/<task-slug>.md`.
+- **Next:** when ready, the next phase specified by the selected workflow, for example `/task:investigation tasks/<task-slug>.md`.
 
 ## Self-check before reporting (fix problems, don't just report them)
 

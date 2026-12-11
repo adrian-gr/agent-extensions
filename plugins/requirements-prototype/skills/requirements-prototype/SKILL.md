@@ -109,6 +109,8 @@ let the rails scroll with the page.
 
 ### Requirements coverage
 
+When the prototype demonstrates multiple releases, label deferred or future flows in the coverage rail using the owning release plan. Keep them reachable and distinguish demonstrated behavior from release scope.
+
 - Keep `REQS` grouped by the source document's sections. Each row has a short requirement label,
   a `shows()` check that is true only when the screen in front of the reviewer proves the
   requirement, and a `go` jump that takes the reviewer there. Keep the two apart: landing where

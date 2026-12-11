@@ -104,7 +104,7 @@ duplicate work to reach a ratio.
 6. Stop for explicit developer approval. Record next to the plan: approval date, plan
    revision (task-file commit or content hash), checkout path, HEAD and relevant
    pre-existing changes. Silence or permission to investigate is not approval. Reuse
-   an approval only while all recorded items are unchanged.
+   an approval when the intended checkout, authorized scope, target contracts and completion criteria still match. Inspect intervening changes and record an updated baseline for immaterial differences such as unrelated edits. Renew approval when a change invalidates the authorized plan.
 
 ## 4. Delegate implementation (after approval)
 

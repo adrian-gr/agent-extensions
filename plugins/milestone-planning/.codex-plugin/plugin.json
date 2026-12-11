@@ -1,6 +1,6 @@
 {
   "name": "milestone-planning",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Turn a product requirements file (e.g. PRODUCT_REQUIREMENTS.md) into IMPLEMENTATION_PLAN.md: features, user stories with acceptance criteria, and their assignment to milestones.",
   "author": {
     "name": "Adrian Grigorov"

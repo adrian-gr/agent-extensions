@@ -69,7 +69,7 @@ Where relevant, acceptance criteria must include at least one error or edge case
 ## Structure of IMPLEMENTATION_PLAN.md
 
 1. **Summary**: 3–5 lines covering scope, number of milestones and stories, and the top risks.
-2. **Assumptions & Open Questions**: table with columns `# | Question | Assumption used | Affects (story IDs)`.
+2. **Assumptions & Open Questions**: table with columns `# | Question | Assumption used | Affects (story IDs) | Decision needed by`.
 3. **Technology decision** (only if the framework is undecided): table with columns `Driver | Requirements | Why it matters`, followed by the ID of the decision spike.
 4. **Milestone overview**: table with columns `Milestone | Goal | Features | # Stories | Exit criteria`.
 5. **Features → Milestones**: table with columns `Feature | Description | Requirements | Milestone(s)`. If a feature spans milestones, say which part lands where.
@@ -85,5 +85,5 @@ Where relevant, acceptance criteria must include at least one error or edge case
 - There are no `L` stories and no vague acceptance criteria ("works correctly", "handles errors").
 - Every milestone has exit criteria that can be checked by using the app.
 - All Must-have requirements are in the MVP milestone or earlier.
-- Every open question appears in the Open Questions table.
+- Every open question appears in the Open Questions table. Schedule each blocking decision before its first dependent story starts, including ordering within the same milestone.
 - If the framework is undecided, no story except the decision spike names a framework, language or package.

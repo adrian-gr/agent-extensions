@@ -6,7 +6,8 @@ description: >-
   logos, brand assets, posters, and marketing graphics. Use when asked for SOTA design,
   visual polish, or less generic AI aesthetics. Supports lite, full (default), ultra, and
   off. For faithful implementation of an approved mockup, prefer a design-handoff skill
-  when available. Skip purely non-visual tasks.
+  when available. Otherwise identify the approved reference, preserve its design decisions,
+  render the implementation on the relevant surfaces, and record visible deviations. Skip purely non-visual tasks.
 ---
 
 # Visual Design

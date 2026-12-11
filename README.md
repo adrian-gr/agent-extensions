@@ -5,7 +5,7 @@ marketplace for Claude Code and Codex.
 
 | Plugin | Skills | What it does |
 | --- | --- | --- |
-| `task` | `definition`, `investigation`, `implementation` | Define a task file, plan its steps, implement one authorized step at a time. See [plugins/task](plugins/task/README.md). |
+| `task` | `definition`, `investigation`, `implementation`, `review-fixes` | Define a task, plan and implement its steps, and address verified review findings. See [plugins/task](plugins/task/README.md). |
 | `milestone-planning` | `milestone-planning` | `PRODUCT_REQUIREMENTS.md` → `IMPLEMENTATION_PLAN.md` with stories and milestones. |
 | `architecture` | `architecture` | Requirements + plan → `ARCHITECTURE.md` and ADRs. |
 | `docstail` | `docstail` | Create, simplify, review or audit repository documentation. |
@@ -44,6 +44,7 @@ Hermes installs skills, not plugins. Install each skill by its path:
 hermes skills install adrian-gr/agent-extensions/plugins/task/skills/definition
 hermes skills install adrian-gr/agent-extensions/plugins/task/skills/investigation
 hermes skills install adrian-gr/agent-extensions/plugins/task/skills/implementation
+hermes skills install adrian-gr/agent-extensions/plugins/task/skills/review-fixes
 hermes skills install adrian-gr/agent-extensions/plugins/milestone-planning/skills/milestone-planning
 hermes skills install adrian-gr/agent-extensions/plugins/architecture/skills/architecture
 hermes skills install adrian-gr/agent-extensions/plugins/docstail/skills/docstail
@@ -52,7 +53,7 @@ hermes skills install adrian-gr/agent-extensions/plugins/requirements-prototype/
 ```
 
 Skills land in `~/.hermes/skills/` without a plugin prefix, so the `task` skills are
-`definition`, `investigation` and `implementation`.
+`definition`, `investigation`, `implementation` and `review-fixes`.
 
 **Other agents**: each skill is a plain [Agent Skills](https://agentskills.io) folder at
 `plugins/<plugin>/skills/<skill>/SKILL.md`. Copy it into the agent's skills directory.

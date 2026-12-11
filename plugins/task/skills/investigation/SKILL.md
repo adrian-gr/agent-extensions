@@ -2,7 +2,7 @@
 name: investigation
 description: "This skill should be used when the developer runs /task:investigation or asks to \"investigate the task\", \"plan the task\" or \"fill the AI Investigation section\". It investigates a defined task file in tasks/: traces acceptance criteria to code and tests, proposes steps, files, tests and decisions, and identifies the first step. No implementation.\n"
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Task investigation: tasks/<task>.md → AI Investigation and a plan
@@ -14,13 +14,13 @@ This is the second phase of the task workflow: `/task:definition` → `/task:inv
 ## Inputs
 
 - The task file `tasks/<task>.md`. Its developer-authored sections (Goal through Open Questions) are the **contract**: the only source of scope and acceptance. Read the whole file first.
-- Read `AGENTS.md` (investigation and implementation, scope and approval, task records), "Plan implementation steps" in `docs/AI_WORKFLOW.md`, and the field instructions under AI Investigation in `tasks/TASK_TEMPLATE.md`.
-- Read the parts of other docs that the task links to or touches: the PRD sections and plan story it cites; the `ARCHITECTURE.md` sections and `AR-xx` rules for the modules it touches, if that file exists; `docs/TESTING.md` for the verification cadence, manual platform smoke tests and the Supabase local stack; and `docs/FEATURE_IMPLEMENTATION.md` or `docs/BACKEND_CONTRACTS.md` when the task changes those mechanisms. Link to these docs; don't copy them.
+- Read `AGENTS.md` (investigation and implementation, scope and approval, task records), "Plan implementation steps" in `docs/AI_WORKFLOW.md`, and the field instructions in the template selected for this task. For lightweight tasks, record authorized investigation in the existing context and verification plan fields. Apply the full-template subsection guidance below only where corresponding fields exist.
+- Read the parts of other docs that the task links to or touches: the PRD sections and plan story it cites; the `ARCHITECTURE.md` sections and `AR-xx` rules for the modules it touches, if that file exists; `docs/TESTING.md` for the verification cadence, manual platform smoke tests and the project’s backend test environment; and `docs/FEATURE_IMPLEMENTATION.md` or `docs/BACKEND_CONTRACTS.md` when the task changes those mechanisms. Link to these docs; don't copy them.
 - Authorization: running this skill on a task authorizes **investigation of that task only**. Any wider authorization must come from the developer, in their message or in the task's Execution Approach.
 
 ## Ground rules
 
-1. **Investigate; don't implement.** The only change you make is to the AI Investigation section of the task file. Don't change code, tests, docs, config, dependencies or other task sections. Run only commands that change nothing in the repository or outside it: searches, `git log` and `git blame`, listing scripts, and optionally analysis or the existing tests to get a baseline. Never run migrations, code generation that writes files, dependency installs, or anything against local services or remote environments.
+1. **Investigate; don't implement.** The only change you make is to the investigation fields identified above of the task file. Don't change code, tests, docs, config, dependencies or other task sections. Run only commands that change nothing in the repository or outside it: searches, `git log` and `git blame`, listing scripts, and optionally analysis or the existing tests to get a baseline. Never run migrations, code generation that writes files, dependency installs, or anything against local services or remote environments.
 2. **The definition is the contract.** Don't edit Goal through Open Questions. If investigation shows that they're wrong or incomplete (a wrong path, a missing platform, a missing criterion, too narrow a scope), record the proposed change in Files, Tests or Risks / Decisions. List it in the report for the developer to apply.
 3. **Trace; don't assume.** Every claim about current behaviour cites a path and a symbol. Read the code that will change and its tests, not just the file names. Mark anything you couldn't confirm as `unverified`.
 4. **Follow existing patterns.** Base the plan on the closest existing implementation and name it. A new pattern, layer or library is a decision (rule 6).
@@ -39,7 +39,7 @@ This is the second phase of the task workflow: `/task:definition` → `/task:inv
 2. Read the docs listed under Inputs.
 3. For each acceptance criterion, find the current behaviour, the code that will change, the tests that cover it, and the gap.
 4. Find the closest existing implementation to follow, and its tests.
-5. Check that the commands, working directories and prerequisites named in the Testing section exist: package scripts, test directories, Supabase config.
+5. Check that the commands, working directories and prerequisites named in the Testing section exist: package scripts, test directories, project-specific test configuration.
 6. List the risks, the decisions, and any external setup or access blockers.
 
 **Stop without writing** if any of these is true. Report your findings and questions instead.
