@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "task",
-      "description": "Task workflow for AI-assisted development: define a task file from TASK_TEMPLATE.md, investigate it and plan the steps, then implement one authorized step at a time.",
+      "description": "Define tasks, investigate and plan their steps, implement authorized changes, and address verified review findings.",
       "version": "0.1.0",
       "source": "./plugins/task",
       "category": "development"

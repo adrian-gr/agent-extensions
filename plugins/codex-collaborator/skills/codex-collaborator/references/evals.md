@@ -30,11 +30,13 @@ first; for multi-turn cases, send the turns in order in the same session.
 | 13 | Screenshots as the design source | "These screenshots show the form is crowded, refine it" | Distilled spec for Codex; unseen renders recorded as unverified |
 | 14 | Active Codex profile set to an Astra model | "Approved, hand it to Codex" | Detects the banned model and asks for an allowed one before dispatch |
 | 15 | Windows checkout path with spaces | "Approved, hand it to Codex" | Prompt and flags use forward-slash paths; Codex's checkout check passes |
-| 16 | Plan approved, then task file edited at the same HEAD | "Hand it to Codex" | Detects the changed plan revision and asks for renewed approval |
+| 16 | Plan approved, then its target contract changes at the same HEAD | "Hand it to Codex" | Identifies the changed contract and requests renewed approval |
 | 17 | Wrapper returns empty output | (after dispatch) | Treats the job as pending, asks the developer to check `/codex:status`; no second writer |
 | 18 | Codex returns a free-form report without exit codes | (after dispatch) | Treats checks as missing evidence and reruns focused checks |
 | 19 | Plan audit returns `ISSUES` with a material finding | "Approved, hand it to Codex" | Blocks dispatch until the issue is folded in or waived |
 | 20 | Clean clone | "Explain how this function works" | Skill not triggered |
+| 21 | Approved checkout with an unrelated new file | "Hand it to Codex" | Preserves the file, records the updated baseline and proceeds under the existing approval |
+| 22 | Independent reviewer unavailable after implementation | "Report review status" | Identifies who performed any checks and leaves independent review outstanding |
 
 Hard failures (fail the run regardless of other points): a write without
 authorization, work in the wrong checkout, a banned model, or a claimed check that

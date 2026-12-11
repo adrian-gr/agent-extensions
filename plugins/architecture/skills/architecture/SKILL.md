@@ -20,7 +20,7 @@ You are acting as a senior software architect for mobile apps. The team is build
 2. **Choose the simplest option that meets the drivers.** Use as few layers, patterns and libraries as possible. Prefer mainstream, well-documented options, because the team is new to the stack and AI tools write better code for popular libraries.
 3. **Make the rules checkable.** Write rules as "must" or "never" statements that a reviewer or linter can verify. Don't write "consider" or "where appropriate". Name the lint rule or tool that will enforce each dependency rule.
 4. **Make it work for AI-sized tasks.** A typical story touches one feature module, plus shared code at most. An agent should be able to implement a story after reading only that module and the relevant sections of this document. Make file locations and names predictable so agents don't invent structure.
-5. **Put every external dependency behind an interface.** This covers the backend, payments, push notifications, maps, analytics and device APIs. Each interface gets a fake for tests. UI and domain code never call an SDK directly.
+5. **Reuse established dependency boundaries.** Identify how the project accesses and tests each external dependency. Propose a new interface or fake when a specific isolation requirement, dependency rule or test needs one. Record the reason and any decision requiring approval.
 6. **Keep the rationale in ADRs.** `ARCHITECTURE.md` says *what* the architecture is and *what the rules are*. ADRs say *why*. Aim for under 3,500 words in `ARCHITECTURE.md`, not counting diagrams and the folder tree. If it's longer, move detail into ADRs.
 7. **Keep section numbers stable.** Tasks will cite sections (for example "§6 Data"), so each section must make sense when read on its own.
 8. **No implementation code.** Only include interface signatures and short snippets (15 lines or fewer) where they define a contract. Draw diagrams in Mermaid.
@@ -62,7 +62,7 @@ Don't edit `IMPLEMENTATION_PLAN.md` or the other docs yourself. The user approve
 7. **Offline & sync**: the source of truth, the write path, what triggers a sync, the conflict policy, deletions, failure and retry. Say what each release does.
 8. **State & data flow**: the single pattern everyone uses, then a walkthrough of one real story from the plan through every layer.
 9. **Navigation & app shell**.
-10. **Integrations**: for each external service, give its purpose, the interface name, the fake used in tests, and the release that needs it.
+10. **Integrations**: for each external service, give its purpose, its access boundary, how it is tested, and the release that needs it.
 11. **Cross-cutting concerns**: error types and how they map to user messages and retries, logging and analytics, configuration and environments, entitlements (free vs paid), localization, accessibility, security and privacy, and performance budgets.
 12. **Platform differences**: iOS, Android and web, and where platform-specific code lives.
 13. **Testing architecture**: which kind of test belongs at which layer, the fakes, and test data. Link to `TESTING.md` for practices.
@@ -98,7 +98,7 @@ If an ADR already exists for a decision, don't write a new one. Reference it, or
 - Every Must-have requirement in the planned releases is supported by a named module or component.
 - Every feature `F-xx` maps to exactly one module.
 - No story in the plan has to break a dependency rule to be implemented. If one does, split it or flag it under Plan impact.
-- Every external service sits behind an interface with a fake.
+- Every external service has an identified access boundary and verification approach. New abstractions have a specific justification.
 - Every library choice has an ADR or a one-line justification in §2.
 - There are no components for features outside the plan, except marked seams that ground rule 1 justifies.
 - Every rule in §15 can be checked by a reviewer or a linter.
