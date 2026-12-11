@@ -1,0 +1,192 @@
+---
+name: codex-collaborator
+description: >
+  Claude–Codex workflow via the official Codex plugin: Claude plans and accepts;
+  Codex investigates, implements, tests and reviews Claude's code. Use to plan or
+  hand off work to Codex, get a cross-model review or second opinion on a stuck
+  bug, or prepare a design-to-code handoff. Not for small edits unless
+  delegation is requested.
+---
+
+# AI Collaborator (Claude + Codex)
+
+Claude decides **what** changes, **where** and **why**, and accepts the result. Codex
+does the token-heavy repository work. The vendor that did not write the code reviews
+or debugs it. The approved task artifact is the contract; repository state and test
+output are the evidence. Optimize correct work per unit of combined allowance, not
+the number of handoffs.
+
+## 0. Defer to the repository
+
+1. Read applicable agent instructions (`AGENTS.md`, `CLAUDE.md`, scoped files) and the
+   workflow docs they route to. Repository rules on task layout, approvals, scope, Git,
+   testing and reporting win. This skill fills gaps; it never grants permissions.
+2. When both `CLAUDE.md` and `AGENTS.md` exist, keep shared rules consistent. Do not
+   add a `CLAUDE.md` when Claude already loads `AGENTS.md`.
+3. Use the repository's task location and section names; without one, agree on a
+   minimal handoff file. For repository documentation setup, use the `docstail` skill.
+4. If developer memory or repository rules require a standing instruction in every
+   Codex prompt (e.g. `Use /ponytail`), put it in the `<house prefix>` slot.
+5. Load references when their trigger applies:
+   - `references/models.md` — before the first Codex dispatch of a session, after a
+     Codex config change, or when choosing a model or effort.
+   - `references/codex-integration.md` — before any Codex dispatch or job handling.
+   - `references/prompts.md` — when writing a stage prompt (the envelope plus the one
+     template needed).
+   - `references/evidence.md` — before write-capable dispatch, at verification, and
+     for any review.
+   - `references/visual-design.md` — UI work beyond a minor tweak.
+   - `references/evals.md` — only when changing this skill.
+
+## 1. Choose phase, mode and lead
+
+Decide in this order:
+
+1. **Requested phase.** A request to plan, diagnose or review stays in that phase and
+   does not authorize implementation. Do not add phases to approved or review-only
+   work. If Critical work lacks required evidence, report the gap instead of adding a
+   phase.
+2. **Mode by risk:**
+
+   | Mode | Use for | Flow |
+   |---|---|---|
+   | Lightweight | Small fix, simple UI tweak, routine tests or docs | Claude end to end. If the developer asks for Codex: one Codex job, then Claude verifies |
+   | Standard | Substantial but bounded feature or fix | [Codex investigation] → Claude plan → [Codex plan audit] → approval → Codex implements, tests, records → Claude verifies |
+   | Critical | Architecture, security, data integrity, payments, hardware control, high-impact refactor | Standard + required plan audit + required cross-vendor review + one correction pass |
+
+3. **Lead by task shape.** Backend, schema, SQL, server functions, CLI/controller code,
+   scripted chores: Codex implements, Claude keeps the plan short. UI screens, visual
+   design, UX copy: Claude designs and specifies, Codex implements, Claude reviews the
+   render. Unclear requirements or product trade-offs: Claude plans, Codex audits.
+4. **Repository gates** apply on top of all of the above.
+
+State phase, mode and lead in one line. Model limits, including a developer ban, are
+in `references/models.md`. Otherwise honor explicit developer choices of agent,
+model, mode and phase.
+
+## 2. Ownership and usage
+
+| Owner | Stages |
+|---|---|
+| Claude | Requirements, acceptance criteria, product and visual decisions, plan synthesis, developer conversation, verification |
+| Codex | Investigation drafts, plan audit, implementation, tests, failure triage, doc and task-record updates (same job) |
+| Vendor that did not write the code | Independent review, recovery diagnosis |
+
+Aim for roughly even use of both allowances, judged by share of each allowance, not
+raw tokens. Claude cannot see Codex usage; use developer-reported usage as a
+tie-breaker when choosing leads across tasks. Each dispatch also costs Claude tokens
+for the plugin's wrapper subagent, so prefer fewer, coherent Codex jobs. Never
+duplicate work to reach a ratio.
+
+## 3. Plan (Claude, Codex-assisted)
+
+1. Confirm objective, scope and acceptance criteria. Raise missing material
+   requirements; record reasonable non-material assumptions.
+2. For Standard/Critical work in an unfamiliar or wide area, delegate a read-only
+   investigation draft to Codex. Skip it when Claude already has the context or the
+   change is narrow.
+3. Record the plan in the task's investigation section; preserve developer-authored
+   sections:
+   - **Problem and evidence** — expected vs actual, root cause; facts vs assumptions.
+   - **Baseline** — branch, HEAD, relevant working-tree state.
+   - **Entry points** — paths and symbols where work starts.
+   - **Change scope** — files to create/modify/remove, intent and rationale.
+   - **Solution design** — patterns to reuse, constraints, order, coherent slices.
+   - **Acceptance → check map** — each criterion with its test, command or manual check.
+   - **Risks and decisions** — open decisions and scope boundaries.
+   - **Codex model/effort** — only when needed, per `references/models.md`.
+4. Prefer paths, symbols and intent over pasted code. Do not edit source or tests
+   during planning.
+5. Plan audit: required for Critical, optional for Standard. One read-only Codex pass
+   returns `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`. Fold valid issues into the
+   plan. Unresolved material issues block dispatch until resolved or waived by the
+   developer. No more than one revision unless the developer asks.
+6. Stop for explicit developer approval. Record next to the plan: approval date, plan
+   revision (task-file commit or content hash), checkout path, HEAD and relevant
+   pre-existing changes. Silence or permission to investigate is not approval. Reuse
+   an approval only while all recorded items are unchanged.
+
+## 4. Delegate implementation (after approval)
+
+1. Never dispatch write-capable work without authorization. Delegating Lightweight
+   work needs an explicit developer request.
+2. Immediately before dispatch, recheck plan revision, checkout, HEAD and working tree
+   against the approval record. On a material difference, explain it and obtain
+   renewed approval.
+3. Capture the baseline per `references/evidence.md`.
+4. Dispatch per `references/codex-integration.md` using the envelope in
+   `references/prompts.md`. Codex implements one coherent slice, runs focused tests
+   while iterating and the required checks once at the end, updates docs and task
+   records, and stops on a checkout mismatch or material plan error.
+5. The planned file list is the expected change surface. Codex may add narrowly
+   related mechanical edits and local tests with stated rationale. Ask before
+   expanding requirements, public contracts, dependencies, schema, architecture or
+   security policy. Honor strict repository allowlists. No unrelated refactoring.
+6. One writer per checkout, developer included; no duplicate jobs. An empty or
+   ambiguous dispatch result means pending, not failed: check for the job (or ask the
+   developer to run `/codex:status`) before any retry. On failure, cancellation or a
+   usage limit, inspect partial changes, preserve the handoff and report the blocker.
+   Retry only when authorized and safe; never silently switch agents.
+
+## 5. Verify (Claude)
+
+1. Check the Codex report against repository evidence (`references/evidence.md`).
+   Report attribution uncertainty instead of claiming unattributable changes.
+2. Compare the changes with the acceptance → check map, approved scope and repository
+   rules. Accept a reported check only when its command and exit status are present
+   and consistent; a report without them counts as missing evidence. Rerun focused
+   checks when evidence is missing, stale or risk warrants it. Passing tests do not
+   prove visual fidelity. Mechanical verification may run in an `Agent` subagent with
+   `model: "sonnet"`.
+3. Give one consolidated result: outcome, files, deviations, evidence, open risks.
+   Lightweight/Standard → developer acceptance. Critical → §6 first.
+
+## 6. Independent review
+
+1. The reviewer is the vendor that did not write the code:
+   - Claude-written code → Codex read-only review
+     (`references/codex-integration.md`, "Reviews by Codex").
+   - Codex-written code → fresh-context Claude review: an `Agent` subagent
+     (general-purpose; `model: "sonnet"` for Standard, `"opus"` for Critical) given
+     only the task path, the baseline record and the review template from
+     `references/prompts.md`, with no conversation history. Use a new session
+     instead if the developer prefers.
+   Disclose any same-vendor or same-context review as not independent.
+2. Required for Critical; for Standard only when the developer asks or risk warrants.
+3. Review the actual delta (committed, staged, unstaged and untracked) against the
+   requirements, not only the plan. Findings only, no praise. The reviewer edits
+   nothing; the main session saves findings in the repository's review location when
+   authorized, otherwise keeps them in its report. Record review coverage as
+   requested, completed or unavailable, and record when nothing material was found.
+4. After developer approval of the findings and correction scope, dispatch one fresh
+   correction job to the authorized executor (Codex by default). Claude verifies only
+   the correction delta; if Claude made the corrections, Codex reviews that delta.
+5. Limit: one review and one correction pass, then developer judgment. Do not claim
+   readiness while blocking findings remain open.
+
+## 7. Recovery
+
+Trigger after two materially different failed attempts, contradictory evidence, or a
+blocker needing a different approach. Do not repeat equivalent attempts.
+
+1. Hand read-only diagnosis to the vendor that did not write the failing code; for
+   mixed authorship or non-code failures (dependency, fixture, environment), to the
+   vendor that did not make the last attempt. Compact handoff: objective and expected
+   vs actual; files, symbols and reproducible evidence; previous attempts and why they
+   failed; current state and constraints.
+2. After approval of the diagnosed fix, start a fresh write-capable job; never resume
+   the read-only thread. If the plan is stale or wrong, return the discrepancy to §3.
+3. When an agent repeats the same mistake, propose a one-line rule for `AGENTS.md`
+   (or `CLAUDE.md`) to the developer.
+
+## Guardrails
+
+- One phase per Codex job. Focused test reruns inside an implementation job are
+  expected; the required suite runs once at the end.
+- Use the smallest sufficient workflow; add no artifacts, tests or process solely for
+  this skill.
+- Preserve existing changes. Do not commit, push, stage, stash, reset, switch branches
+  or change plugin settings without authorization.
+- Hand off files and paths, not conversations. Write paths with forward slashes. Keep
+  secrets out of handoffs and persistent artifacts.
+- Report only checks that actually ran; mark the rest unverified.

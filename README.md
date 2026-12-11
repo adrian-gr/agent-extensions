@@ -11,6 +11,7 @@ marketplace for Claude Code and Codex.
 | `docstail` | `docstail` | Create, simplify, review or audit repository documentation. |
 | `visual-design` | `visual-design` | Create, refine or critique visual design. |
 | `requirements-prototype` | `requirements-prototype` | Clickable HTML/CSS/JS prototype traced to a product spec. |
+| `codex-collaborator` | `codex-collaborator` | Claude plans and accepts; Codex investigates, implements, tests and reviews. Claude Code only; needs the [Codex plugin](https://github.com/openai/codex-plugin-cc). |
 
 ## Install
 
@@ -19,6 +20,13 @@ marketplace for Claude Code and Codex.
 ```text
 /plugin marketplace add adrian-gr/agent-extensions
 /plugin install task@agent-extensions
+```
+
+`codex-collaborator` also needs OpenAI's Codex plugin:
+
+```text
+/plugin marketplace add openai/codex-plugin-cc
+/plugin install codex@openai-codex
 ```
 
 **Codex**
