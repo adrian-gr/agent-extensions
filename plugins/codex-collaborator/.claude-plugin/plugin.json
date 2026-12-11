@@ -1,0 +1,9 @@
+{
+  "name": "codex-collaborator",
+  "version": "0.1.0",
+  "description": "Claude-Codex workflow via the official Codex plugin for Claude Code: Claude plans and accepts; Codex investigates, implements, tests and reviews.",
+  "author": {
+    "name": "Adrian Grigorov"
+  },
+  "license": "Apache-2.0"
+}
