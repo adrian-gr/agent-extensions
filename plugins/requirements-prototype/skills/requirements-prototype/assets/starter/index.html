@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- REPLACE: product name and source document -->
+<title>Product — visual prototype</title>
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<header class="top">
+  <strong class="top-name">Product</strong>
+  <p><b>Visual prototype</b> · not the app · all data, names and prices are sample data</p>
+</header>
+<div class="frame">
+  <nav class="rail left" id="flow" aria-label="Jump to a screen"></nav>
+  <section class="stage" aria-label="Simulated device">
+    <div class="ctl" id="ctl"></div>
+    <div class="stage-in" id="stageIn">
+      <div class="device" id="device">
+        <div class="app" id="app"></div>
+        <div class="layer" id="layer" hidden></div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+  <aside class="rail right" id="reqs" aria-label="Requirements coverage"></aside>
+</div>
+<script src="app.js?v=1"></script>
+</body>
+</html>

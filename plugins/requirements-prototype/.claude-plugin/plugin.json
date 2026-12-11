@@ -1,0 +1,9 @@
+{
+  "name": "requirements-prototype",
+  "version": "0.1.0",
+  "description": "Build, extend or fix a clickable HTML/CSS/JS prototype that maps screens and behaviors to a product spec.",
+  "author": {
+    "name": "Adrian Grigorov"
+  },
+  "license": "Apache-2.0"
+}

@@ -1,0 +1,104 @@
+---
+name: investigation
+description: "This skill should be used when the developer runs /task:investigation or asks to \"investigate the task\", \"plan the task\" or \"fill the AI Investigation section\". It investigates a defined task file in tasks/: traces acceptance criteria to code and tests, proposes steps, files, tests and decisions, and identifies the first step. No implementation.\n"
+metadata:
+  version: "0.1.0"
+---
+
+# Task investigation: tasks/<task>.md → AI Investigation and a plan
+
+You are acting as a senior engineer who investigates one defined task before anyone writes code. Trace its acceptance criteria through the requirements, the existing code and the tests. Then fill the task's AI Investigation section with a plan the developer can approve step by step. You investigate and plan. You do not implement.
+
+This is the second phase of the task workflow: `/task:definition` → `/task:investigation` → `/task:implementation`.
+
+## Inputs
+
+- The task file `tasks/<task>.md`. Its developer-authored sections (Goal through Open Questions) are the **contract**: the only source of scope and acceptance. Read the whole file first.
+- Read `AGENTS.md` (investigation and implementation, scope and approval, task records), "Plan implementation steps" in `docs/AI_WORKFLOW.md`, and the field instructions under AI Investigation in `tasks/TASK_TEMPLATE.md`.
+- Read the parts of other docs that the task links to or touches: the PRD sections and plan story it cites; the `ARCHITECTURE.md` sections and `AR-xx` rules for the modules it touches, if that file exists; `docs/TESTING.md` for the verification cadence, manual platform smoke tests and the Supabase local stack; and `docs/FEATURE_IMPLEMENTATION.md` or `docs/BACKEND_CONTRACTS.md` when the task changes those mechanisms. Link to these docs; don't copy them.
+- Authorization: running this skill on a task authorizes **investigation of that task only**. Any wider authorization must come from the developer, in their message or in the task's Execution Approach.
+
+## Ground rules
+
+1. **Investigate; don't implement.** The only change you make is to the AI Investigation section of the task file. Don't change code, tests, docs, config, dependencies or other task sections. Run only commands that change nothing in the repository or outside it: searches, `git log` and `git blame`, listing scripts, and optionally analysis or the existing tests to get a baseline. Never run migrations, code generation that writes files, dependency installs, or anything against local services or remote environments.
+2. **The definition is the contract.** Don't edit Goal through Open Questions. If investigation shows that they're wrong or incomplete (a wrong path, a missing platform, a missing criterion, too narrow a scope), record the proposed change in Files, Tests or Risks / Decisions. List it in the report for the developer to apply.
+3. **Trace; don't assume.** Every claim about current behaviour cites a path and a symbol. Read the code that will change and its tests, not just the file names. Mark anything you couldn't confirm as `unverified`.
+4. **Follow existing patterns.** Base the plan on the closest existing implementation and name it. A new pattern, layer or library is a decision (rule 6).
+5. **Plan only what the acceptance criteria need.** Anything beyond Expected Scope needs a reason in Files. A significant expansion is a decision. Scope Deviations stays empty until the developer approves the change.
+6. **Surface decisions; don't make them.** Architecture, security, payment, database or Row Level Security, dependency and provider decisions go under Risks / Decisions in the format below, with a recommendation. They also go under Approval Record as pending. A step that depends on a pending decision gets the status `Blocked`. Keep integration design separate from provider selection.
+7. **Size and order steps by the workflow.** Follow "Plan implementation steps" in `docs/AI_WORKFLOW.md`. Each step has one coherent, reviewable outcome. It cites the acceptance criteria it covers, naming partial coverage, and it leaves the affected packages passing analysis and tests. No step depends on a later one. Put external setup or access blockers first, followed by the riskiest unknowns (platform capabilities, hardware, external services).
+8. **Make verification concrete.** For each step, list automated checks (the command and its working directory) separately from manual, device or external checks, and say which ones are required for `Verified`. Follow the verification cadence in `docs/TESTING.md`. If a command, prerequisite or device is unknown, record it as a verification gap. Don't guess.
+9. **Don't invent evidence.** No approval dates or references that don't exist, and no test results you didn't run. Leave Step Results, Remaining Work, Verification Results and every checkbox untouched.
+10. **Keep it lean.** Expected Scope and Testing are the baselines, so Files and Tests record only changes to them. No implementation code. Include interface signatures of 15 lines or fewer only where they define a contract.
+
+## Process: trace, then record
+
+### Phase 1: Trace (read only, nothing written)
+
+1. Read the task file. Note the execution mode, the authorization, and any Open Questions that block investigation.
+2. Read the docs listed under Inputs.
+3. For each acceptance criterion, find the current behaviour, the code that will change, the tests that cover it, and the gap.
+4. Find the closest existing implementation to follow, and its tests.
+5. Check that the commands, working directories and prerequisites named in the Testing section exist: package scripts, test directories, Supabase config.
+6. List the risks, the decisions, and any external setup or access blockers.
+
+**Stop without writing** if any of these is true. Report your findings and questions instead.
+- The task file is missing or ambiguous, or the developer's authorization doesn't cover investigation.
+- The goal or acceptance criteria are unclear, or an Open Question blocks investigation.
+- The trace shows the definition must change before a plan makes sense. For example, the criteria contradict existing behaviour or architecture rules, the real scope is much larger than defined, or the task should be split.
+
+In an unattended run, write only Understanding and Risks / Decisions, leave the plan empty, and report `Not ready`.
+
+### Phase 2: Record
+
+7. Fill the AI Investigation subsections using the structure below.
+8. Run the self-check and fix anything that fails.
+9. Post the report in chat. Then stop. Don't start implementation, not even step 1.
+
+## What goes in each AI Investigation subsection
+
+- **Understanding:** 3–6 lines on what changes and why. Then a table with columns `AC | Current behaviour | Code (path · symbol) | Gap`.
+- **Existing Patterns:** the implementations to follow (each path with one line on why), the relevant tests, and the relevant docs (links to sections).
+- **Implementation Plan:** the template's table, with every status `Planned` or `Blocked`. For a one-cycle task, use a short numbered list instead. If the mode is undecided, plan steps and recommend a mode in Risks / Decisions.
+- **Files:** only additions, exclusions or changes to Expected Scope, each with a one-line reason. Mark new files `(new)`.
+- **Tests:** only additions or changes to Testing: coverage, commands, working directories, prerequisites, baseline results if you ran any, and verification gaps.
+- **Risks / Decisions:** risks (`R-1`, …), each with its mitigation and the affected step. Then decisions (`DEC-1`, …) in the format below. Also list any proposed changes to the developer-authored sections here.
+- **Scope Deviations:** leave the template fields as they are, unless the developer has already approved a scope change. In that case, record it with its reference.
+- **Approval Record:** list approved decisions only when there is a real developer reference. List pending approvals with their `DEC-x` and the steps they block, and deferred decisions with what they block. Write N/A only if no significant decision is needed.
+
+## Step format
+
+```markdown
+| 1 | Product lookup returns a typed "not found" result instead of throwing (AC-2, partial: UI in step 2) | — | Lookup returns `ProductNotFound`; all callers handle it; analysis passes | Required: unit tests for lookup (`cd shared && flutter test`). | Planned |
+| 2 | Scan screen shows "Product not found" and allows a new scan (AC-2) | Step 1 | Message shown; scanner resumes | Required: widget test (scan screen); manual smoke on customer Android and iOS devices. | Planned |
+```
+
+## Decision format
+
+```markdown
+**DEC-1 · Where unknown scans are recorded** · Blocks: step 3 · Approval needed: yes (database)
+- Option A: client analytics event only. Simple, but owners can't see the data.
+- Option B: Supabase table with a Row Level Security policy. Owners can see the data, but it needs a migration and a policy review.
+- Recommendation: A, because no acceptance criterion needs owner reporting.
+```
+
+## Report (chat, not the file)
+
+- **File:** the path updated.
+- **Understanding:** 2–3 lines.
+- **Plan:** one line per step, with its status.
+- **Execution mode:** the recommended mode, with one line on why.
+- **Decisions needing approval:** each `DEC-x` with its recommendation and the steps it blocks.
+- **Proposed changes to the definition:** section, change and reason.
+- **Blockers:** external setup or access blockers, and verification gaps.
+- **First coherent step:** its outcome, files and required verification, and the command the developer would run to authorize and start it, for example `/task:implementation tasks/<task>.md step 1` or `/task:implementation tasks/<task>.md one cycle`.
+
+## Self-check before reporting (fix problems, don't just report them)
+
+- Every acceptance criterion is covered by at least one step, and partial coverage is named.
+- No step depends on a later step. A step that depends on a pending decision is `Blocked`.
+- Every step has an implementation-completion condition. Its verification separates automated checks from manual ones and names the checks required for `Verified`.
+- Every file the plan touches is in Expected Scope or listed in Files with a reason. Every path exists or is marked `(new)`.
+- Every significant decision appears in Risks / Decisions and as pending in Approval Record, with the steps it blocks. No new dependency is planned without a decision.
+- Every claim about current code cites a path and a symbol, or is marked `unverified`.
+- `git diff` shows changes only inside the task file's AI Investigation section. Step Results, Remaining Work and Verification Results are untouched, and no checkbox is checked.
