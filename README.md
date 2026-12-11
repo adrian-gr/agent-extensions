@@ -28,9 +28,26 @@ codex plugin marketplace add adrian-gr/agent-extensions
 codex plugin add task@agent-extensions
 ```
 
-**Other agents (Hermes, etc.)**: each skill is a plain
-[Agent Skills](https://agentskills.io) folder at `plugins/<plugin>/skills/<skill>/SKILL.md`.
-Copy it into the agent's skills directory.
+**Hermes**
+
+Hermes installs skills, not plugins. Install each skill by its path:
+
+```text
+hermes skills install adrian-gr/agent-extensions/plugins/task/skills/definition
+hermes skills install adrian-gr/agent-extensions/plugins/task/skills/investigation
+hermes skills install adrian-gr/agent-extensions/plugins/task/skills/implementation
+hermes skills install adrian-gr/agent-extensions/plugins/milestone-planning/skills/milestone-planning
+hermes skills install adrian-gr/agent-extensions/plugins/architecture/skills/architecture
+hermes skills install adrian-gr/agent-extensions/plugins/docstail/skills/docstail
+hermes skills install adrian-gr/agent-extensions/plugins/visual-design/skills/visual-design
+hermes skills install adrian-gr/agent-extensions/plugins/requirements-prototype/skills/requirements-prototype
+```
+
+Skills land in `~/.hermes/skills/` without a plugin prefix, so the `task` skills are
+`definition`, `investigation` and `implementation`.
+
+**Other agents**: each skill is a plain [Agent Skills](https://agentskills.io) folder at
+`plugins/<plugin>/skills/<skill>/SKILL.md`. Copy it into the agent's skills directory.
 
 ## Layout
 
