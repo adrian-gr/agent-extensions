@@ -1,1 +1,64 @@
 # agent-extensions
+
+Skills and plugins for AI-assisted software development, packaged as a plugin
+marketplace for Claude Code and Codex.
+
+| Plugin | Skills | What it does |
+| --- | --- | --- |
+| `task` | `definition`, `investigation`, `implementation` | Define a task file, plan its steps, implement one authorized step at a time. See [plugins/task](plugins/task/README.md). |
+| `milestone-planning` | `milestone-planning` | `PRODUCT_REQUIREMENTS.md` → `IMPLEMENTATION_PLAN.md` with stories and milestones. |
+| `architecture` | `architecture` | Requirements + plan → `ARCHITECTURE.md` and ADRs. |
+| `docstail` | `docstail` | Create, simplify, review or audit repository documentation. |
+| `visual-design` | `visual-design` | Create, refine or critique visual design. |
+| `requirements-prototype` | `requirements-prototype` | Clickable HTML/CSS/JS prototype traced to a product spec. |
+
+## Install
+
+**Claude Code**
+
+```text
+/plugin marketplace add adrian-gr/agent-extensions
+/plugin install task@agent-extensions
+```
+
+**Codex**
+
+```text
+codex plugin marketplace add adrian-gr/agent-extensions
+codex plugin add task@agent-extensions
+```
+
+**Hermes**
+
+Hermes installs skills, not plugins. Install each skill by its path:
+
+```text
+hermes skills install adrian-gr/agent-extensions/plugins/task/skills/definition
+hermes skills install adrian-gr/agent-extensions/plugins/task/skills/investigation
+hermes skills install adrian-gr/agent-extensions/plugins/task/skills/implementation
+hermes skills install adrian-gr/agent-extensions/plugins/milestone-planning/skills/milestone-planning
+hermes skills install adrian-gr/agent-extensions/plugins/architecture/skills/architecture
+hermes skills install adrian-gr/agent-extensions/plugins/docstail/skills/docstail
+hermes skills install adrian-gr/agent-extensions/plugins/visual-design/skills/visual-design
+hermes skills install adrian-gr/agent-extensions/plugins/requirements-prototype/skills/requirements-prototype
+```
+
+Skills land in `~/.hermes/skills/` without a plugin prefix, so the `task` skills are
+`definition`, `investigation` and `implementation`.
+
+**Other agents**: each skill is a plain [Agent Skills](https://agentskills.io) folder at
+`plugins/<plugin>/skills/<skill>/SKILL.md`. Copy it into the agent's skills directory.
+
+## Layout
+
+```text
+.claude-plugin/marketplace.json     Claude Code marketplace
+.agents/plugins/marketplace.json    Codex marketplace
+plugins/<name>/
+  .claude-plugin/plugin.json
+  .codex-plugin/plugin.json
+  skills/<skill>/SKILL.md
+```
+
+To add a plugin, create `plugins/<name>/` with both manifests and list it in both
+marketplace files.

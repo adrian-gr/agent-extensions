@@ -1,0 +1,9 @@
+{
+  "name": "task",
+  "version": "0.1.0",
+  "description": "Task workflow for AI-assisted development: define a task file from TASK_TEMPLATE.md, investigate it and plan the steps, then implement one authorized step at a time.",
+  "author": {
+    "name": "Adrian Grigorov"
+  },
+  "license": "Apache-2.0"
+}

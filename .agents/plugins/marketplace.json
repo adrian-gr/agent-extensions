@@ -1,0 +1,80 @@
+{
+  "name": "agent-extensions",
+  "interface": {
+    "displayName": "Agent Extensions"
+  },
+  "plugins": [
+    {
+      "name": "task",
+      "source": {
+        "source": "local",
+        "path": "./plugins/task"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development"
+    },
+    {
+      "name": "milestone-planning",
+      "source": {
+        "source": "local",
+        "path": "./plugins/milestone-planning"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "architecture",
+      "source": {
+        "source": "local",
+        "path": "./plugins/architecture"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development"
+    },
+    {
+      "name": "docstail",
+      "source": {
+        "source": "local",
+        "path": "./plugins/docstail"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "visual-design",
+      "source": {
+        "source": "local",
+        "path": "./plugins/visual-design"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Design"
+    },
+    {
+      "name": "requirements-prototype",
+      "source": {
+        "source": "local",
+        "path": "./plugins/requirements-prototype"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Design"
+    }
+  ]
+}

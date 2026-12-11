@@ -1,0 +1,19 @@
+{
+  "name": "visual-design",
+  "version": "0.1.0",
+  "description": "Create, redesign, refine or critique visual design for UI/UX, websites, apps, dashboards, design systems, logos, brand assets and marketing graphics.",
+  "author": {
+    "name": "Adrian Grigorov"
+  },
+  "license": "Apache-2.0",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Visual design",
+    "shortDescription": "Create, redesign, refine or critique visual design for UI/UX, websites, apps, dashboards, design systems, logos, brand assets and marketing graphics",
+    "developerName": "Adrian Grigorov",
+    "category": "Design",
+    "capabilities": [
+      "Instructions"
+    ]
+  }
+}

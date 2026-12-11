@@ -1,0 +1,9 @@
+{
+  "name": "docstail",
+  "version": "0.1.0",
+  "description": "Minimalist senior documentation engineer: create, update, simplify, review or audit README files, guides, architecture and API docs, AGENTS.md and task templates.",
+  "author": {
+    "name": "Adrian Grigorov"
+  },
+  "license": "Apache-2.0"
+}
