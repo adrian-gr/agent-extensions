@@ -10,4 +10,4 @@ In Claude Code (terminal or the Desktop Code tab) the plugin adds a band above t
 - **Mode:** Auto, Lightweight, Standard or Critical. Auto lets the skill pick the mode by risk.
 - **Model** and **effort:** the Codex model and reasoning effort passed on every rescue dispatch, or the default (the Codex config's model, the skill's per-stage effort). The list comes from `~/.codex/models_cache.json` (or `$CODEX_HOME`), without models `references/models.md` bans.
 
-Settings cost no turn and are remembered across sessions. The skill gets them as a `Band settings` section each time it loads.
+Settings cost no turn and are remembered across sessions. Every prompt carries them as one line of context Claude reads (not shown to you), so Claude knows the band without the skill loaded. The skill also gets them as a `Band settings` section each time it loads.

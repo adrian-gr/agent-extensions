@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { withBand } from './register'
+import { bandContext, withBand } from './register'
 
 const BAND = { on: true, mode: 'auto', model: '', effort: '', models: [] } as const
 
@@ -40,4 +40,25 @@ test('a rescue dispatch is refused while the band is off', async ($, on) => {
   const r = await $.tool.call({ tool: 'Agent', description: 'd', subagent_type: 'codex:codex-rescue', prompt: 'Do X' })
   expect(reached).toBe(false)
   expect(String((r as { deny?: string }).deny)).toContain('off')
+})
+
+test('bandContext states the band as drawn', async () => {
+  expect(bandContext({ ...BAND, mode: 'standard', model: 'gpt-x', effort: 'medium' }))
+    .toContain('codex · on · mode standard · model gpt-x · effort medium.')
+  expect(bandContext(BAND)).toContain('codex · on · mode auto · model config default · effort default.')
+  expect(bandContext({ ...BAND, on: false })).toBe('codex-collaborator band: codex · off. Do not dispatch to Codex.')
+})
+
+test('each prompt carries the band beside any context already attached', async ($, on) => {
+  const seen: (readonly string[] | undefined)[] = []
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('store.get', () => ({ value: { on: true, mode: 'critical', model: 'm1', effort: 'high' } }))
+  on('prompt.submit', (_, e) => {
+    seen.push(e.context)
+    return { text: e.text, context: e.context }
+  })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.prompt.submit({ text: 'implement step 2' })
+  expect(seen).toHaveLength(1)
+  expect(seen[0]?.at(-1)).toContain('codex · on · mode critical · model m1 · effort high.')
 })

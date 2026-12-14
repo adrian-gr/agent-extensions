@@ -1,7 +1,7 @@
 // codex-collaborator band: settings for the Claude–Codex workflow above the prompt.
 // On/off, mode (Auto / Lightweight / Standard / Critical), Codex model and effort.
-// The skill reads them when it loads (skill.prompt); each rescue dispatch (tool.call) gets the
-// current on/off, model and effort, so a change mid-chat applies. Mode is read at skill load only.
+// Each prompt carries them (prompt.submit); the skill reads them when it loads (skill.prompt); each rescue dispatch (tool.call) gets the
+// current on/off, model and effort, so a change mid-chat applies to the next prompt and dispatch.
 // Shares the AbovePrompt slot with other bands (Ponytail's).
 
 import { atom, read, update } from 'claude-code'
@@ -47,6 +47,13 @@ export function settingsText(b: Band): string {
   return `\n\n## Band settings\n\nSet by the developer in the band; a model or effort named here is an explicit choice (references/models.md rule 4), passed as \`--model\` / \`--effort\` on every rescue dispatch. Rule 1 still applies.\n\n${lines.join('\n')}`
 }
 
+// What the model reads beside each prompt: the band as drawn, and what "on" asks of it.
+export function bandContext(b: Band): string {
+  if (!b.on) return 'codex-collaborator band: codex · off. Do not dispatch to Codex.'
+  return `codex-collaborator band: codex · on · mode ${b.mode} · model ${b.model || 'config default'} · effort ${b.effort || 'default'}. ` +
+    'Load the codex-collaborator skill for implementation and review work, and follow its mode.'
+}
+
 // A rescue prompt with the band's current model and effort on its flag line (the first),
 // replacing any the prompt carries; an unset band value keeps the prompt's own.
 export function withBand(prompt: string, b: Band): string {
@@ -81,6 +88,12 @@ export const register: Register = (on, _options) => {
     const r = await next(e)
     const b = await load($)
     return { text: b.on ? r.text + settingsText(b) : settingsText(b) }
+  }).catch(($, e, next) => next(e))
+
+  // Every prompt carries the band, so Claude knows it without the skill loaded.
+  on('prompt.submit', async ($, e, next) => {
+    const b = await load($)
+    return next({ ...e, context: [...(e.context ?? []), bandContext(b)] })
   }).catch(($, e, next) => next(e))
 
   // At dispatch, not skill load: a band change mid-chat reaches the next Codex job.
