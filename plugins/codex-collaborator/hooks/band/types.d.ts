@@ -1,34 +1,15 @@
 export type Mode = 'auto' | 'lightweight' | 'standard' | 'critical'
 
-export type JobStatus = 'running' | 'background' | 'done' | 'failed'
+// A Codex model from ~/.codex/models_cache.json and the efforts it takes.
+export type CodexModel = { slug: string; efforts: string[] }
 
-// One dispatch to the Codex rescue subagent.
-export type Job = {
-  id: number
-  agentId?: string
-  stage: string
-  readOnly: boolean
+// '' for model or effort: leave the flag unset so the Codex config applies.
+export type Band = {
+  on: boolean
+  mode: Mode
   model: string
   effort: string
-  thread: 'fresh' | 'resume' | ''
-  started: number
-  ended?: number
-  status: JobStatus
-}
-
-export type Tokens = { input: number; output: number; cacheRead: number; cacheWrite: number }
-
-export type Band = {
-  session: string
-  mode: Mode
-  details: boolean
-  jobs: Job[]
-  nextJob: number
-  cost: number
-  turnCosts: number[]
-  turns: number
-  tokens: Tokens
-  busyMs: number
+  models: CodexModel[]
 }
 
 declare module 'claude-code' {
