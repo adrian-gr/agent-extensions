@@ -2,7 +2,7 @@
 name: implementation
 description: "This skill should be used when the developer runs /task:implementation or asks to \"implement step N\", \"implement the task\" or \"run one cycle\" for a task file in tasks/. It implements one authorized step, or a one-cycle task: code and tests within the planned scope, required checks run, and the task record updated. Stops at the step boundary.\n"
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Task implementation: one authorized step → code, tests and an updated task record
@@ -72,7 +72,7 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 - **Remaining Work:** a short checklist in priority order. It covers the next steps, pending manual smoke checks with their owner, open decisions, external blockers and the final review, each with what would unblock it.
 - **Scope Deviations:** each scope change you made, with its reason and authorization.
 
-The final review is a separate phase. After the last step, add the final scope and diff review from `AGENTS.md` and the Definition of Done to Remaining Work. Do them only if the developer's authorization includes the final review.
+The final review is a separate phase. After the last step, add the final scope and diff review from `AGENTS.md` and the Definition of Done to Remaining Work, with the command `/task:review tasks/<task>.md final`. Do them only if the developer's authorization includes the final review.
 
 ## Verification Results format
 
@@ -88,7 +88,7 @@ The final review is a separate phase. After the last step, add the final scope a
 - **Verification:** each check with its result; pending manual checks with their owner and device; any failures that the baseline already had.
 - **Acceptance criteria:** which ones are now checked, and which are only partially covered.
 - **Scope and decisions:** scope deviations, new decisions, and proposed changes to the definition or to later steps.
-- **Next:** the next step, whether its dependencies are satisfied, and the command the developer would run to authorize it, for example `/task:implementation tasks/<task>.md step 3`.
+- **Next:** the review command for this step, `/task:review tasks/<task>.md step N`; then the next step, whether its dependencies are satisfied, and the command the developer would run to authorize it, for example `/task:implementation tasks/<task>.md step 3`.
 
 ## Self-check before reporting (fix problems, don't just report them)
 
