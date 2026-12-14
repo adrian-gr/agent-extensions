@@ -62,7 +62,9 @@ Decide in this order:
 
 State phase, mode and lead in one line. Model limits, including a developer ban, are
 in `references/models.md`. Otherwise honor explicit developer choices of agent,
-model, mode and phase.
+model, mode and phase. A request that starts with `Mode: Lightweight`, `Mode: Standard`
+or `Mode: Critical` (the band's mode switch sends these) is such a choice. If the risk
+calls for a higher mode, say so before starting.
 
 ## 2. Ownership and usage
 
