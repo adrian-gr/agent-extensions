@@ -8,14 +8,14 @@ description: >
   within the task's scope with regression tests, and records every finding's
   disposition in the task file.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Review fixes: review document → verified fixes and an updated task record
 
 You are acting as a senior engineer who addresses the findings of a review on one task. Verify each finding against the code, fix the valid ones in the smallest correct way, prove the fixes with tests, and record what happened to every finding. You fix. You do not redesign, widen the scope or re-review the task.
 
-This is an optional phase of the task workflow, used after `/task:implementation` when a review has produced findings: `/task:definition` → `/task:investigation` → `/task:implementation` → `/task:review-fixes`.
+This is an optional phase of the task workflow, used when a review has produced findings: `/task:definition` → `/task:investigation` → `/task:implementation` → `/task:review` → `/task:review-fixes`.
 
 ## Inputs
 
@@ -93,7 +93,7 @@ This is an optional phase of the task workflow, used after `/task:implementation
 - **Changes:** each changed file, with one line on what changed.
 - **Verification:** each check with its result, pending manual checks with their owner and device, and failures the baseline already had.
 - **Needs the developer:** each `Disputed`, `Blocked` and `Unclear` finding with the decision or information required, and any proposed change to the definition.
-- **Next:** usually a new review, or the final review if every step is done. If steps remain, the command `/task:implementation tasks/<task>.md step N`.
+- **Next:** usually a new review (`/task:review tasks/<task>.md step N`), or `/task:review tasks/<task>.md final` if every step is done. If steps remain, the command `/task:implementation tasks/<task>.md step N`.
 
 ## Self-check before reporting (fix problems, don't just report them)
 

@@ -7,8 +7,8 @@
   "plugins": [
     {
       "name": "task",
-      "description": "Define tasks, investigate and plan their steps, implement authorized changes, and address verified review findings.",
-      "version": "0.2.0",
+      "description": "Define tasks, investigate and plan their steps, implement authorized changes, review them, and address verified review findings.",
+      "version": "0.3.0",
       "source": "./plugins/task",
       "category": "development"
     },

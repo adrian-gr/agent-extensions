@@ -2,7 +2,7 @@
 name: investigation
 description: "This skill should be used when the developer runs /task:investigation or asks to \"investigate the task\", \"plan the task\" or \"fill the AI Investigation section\". It investigates a defined task file in tasks/: traces acceptance criteria to code and tests, proposes steps, files, tests and decisions, and identifies the first step. No implementation.\n"
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Task investigation: tasks/<task>.md → AI Investigation and a plan

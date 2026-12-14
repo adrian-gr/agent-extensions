@@ -2,7 +2,7 @@
 name: definition
 description: "This skill should be used when the developer runs /task:definition or asks to \"define a task\", \"create a task file\" or \"turn this description into a task\". It turns an initial description of a change into a task file using the project’s selected template: goal, verifiable acceptance criteria, scope, open decisions, and readiness for investigation.\n"
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Task definition: initial description → tasks/<task>.md
