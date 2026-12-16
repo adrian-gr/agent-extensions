@@ -41,13 +41,14 @@ The skills follow the project's own rules instead of repeating them:
 - `AI_WORKFLOW.md` ("Define a task", "Plan implementation steps")
 - The task templates named by the project workflow
 - `TESTING.md`, `CODE_GUIDELINES.md`
+- A verify entry point, full and fast (for example `verify` and `verify --fast`), named in `AGENTS.md`. Without one, the skills use the commands in `TESTING.md` and record the gap. See [Verify](references/workflow-contract.md#verify)
 - Optional: `PRODUCT_REQUIREMENTS.md`, `IMPLEMENTATION_PLAN.md`, `ARCHITECTURE.md`, `FEATURE_IMPLEMENTATION.md`, `BACKEND_CONTRACTS.md`
 
 Each doc is found at the path `AGENTS.md` gives for it, else at the root, else in `docs/`; when both hold a copy, the skill asks which one counts. When a skill needs the PRD, it is the file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root; only without that line is it found like the other docs (default `PRODUCT_REQUIREMENTS.md`).
 
 ## Reviews
 
-Step reviews run only when the developer asks. `/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. It writes no files, so it also runs as a read-only subagent or a read-only Codex job. The session that launched it saves the returned document. After `final` or `recheck`, it updates Handoff and the Packet's `Review:` line.
+Step reviews run only when the developer asks. `/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. It writes no files, so it also runs as a read-only subagent or a read-only Codex job. The session that launched it saves the returned document. It appends the review run to `Runs:`. After `final` or `recheck`, it updates Handoff and the Packet's `Review:` and `Usage:` lines.
 
 Evidence is tied to commits. Each step, and each round of review fixes, ends in two local commits on the task branch: a code commit, whose SHA is the step's `Candidate`, and a record commit that changes only the task file. Nothing is pushed. Every check names the commit it ran at. A review compares the recorded `Base` and `Candidate` and treats results recorded at another commit as stale. Commits that change only the task file or `reviews/` don't count as changes.
 

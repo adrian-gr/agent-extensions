@@ -2,7 +2,7 @@
 name: implementation
 description: "This skill should be used when the developer runs /task:implementation or asks to \"implement step N\", \"implement the task\" or \"run one cycle\" for a task file in tasks/. It implements one authorized step, all remaining steps in order, or a one-cycle task: code and tests within the planned scope, required checks run, and the task record updated. Stops at the step boundary, or with `all` after the last step or at the first stop condition.\n"
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
 ---
 
 # Task implementation: authorized steps → code, tests and an updated task record
@@ -26,7 +26,7 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 3. **Don't make decisions.** Never implement a step that depends on a pending `DEC-x`. Never choose a provider, and never add a dependency without an approval recorded in Approval Record. If a new decision comes up, stop and add it to Risks / Decisions.
 4. **Follow the codebase.** Follow `CODE_GUIDELINES.md`, the architecture rules that the task cites, and the existing pattern named in Existing Patterns. Match the naming, structure and error handling of nearby code.
 5. **Write the tests with the code.** In the same step, add or update the tests named in the step's Verification and in the Tests subsection. A criterion that describes an error or edge case gets a test for it. Never weaken, skip or delete a test, or change an assertion, just to make it pass. If an existing test contradicts the acceptance criteria, stop and report it.
-6. **Verify the required behavior.** Follow the project testing guide. Run each authorized automated, browser, device or external check whose prerequisites are available. Record the observer, environment, actual outcome and any behavior left unexercised. For a required check you cannot run, record the missing prerequisite and who can complete it. Continue independent checks.
+6. **Verify the required behavior.** Follow the project testing guide. Run automated checks through the [Verify](../../references/workflow-contract.md#verify) entry point, at the stage it names. Run each authorized automated, browser, device or external check whose prerequisites are available. Record the observer, environment, actual outcome and any behavior left unexercised. For a required check you cannot run, record the missing prerequisite and who can complete it. Continue independent checks.
 7. **Keep backends isolated.** Run migrations and backend checks only against the isolated local stack described in `TESTING.md`. Never touch shared or production environments. Never put secrets or trusted operations into client code.
 8. **Leave nothing temporary.** Before reporting, remove debug output, diagnostics, commented-out code and stray TODOs.
 9. **Keep the task record true.** Update only the parts that implementation owns (see Recording below). Don't edit other developer-authored sections or other steps' rows. Propose those changes in the report.
@@ -58,7 +58,7 @@ Read prior attempts in Step Results and apply the [Retry budget](../../reference
 ### Phase 2: Implement
 
 4. If Execution Approach doesn't already record the authorization, record it: the authorized scope, with the developer's instruction and the date as the reference. Set the step's status to `In progress`.
-5. Make the code and test changes in small increments, and run the relevant tests as you go.
+5. Make the code and test changes in small increments, and run the fast form of [Verify](../../references/workflow-contract.md#verify) as you go.
 6. Apply the retry budget when a focused test or implementation attempt fails. If a blocker appears, complete independent authorized work before reporting the blocker. Examples are a failure you can't fix inside the scope, a new decision, or missing external access. Set the step to `Blocked`, record what would unblock it, and describe the state of your changes. Don't revert them on your own.
 
 ### Phase 3: Verify and record
@@ -75,7 +75,7 @@ Read prior attempts in Step Results and apply the [Retry budget](../../reference
 `all` runs the remaining steps in order, in this session. It is for Standard tasks, and for Controlled tasks once the Controlled gate passes. A Lightweight task uses `one cycle`.
 
 - Start at the first step that isn't `Verified` and either isn't `Implemented` or still has a required check due at it that hasn't passed. Such a check must pass before `all` goes past that step.
-- Run every phase for each step, Phase 1 included, and give each step its own code commit and record commit. A step that needs no code change, `Implemented` with a due check or under a verification-only block, applies the retry budget before rerunning its due checks at its current Candidate: the latest one recorded for the step, counting a later `Review fixes` entry that changed its code. It gets only a record commit. A verification-only block clears when the checks pass; if one fails or can't run again, the step stays `Blocked` and `all` stops.
+- Run every phase for each step, Phase 1 included, and give each step its own code commit and record commit. A step that needs no code change, `Implemented` with a due check or under a verification-only block, applies the retry budget before rerunning its due checks, through [Verify](../../references/workflow-contract.md#verify), at its current Candidate: the latest one recorded for the step, counting a later `Review fixes` entry that changed its code. It gets only a record commit. A verification-only block clears when the checks pass; if one fails or can't run again, the step stays `Blocked` and `all` stops.
 - Stop at the first step that is `Blocked` (other than a verification-only block whose checks now pass), depends on a pending `DEC-x`, hits a `Reclassify`, has a required check due at this step (automated or manual, as the step's Verification and the cadence in `TESTING.md` schedule it) that fails or can't run, or blocks before its code commit. Checks the cadence schedules for a later point don't stop it. Record it as that step's outcome. Don't skip it to reach a later step.
 - Report once at the end, with one Step entry per step.
 
@@ -86,8 +86,8 @@ Read prior attempts in Step Results and apply the [Retry budget](../../reference
   - `Implemented`: the completion condition holds and the required automated checks pass.
   - `Verified`: every check required for Verified has passed, manual checks included.
   - `Blocked`: give the reason.
-- **Step Results:** one `Step N — Outcome` summary, using the template's four fields and starting with `Base: <sha> · Candidate: <sha>`. If the outcome changes, update that summary; don't add a second one.
-  At the final Candidate (last step or one cycle), write the [Packet](../../references/workflow-contract.md#packet) here. Use the record's verification evidence and current review status.
+- **Step Results:** one `Step N — Outcome` summary, using the template's four fields and starting with `Base: <sha> · Candidate: <sha>`. If the outcome changes, update that summary; don't add a second one. When this invocation ends, on `Blocked` too, append one `Runs:` line for it, with `all` once for the whole invocation, unless you run as a job or subagent ([Runs](../../references/workflow-contract.md#runs)).
+  At the final Candidate (last step or one cycle), write the [Packet](../../references/workflow-contract.md#packet) here. Use the record's verification evidence and current review status, and compute `Usage:` from `Runs:`.
 - **Handoff:** update the block in the record commit, including on `Blocked`. Link Remaining Work from it. At the retry stop, the implementer records the
   reproducer, expected vs actual and attempts in Handoff Next and Remaining Work.
   The launching session or developer dispatches read-only diagnosis.
@@ -110,7 +110,7 @@ Each finished step ends in two commits on the task branch.
 
 A commit that changes only the task file or the review folder leaves the Candidate's code unchanged, so evidence at the Candidate stays valid across it.
 
-On the last step (or a one-cycle task), run every required automated check of the task at the final Candidate, not only this step's, so the final review finds current evidence for each criterion.
+On the last step (or a one-cycle task), run every required automated check of the task at the final Candidate, not only this step's, so the final review finds current evidence for each criterion. Run them as [Verify](../../references/workflow-contract.md#verify) assigns them: the full form is CI's where CI is healthy for this change; link its result at the Candidate, or record it as pending.
 
 The final review is a separate phase, and the lane decides it. No review runs after each step unless the developer asks for `/task:review tasks/<task>.md step N`.
 - **Lightweight:** none. Your self-review (Phase 3, step 7) covers the scope and diff checks from `AGENTS.md` and the Definition of Done. Run `/task:review` only if the developer asks.

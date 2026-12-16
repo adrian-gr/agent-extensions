@@ -22,6 +22,25 @@ Record this core in the task before implementation. Use the plugin's template ma
 
 Controlled and unfamiliar Standard work add the plugin's full investigation fields.
 
+## Verify
+
+`AGENTS.md` names the repository's verify entry point in two forms: full (for
+example `verify`) and fast (`verify --fast`: format, types, lint, affected tests).
+Agents, people and CI run the same entry point. CI's full run is the
+authoritative one.
+
+| Stage | Run |
+|---|---|
+| While implementing or fixing | The fast form |
+| Before Candidate | The checks relevant to the change, plus a final diff inspection. The full form only when CI is slow, flaky or unavailable for this change |
+| After corrections | The affected checks |
+| Before merge | Required CI green on the exact Candidate |
+
+Targeted probes, such as a baseline or a reproducer red on Base, stay targeted.
+Without a fast form, use the affected tests `TESTING.md` names. Without any entry
+point, use the commands `TESTING.md` names and record `Verify: none named` in
+Remaining Work as a gap for the developer. Never invent a command.
+
 ## Handoff block
 
 Read this block first for definition resume, investigation, implementation,
@@ -64,6 +83,7 @@ Files outside plan: none | <path — reason>
 Review triggers: <trigger · evidence> | none
 Review: pending | self | <vendor, model/effort, verdict and evidence link>
 - <finding> → <the plugin's recorded disposition>
+Usage: <vendor model/effort × runs>, … · First pass: verify <yes | no | pending | unavailable>, review <yes | no | n/a> · Human minutes: spec <n> / review <n> / rework <n> | not recorded
 
 ### For the human
 - Decisions the spec didn't cover: <list>
@@ -74,6 +94,45 @@ Review: pending | self | <vendor, model/effort, verdict and evidence link>
 Where CI exists, use its verify result, risk paths and test integrity output for
 the machine lines. Link to it and report stale CI against its actual SHA.
 After a new Candidate, link evidence that applies to it and mark the rest stale.
+
+Recompute `Usage:` from [Runs](#runs) whenever you write or refresh the Packet.
+First-pass verify is `yes` when the first required verify at the first Candidate
+passed, `pending` while CI has no result for that SHA yet, and `unavailable` when
+CI never ran for it. First-pass review is `yes` when the first review had a
+verdict, full coverage and no Blocker or Major finding (read from its `Runs:`
+line), `no` otherwise, `n/a` with no review. Human minutes are only what the developer states;
+never estimate them. Elapsed time, review wait, rework within 14 days and escaped
+defects come from PR and tracker data, not the Packet.
+
+## Runs
+
+The `Runs:` list at the end of Step Results counts agent runs: investigation,
+plan audit, implementation, review fixes, review (step reviews included),
+recheck and diagnosis. Failed, cancelled and resumed runs count.
+
+```markdown
+Runs:
+- <stage> · <vendor> <model>/<effort> · <outcome>[ · first verify <pass | fail | pending CI | unknown> at <sha>]
+```
+
+Only the developer's session writes this list: the session the developer talks
+to, not a subagent or a Codex job. It appends one line per skill invocation it
+runs itself (`all` is one invocation) and one per job or subagent it dispatches,
+when that invocation or job ends, however it ends. A skill running as a job or
+subagent leaves `Runs:` alone and reports its outcome and first verify result
+instead. The list is append-only: never rewrite or drop a line.
+
+Model and effort are the effective settings at dispatch: the flags passed, else
+the configured default, else `unknown`. Never guess them.
+
+An implementation run that reaches its first Candidate records that Candidate's
+first required verify result, before any fix. First-pass verify reads the first
+such line, so a later fix or refresh can't change it. At each Packet refresh, a
+`pending CI` line reads CI's result for that SHA. When the launcher can't recover
+the first result, it records `first verify unknown`, which counts as `unavailable`,
+never `yes`. A review or recheck run's
+outcome is its verdict and its count of Blocker and Major findings; a review that
+returned no verdict, or covered only part of the delta, is `partial`.
 
 ## Retry budget
 
