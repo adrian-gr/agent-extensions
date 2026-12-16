@@ -38,10 +38,12 @@ A Standard plan needs the developer's approval only for a decision that changes 
 The skills follow the project's own rules instead of repeating them:
 
 - `AGENTS.md`
-- `docs/AI_WORKFLOW.md` ("Define a task", "Plan implementation steps")
+- `AI_WORKFLOW.md` ("Define a task", "Plan implementation steps")
 - The task templates named by the project workflow
-- `docs/TESTING.md`, `CODE_GUIDELINES.md` (at the root or in `docs/`)
-- Optional: `docs/PRODUCT_REQUIREMENTS.md`, `IMPLEMENTATION_PLAN.md`, `ARCHITECTURE.md`, `docs/FEATURE_IMPLEMENTATION.md`, `docs/BACKEND_CONTRACTS.md`
+- `TESTING.md`, `CODE_GUIDELINES.md`
+- Optional: `PRODUCT_REQUIREMENTS.md`, `IMPLEMENTATION_PLAN.md`, `ARCHITECTURE.md`, `FEATURE_IMPLEMENTATION.md`, `BACKEND_CONTRACTS.md`
+
+Each doc is found at the path `AGENTS.md` gives for it, else at the root, else in `docs/`; when both hold a copy, the skill asks which one counts. When a skill needs the PRD, it is the file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root; only without that line is it found like the other docs (default `PRODUCT_REQUIREMENTS.md`).
 
 ## Reviews
 

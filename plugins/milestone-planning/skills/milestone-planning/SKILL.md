@@ -9,9 +9,10 @@ You are acting as a senior tech lead and product planner. Turn the requirements 
 
 ## Inputs
 
-- The requirements file (default `PRODUCT_REQUIREMENTS.md`) is the **only** source of scope. Read all of it before planning.
-- If they exist, also read `ARCHITECTURE.md` (follow its layers and decisions), `TASK_TEMPLATE.md` (make story fields map onto it), and `AGENTS.md` / `CODE_GUIDELINES.md`.
+- The requirements file is the **only** source of scope: the one the request names; else, when updating a plan, the one its `Requirements:` line names; else found like the other docs (default `PRODUCT_REQUIREMENTS.md`). Read all of it before planning.
+- If they exist, also read `ARCHITECTURE.md` (follow its layers and decisions), the task templates `AI_WORKFLOW.md` selects, else `TASK_TEMPLATE.md` (make story fields map onto the ones stories use), and `AGENTS.md` / `CODE_GUIDELINES.md`.
 - Planning context: team size and relevant experience, framework (decided, or undecided with its candidates), milestone length, number of milestones, target platforms, fixed dates, and decisions already made (state management, backend, etc.). Take these from the user's message or the files. Don't ask for them up front: if something is missing, make a reasonable assumption and list it under Open Questions.
+- **Where project docs are.** Find each doc you read at the path `AGENTS.md` gives for it, else at the repository root, else in `docs/`. If both hold a copy, ask which one counts. Write `IMPLEMENTATION_PLAN.md` where `AGENTS.md` puts it, else update the existing copy (ask which one if both the root and `docs/` hold one), else at the root.
 
 ## Ground rules
 
@@ -39,7 +40,7 @@ You are acting as a senior tech lead and product planner. Turn the requirements 
 4. If the framework is undecided, list the **decision drivers**: requirements that favour or rule out a candidate. Examples are target platforms (including web or desktop), native device features, performance or heavy animation, offline use, background tasks, third-party SDKs and accessibility. Give each driver with the requirement IDs it comes from. Don't pick the winner here; that is the spike's job.
 5. Propose milestones. For each one give its name, a one-sentence goal, its features and its exit criteria.
 
-Stop and wait for the user to approve or change the outline. If no one is there to answer (an unattended run), carry on and put the Open Questions at the top of the file.
+Stop and wait for the user to approve or change the outline. If no one is there to answer (an unattended run), carry on and put the Open Questions at the top of the file, after the `Requirements:` line.
 
 ### Pass 2: Full plan
 
@@ -68,6 +69,8 @@ Where relevant, acceptance criteria must include at least one error or edge case
 
 ## Structure of IMPLEMENTATION_PLAN.md
 
+Make the first line `Requirements: <path of the requirements file, from the repository root>`, so the skills that read the plan find the PRD.
+
 1. **Summary**: 3–5 lines covering scope, number of milestones and stories, and the top risks.
 2. **Assumptions & Open Questions**: table with columns `# | Question | Assumption used | Affects (story IDs) | Decision needed by`.
 3. **Technology decision** (only if the framework is undecided): table with columns `Driver | Requirements | Why it matters`, followed by the ID of the decision spike.
@@ -79,6 +82,7 @@ Where relevant, acceptance criteria must include at least one error or edge case
 
 ## Self-check before writing (fix problems, don't just report them)
 
+- The first line is `Requirements: <path>`, relative to the repository root, and names the file you planned from; an updated plan that already had a `Requirements:` line keeps that source unless the request changed it.
 - Every requirement is in the traceability matrix with at least one story, or is listed under Deferred.
 - Every story references a requirement or is labelled `Enabler`/`Spike`.
 - No story depends on a story in a later milestone.

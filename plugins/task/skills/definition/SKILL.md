@@ -14,10 +14,11 @@ This is the first phase of the task workflow: `/task:definition` → `/task:inve
 ## Inputs
 
 - The developer's initial description of the desired change, problem or outcome is the **only** source of scope. It may be one sentence or a filled-in brief (see Developer brief below).
-- Read in full: `AGENTS.md` (especially scope and approval, and task records), "Define a task" in `docs/AI_WORKFLOW.md`, and the template selected by that workflow. Follow their rules, and link to them instead of repeating them.
-- Read only the parts of other docs that this task touches: the relevant sections of `docs/PRODUCT_REQUIREMENTS.md`; the story this task implements in `IMPLEMENTATION_PLAN.md`, if there is one; the modules and rules (`AR-xx`) it touches in `ARCHITECTURE.md`, if that exists; `docs/TESTING.md` for test levels, manual platform smoke tests and the project’s authorized backend test environment; and `docs/FEATURE_IMPLEMENTATION.md` or `docs/BACKEND_CONTRACTS.md` when the task changes those mechanisms.
+- Read in full: `AGENTS.md` (especially scope and approval, and task records), "Define a task" in `AI_WORKFLOW.md`, and the template selected by that workflow. Follow their rules, and link to them instead of repeating them.
+- Read only the parts of other docs that this task touches: the relevant sections of `PRODUCT_REQUIREMENTS.md`; the story this task implements in `IMPLEMENTATION_PLAN.md`, if there is one; the modules and rules (`AR-xx`) it touches in `ARCHITECTURE.md`, if that exists; `TESTING.md` for test levels, manual platform smoke tests and the project’s authorized backend test environment; and `FEATURE_IMPLEMENTATION.md` or `BACKEND_CONTRACTS.md` when the task changes those mechanisms.
 - If the task implements a plan story (`S-xxx`), that story's outcome and acceptance criteria are your starting point. Cite its ID in Goal.
 - Select the task template using the target repository’s task-definition rules. Propose a filename if needed. Throughout this skill, map section names to the selected template’s fields and omit absent sections. Keep lightweight tasks in their one-cycle format.
+- **Where project docs are.** Find each doc named here at the path `AGENTS.md` gives for it, else at the repository root, else in `docs/`. If both hold a copy, ask which one counts. When you need the PRD, it is the file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root; only without that line is it found like the other docs (default `PRODUCT_REQUIREMENTS.md`).
 
 ## Ground rules
 

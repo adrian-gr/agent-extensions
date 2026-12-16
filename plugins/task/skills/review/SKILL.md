@@ -21,9 +21,10 @@ This is the review phase of the task workflow: `/task:definition` → `/task:inv
   The message may also name a base (a branch, a commit or a pull request). Any limits in the message are part of the request.
 - The lane: the first line of Execution Approach, or the template's lane field. The trigger that requires this review: a fired `Review triggers` entry in Step Results, `requested` (the developer asked), or `Controlled`. The launcher states who wrote the code (vendor) and who reviews (vendor, model and effort). If it doesn't, record them as `unknown`.
 - Read the task file in full. These parts define what you review against: Goal through Open Questions (the contract), Expected Scope plus the Files subsection, Scope Deviations, the Implementation Plan, Testing plus the Tests subsection, Step Results, Verification Results, Risks / Decisions and Approval Record. These are the full template's names; for a lightweight task, use its scope, verification plan and results fields, and apply the guidance below only where corresponding fields exist.
-- Read `AGENTS.md` (scope and approval, task records, final review and reporting), `CODE_GUIDELINES.md`, the sections of `docs/TESTING.md` that the changed code's checks use, and the `ARCHITECTURE.md` sections and `AR-xx` rules that the task cites, if that file exists. Read the PRD sections, `docs/FEATURE_IMPLEMENTATION.md` or `docs/BACKEND_CONTRACTS.md` only when the changes touch them.
+- Read `AGENTS.md` (scope and approval, task records, final review and reporting), `CODE_GUIDELINES.md`, the sections of `TESTING.md` that the changed code's checks use, and the `ARCHITECTURE.md` sections and `AR-xx` rules that the task cites, if that file exists. Read the PRD sections, `FEATURE_IMPLEMENTATION.md` or `BACKEND_CONTRACTS.md` only when the changes touch them.
 - If `AGENTS.md` or the project workflow names a review skill, apply its checks too. Where it and this skill disagree, the project's skill wins.
 - Authorization: running this skill authorizes reading the repository and running read-only checks. Nothing else. The review writes no file, so it can run in a read-only sandbox.
+- **Where project docs are.** Find each doc named here at the path `AGENTS.md` gives for it, else at the repository root, else in `docs/`. If both hold a copy, ask which one counts. When you need the PRD, it is the file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root; only without that line is it found like the other docs (default `PRODUCT_REQUIREMENTS.md`).
 
 ## Ground rules
 
@@ -48,7 +49,7 @@ Check in this order. Earlier groups matter more.
 2. **Correctness:** wrong result, crash, missed edge case (empty, null, zero, last item, boundaries just below and above a limit, time zones, rounding), a caller broken by the change, a fix applied in one caller while the shared code stays broken.
 3. **Safety:** trust-boundary validation, authorization and data isolation, secrets and sensitive data in client code or logs, swallowed errors, data loss, writes in the wrong order or without a transaction, accessibility the task affects.
 4. **Load and lifecycle:** check-then-write races, repeated actions, stale results, retries, disposal, a query per item, work or memory that grows without bound, at the expected load.
-5. **Tests:** each changed behavior has the tests required by the step's Verification and `docs/TESTING.md`, and each test would fail if its behavior regressed. No test was weakened, skipped or deleted, and no assertion was changed just to pass.
+5. **Tests:** each changed behavior has the tests required by the step's Verification and `TESTING.md`, and each test would fail if its behavior regressed. No test was weakened, skipped or deleted, and no assertion was changed just to pass.
 6. **Scope and decisions:** files outside Expected Scope, the Files subsection or Scope Deviations; work from another step; unrelated refactoring or formatting; pending decisions implemented; unapproved dependencies.
 7. **Record:** statuses, checked criteria, Step Results and Verification Results match the code and the evidence; manual checks are pending, not passed; nothing recorded as run was not run.
 8. **Project rules and leanness:** `CODE_GUIDELINES.md` conventions and architecture boundaries; code that should not exist (dead code, unused options, speculative abstraction, a helper the repository already has, a dependency the platform covers); near-copies that must change together.
@@ -56,7 +57,7 @@ Check in this order. Earlier groups matter more.
 10. **Lane:** the diff's consequence fits the recorded lane. If it is higher (the change reaches auth, money, data, a public contract, CI or the workflow, or a path on the repository's risk-path list or CODEOWNERS), put the higher lane and the evidence under Proposed changes to the definition; the verdict can't be `Ready` or `Ready to close` until the developer confirms the lane. For Controlled: the `Plan approval (Controlled)` entry names an audit and an explicitly approved plan revision that is the task-file commit recording the audit's result and every fold or waiver (an approval of an earlier revision doesn't count, whatever it matches), and the implemented plan matches that revision (a step implemented without it is a `Blocker`); each failure scenario has a negative test that would fail if the safeguard broke (`Major` if missing); the rollback has evidence or a named pending check. For a Standard `final` review: the last step's Step Results has `Review triggers:` with evidence per trigger, and it matches the diff (`Major` if missing or wrong).
 
 In `final` mode, also check:
-- Every acceptance criterion against its linked Verification Results, and every check required for the Definition of Done in the template and `docs/TESTING.md`.
+- Every acceptance criterion against its linked Verification Results, and every check required for the Definition of Done in the template and `TESTING.md`.
 - The final review in `AGENTS.md`: documentation that the changed behavior affects is updated, new untracked files are inspected, and `git diff --check` is clean.
 - Remaining Work: anything left that blocks closing the task.
 
@@ -95,7 +96,7 @@ In `recheck` mode, check only:
 
 4. For each changed file, read the diff, then the connected code and tests (rule 3).
 5. Go through What to look for. For each candidate finding, confirm its case (rule 4) and its scope (rule 9).
-6. Optionally run the existing automated checks of the affected packages, as `docs/TESTING.md` names them, to confirm a finding or the recorded evidence. Record each command, its working directory and its result in the review document.
+6. Optionally run the existing automated checks of the affected packages, as `TESTING.md` names them, to confirm a finding or the recorded evidence. Record each command, its working directory and its result in the review document.
 
 ### Phase 3: Return
 
