@@ -18,6 +18,10 @@ const EMPTY: Band = { on: true, mode: 'auto', model: DEFAULT, effort: DEFAULT, m
 const band = atom({ plugin: 'codex-collaborator', key: 'band' } as const, EMPTY)
 const load = async ($: EngineInterface): Promise<Band> => ({ ...EMPTY, ...(await read($, band)) })
 
+// shortcut: the efforts codex-companion accepts (normalizeReasoningEffort), in rising order;
+// models_cache.json also lists max/ultra, which the companion rejects. Update when the companion does.
+const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh']
+
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 // The models Codex lists for this account, from its own cache; none when it cannot be read.
@@ -26,7 +30,7 @@ export function parseModels(json: string): CodexModel[] {
   const raw = (JSON.parse(json) as { models?: Raw[] }).models ?? []
   return raw
     .filter(m => m.visibility === 'list' && !BANNED.test(m.slug))
-    .map(m => ({ slug: m.slug, efforts: (m.supported_reasoning_levels ?? []).map(l => l.effort) }))
+    .map(m => ({ slug: m.slug, efforts: (m.supported_reasoning_levels ?? []).map(l => l.effort).filter(e => EFFORTS.includes(e)) }))
 }
 
 async function codexModels($: EngineInterface): Promise<CodexModel[]> {
@@ -54,32 +58,47 @@ export function bandContext(b: Band): string {
     'Load the codex-collaborator skill for implementation and review work, and follow its mode.'
 }
 
-const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra']
+// A rescue prompt with the band's current model and effort in its leading flags (the run of
+// --flags that opens the first line), replacing any there; flags inside the task text stay. An unset
+// band value keeps the prompt's own. A higher effort already asked wins, so a Controlled review
+// that asks for high is never lowered.
+// One leading flag: a companion value flag (valueOptions) with its value, inline or spaced, quoted or
+// not; or any other --flag, a bare --model included.
+const FLAG = /^--(?:(?:model|effort|cwd|prompt-file)(?:=\S+|[ \t]+(?:"[^"]*"|\S+))|\S+)(?=\s|$)/
 
-// A rescue prompt with the band's current model and effort on its flag line (the first),
-// replacing any the prompt carries; an unset band value keeps the prompt's own. A higher effort
-// already on the prompt wins, so a Controlled review that asks for high is never lowered.
 export function withBand(prompt: string, b: Band): string {
-  const [head = '', ...rest] = prompt.split('\n')
-  const asked = head.match(/(?:^|\s)--effort\s+(\S+)/)?.[1]
-  const effort = asked && EFFORTS.indexOf(asked) > EFFORTS.indexOf(b.effort) ? '' : b.effort
-  let line = head
-  for (const [flag, value] of [['--effort', effort], ['--model', b.model]] as const) {
-    if (value) line = `${flag} ${value} ${line.replace(new RegExp(`(^|\\s)${flag}\\s+\\S+`, 'g'), '').trim()}`
+  const [line = '', ...rest] = prompt.split('\n')
+  const cr = line.endsWith('\r') ? '\r' : ''
+  let text = line.slice(0, line.length - cr.length).trimStart()
+  const flags: string[] = []
+  for (let m = text.match(FLAG); m; m = text.match(FLAG)) {
+    flags.push(m[0])
+    text = text.slice(m[0].length).trimStart()
   }
-  return [line, ...rest].join('\n')
+  const name = (f: string) => f.match(/^--[^\s=]+/)?.[0]
+  // The companion takes the last --effort and lowercases it.
+  const asked = flags.filter(f => name(f) === '--effort').at(-1)?.replace(/^--effort[=\s]*/, '').toLowerCase()
+  const effort = asked && EFFORTS.indexOf(asked) > EFFORTS.indexOf(b.effort) ? '' : b.effort
+  if (!effort && !b.model) return prompt
+  const kept = flags.filter(f => !(effort && name(f) === '--effort') && !(b.model && name(f) === '--model'))
+  const head = [...(b.model ? ['--model', b.model] : []), ...(effort ? ['--effort', effort] : []), ...kept, text]
+  return [head.filter(Boolean).join(' ') + cr, ...rest].join('\n')
 }
 
-// Saved settings from an older version: 'critical' became 'controlled'; anything unknown falls back to auto.
+// Saved settings from an older version: 'critical' became 'controlled'; an unknown mode falls back to
+// auto, and an effort the companion rejects (max, ultra) to the default.
 export function restore(saved: Partial<Band>): Partial<Band> {
   const mode = (saved.mode as string) === 'critical' ? 'controlled' : saved.mode
-  return { ...saved, mode: mode && MODES.includes(mode) ? mode : 'auto' }
+  const effort = saved.effort && EFFORTS.includes(saved.effort) ? saved.effort : DEFAULT
+  return { ...saved, mode: mode && MODES.includes(mode) ? mode : 'auto', effort }
 }
 
 async function start($: EngineInterface) {
   const saved = restore(((await $.store.get('settings')) ?? {}) as Partial<Band>)
   const models = await codexModels($).catch(() => [])
-  await update($, band, () => ({ ...EMPTY, ...saved, models }))
+  // An effort the saved model no longer lists falls back to the default.
+  const fits = models.find(m => m.slug === saved.model)?.efforts.includes(saved.effort ?? '') ?? true
+  await update($, band, () => ({ ...EMPTY, ...saved, effort: fits ? saved.effort : DEFAULT, models }))
 }
 
 async function save($: EngineInterface, change: Partial<Band>) {

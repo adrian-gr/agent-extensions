@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { bandContext, restore, withBand } from './register'
+import { bandContext, parseModels, restore, withBand } from './register'
 import type { Band } from './types'
 
 const BAND: Band = { on: true, mode: 'auto', model: '', effort: '', models: [] }
@@ -14,6 +14,33 @@ test('withBand puts the current model and effort on the flag line', async () => 
   // A higher effort the prompt asks for (a Controlled review) is not lowered by the band.
   expect(withBand('--fresh --effort high Review X', { ...BAND, effort: 'low' }))
     .toBe('--fresh --effort high Review X')
+})
+
+test('withBand rewrites only the leading flags, never flags inside the task text', async () => {
+  const prompt = '--fresh --model old Explain why --model x and --effort y fail'
+  expect(withBand(prompt, { ...BAND, model: 'new', effort: 'high' }))
+    .toBe('--model new --effort high --fresh Explain why --model x and --effort y fail')
+  // An effort in the task text is not taken as the asked effort.
+  expect(withBand('Use --effort xhigh here', { ...BAND, effort: 'low' })).toBe('--effort low Use --effort xhigh here')
+  const nb = { ...BAND, model: 'new' }
+  // Quoted, inline and bare values are flags of their own, replaced whole.
+  expect(withBand('--cwd "C:/My --model Dir" --model old Do X', nb)).toBe('--model new --cwd "C:/My --model Dir" Do X')
+  expect(withBand('--model=old Do X', nb)).toBe('--model new Do X')
+  expect(withBand('--fresh --model', nb)).toBe('--model new --fresh')
+  // The companion lowercases and takes the last --effort; a higher one is still not lowered.
+  expect(withBand('--effort HIGH Review X', { ...BAND, effort: 'low' })).toBe('--effort HIGH Review X')
+  expect(withBand('--effort low --effort high Review X', { ...BAND, effort: 'medium' })).toBe('--effort low --effort high Review X')
+  // CRLF prompts keep their line ends.
+  expect(withBand('--fresh\r\nDo X\r\nBody', nb)).toBe('--model new --fresh\r\nDo X\r\nBody')
+})
+
+test('only efforts the companion accepts are offered or restored', async () => {
+  const cache = JSON.stringify({ models: [{ slug: 'm', visibility: 'list',
+    supported_reasoning_levels: [{ effort: 'low' }, { effort: 'xhigh' }, { effort: 'max' }, { effort: 'ultra' }] }] })
+  expect(parseModels(cache)).toEqual([{ slug: 'm', efforts: ['low', 'xhigh'] }])
+  expect(restore({ effort: 'max' }).effort).toBe('')
+  expect(restore({ effort: 'ultra' }).effort).toBe('')
+  expect(restore({ effort: 'xhigh' }).effort).toBe('xhigh')
 })
 
 test('a rescue dispatch gets the band settings; other agents pass untouched', async ($, on) => {
