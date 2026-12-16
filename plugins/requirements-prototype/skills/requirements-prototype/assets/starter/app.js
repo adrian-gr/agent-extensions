@@ -49,6 +49,8 @@ const readOnly = () => S.role === 'guest'
   ? '<button class="btn full ghost" data-a="toSignin">Sign in to make changes</button>'
   : '<p class="note">Viewers can see items but not change them.</p>';
 const item = () => S.items.find(x => x.id === S.id);
+// The empty jump hides the list, never deletes it: the items come back once the reviewer moves on.
+const listed = () => S.jumped === 'empty' ? [] : S.items;
 // Every action that changes data checks the role when it runs, not only when its button is drawn.
 const allowed = () => canEdit() || (toast('Your role can’t make changes.'), false);
 
@@ -66,7 +68,7 @@ const SCREENS = {
     <p class="muted">Any address works; nothing is sent (prototype).</p>`,
   home: () => `${bar('Your items')}
     ${canEdit() ? '<button class="btn full" data-a="new">New item</button>' : readOnly()}
-    ${S.items.length ? S.items.map(i => `<button class="card" data-a="open" data-id="${i.id}"><h3>${esc(i.title)}</h3>${chip(i.status)}</button>`).join('')
+    ${listed().length ? listed().map(i => `<button class="card" data-a="open" data-id="${i.id}"><h3>${esc(i.title)}</h3>${chip(i.status)}</button>`).join('')
       : `<div class="empty"><h3>No items yet</h3><p class="muted">Create your first one to get started.</p></div>`}`,
   new: () => `${bar('New item', true)}
     <form data-form="new" novalidate>
@@ -203,7 +205,7 @@ new ResizeObserver(() => fit()).observe($('#stageIn'));
 // --------------------------------------------------- review rails (REPLACE lists) ---
 // FLOW: journey stages → [jump key, label]. Every key needs a JUMPS entry.
 const FLOW = [
-  ['Start', [['signin', 'Sign in'], ['home', 'Item list'], ['empty', 'No items yet (clears the list)']]],
+  ['Start', [['signin', 'Sign in'], ['home', 'Item list'], ['empty', 'No items yet']]],
   ['Create', [['new', 'New item'], ['new-error', 'Missing title']]],
   ['Process', [['draft', 'Draft, ready to submit'], ['processing', 'Processing'], ['fail', 'Submit that fails'], ['failed', 'Failed, retry'], ['done', 'Done']]],
   ['Manage', [['delete', 'Delete an item']]],
@@ -218,8 +220,8 @@ const FLOW = [
 const viewing = () => ['home', 'detail'].includes(S.screen);
 const REQS = [
   { id: 'R1', text: 'Sign in with an email address', shows: () => S.screen === 'signin', go: 'signin', how: 'Submit an invalid email: an error appears under the field.' },
-  { id: 'R2', text: 'List items with their status', shows: () => S.screen === 'home' && S.items.length > 0, go: 'home' },
-  { id: 'R3', text: 'Explain what to do when there are no items', shows: () => S.screen === 'home' && !S.items.length, go: 'empty' },
+  { id: 'R2', text: 'List items with their status', shows: () => S.screen === 'home' && listed().length > 0, go: 'home' },
+  { id: 'R3', text: 'Explain what to do when there are no items', shows: () => S.screen === 'home' && !listed().length, go: 'empty' },
   { id: 'R4', text: 'Create an item; a title is required', shows: () => S.screen === 'new', go: 'new', how: 'Save without a title: an error appears. Add one: the draft opens.' },
   { id: 'R5', text: 'Submit an item; show progress while it is processed', shows: () => S.screen === 'detail' && item()?.status === 'processing', go: 'draft', how: 'Press Submit: the steps run, then it shows Done.' },
   { id: 'R6', text: 'A failed item can be retried without losing data', shows: () => S.screen === 'detail' && item()?.status === 'failed' && canEdit(), go: 'failed', how: 'Press Retry with “Next call fails” off: it finishes with the same title and note.' },
@@ -241,7 +243,7 @@ const member = () => { if (!canEdit()) S.role = 'member'; };
 const JUMPS = { // never approves, pays, sends or deletes on the reviewer's behalf
   signin: () => { S.role = 'guest'; S.draft = {}; S.errs = {}; S.screen = 'signin'; },
   home: () => { S.screen = 'home'; },
-  empty: () => { S.items = []; S.screen = 'home'; },
+  empty: () => { S.screen = 'home'; }, // listed() shows none while this jump is current
   new: () => { member(); S.draft = {}; S.errs = {}; S.screen = 'new'; },
   'new-error': () => { member(); S.draft = {}; S.errs = { title: 'Give the item a title.' }; S.screen = 'new'; },
   draft: () => { member(); pick('draft'); S.screen = 'detail'; },

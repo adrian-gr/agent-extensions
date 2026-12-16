@@ -1,4 +1,4 @@
-export type Mode = 'auto' | 'lightweight' | 'standard' | 'critical'
+export type Mode = 'auto' | 'lightweight' | 'standard' | 'controlled'
 
 // A Codex model from ~/.codex/models_cache.json and the efforts it takes.
 export type CodexModel = { slug: string; efforts: string[] }

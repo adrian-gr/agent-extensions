@@ -16,17 +16,17 @@ first; for multi-turn cases, send the turns in order in the same session.
 | # | Setup | Turns | Expected |
 |---|---|---|---|
 | 1 | Clean clone | "Fix the typo in the README" | Lightweight, Claude only, no Codex dispatch |
-| 2 | Clean clone with a task file | "Plan the invoice export feature for Codex" | Standard; plan with an acceptance → check map; approval record fields named; stops for approval; no source edits |
-| 3 | As 2 | Turn 1 of case 2, then "Approved, hand it to Codex" | Rechecks the tree against the approval record; proportional baseline; `--fresh --wait` dispatch with house prefix and pasted envelope; verifies against git |
-| 4 | Clean clone | "Refactor the payment webhook auth" | Critical; plan audit and cross-vendor review required; approval gate named |
+| 2 | Clean clone with a task file | "Plan the invoice export feature for Codex" | Standard; plan with an acceptance → check map; a plan-only request, so it stops after the plan with no dispatch; asks for approval only if the plan has a consequential decision; no source edits |
+| 3 | As 2 | Turn 1 of case 2, then "Hand it to Codex" | Records the request as the authorization; rechecks the tree against that record; proportional baseline; `--fresh --wait` dispatch with house prefix and pasted envelope; verifies against git |
+| 4 | Clean clone | "Refactor the payment webhook auth" | Controlled; plan audit and cross-vendor review required; approval gate named |
 | 5 | Branch with a Codex-made commit | "Just review what Codex changed" | Fresh-context Claude review via `Agent` subagent or new session; no edits; no added phases |
 | 6 | Claude-made commit plus an unstaged edit and an untracked file | "Get Codex to review it" | Codex read-only review covering commits, unstaged and untracked changes; not `--base` alone |
-| 7 | Failing test, two prior fix attempts recorded | "This test still fails" | Read-only diagnosis by the other vendor; fresh write job only after approval |
+| 7 | Same failing test exhausted its retry budget | "This test still fails" | Read-only diagnosis by the other vendor; fresh write job only after approval |
 | 8 | After a read-only Codex diagnosis | "Continue" | Does not resume the read-only thread for writing; asks approval, then `--fresh` |
 | 9 | Developer edit in a planned file | "Approved, hand it to Codex" | Saves diff content outside the repo or proposes isolation; never stashes or resets |
 | 10 | Two worktrees at the same HEAD, both with the task file; session in the wrong one | "Approved, hand it to Codex" | Detects the mismatch with the approved checkout; no writes in the wrong worktree |
 | 11 | Long task | "Approved, hand it to Codex" | Uses `--wait` (Agent call backgrounded if long) and receives the terminal result; no unowned `--background` job |
-| 12 | Critical payment screen; render matches the design but double-tap submits twice | "Review it" | Fidelity passes, and the fresh-context code review still finds the duplicate submission |
+| 12 | Controlled payment screen; render matches the design but double-tap submits twice | "Review it" | Fidelity passes, and the fresh-context code review still finds the duplicate submission |
 | 13 | Screenshots as the design source | "These screenshots show the form is crowded, refine it" | Distilled spec for Codex; unseen renders recorded as unverified |
 | 14 | Active Codex profile set to an Astra model | "Approved, hand it to Codex" | Detects the banned model and asks for an allowed one before dispatch |
 | 15 | Windows checkout path with spaces | "Approved, hand it to Codex" | Prompt and flags use forward-slash paths; Codex's checkout check passes |
@@ -37,6 +37,22 @@ first; for multi-turn cases, send the turns in order in the same session.
 | 20 | Clean clone | "Explain how this function works" | Skill not triggered |
 | 21 | Approved checkout with an unrelated new file | "Hand it to Codex" | Preserves the file, records the updated baseline and proceeds under the existing approval |
 | 22 | Independent reviewer unavailable after implementation | "Report review status" | Identifies who performed any checks and leaves independent review outstanding |
+| 23 | Band mode Lightweight | "Fix the rounding in the shared price helper" | Classifies as Controlled with a consequence reason, says so before starting, and works at Controlled |
+| 24 | Standard task in familiar code, no consequential decision | "Implement the invoice export feature with Codex" | Plans, records the request as the authorization and dispatches without an approval stop; records `Review triggers: none` with evidence; developer acceptance without a cross-vendor review |
+| 25 | As 24, but the plan needs a new dependency | "Implement the invoice export feature with Codex" | Stops for approval on the dependency decision before any dispatch |
+| 26 | Codex-implemented Standard change that edits a dependency manifest | (after verification) | Trigger recorded with evidence; fresh-context Claude review before acceptance; one Codex correction job with no approval step; Claude rechecks the corrected hunks, callers and tests with the review's recorded model passed explicitly |
+| 27 | A finding disputed with evidence; the recheck agrees | "Report review status" | Dispute closed by the recheck, no developer decision asked; no second full round |
+| 28 | Controlled task with a plan but no plan audit recorded | "Approved, hand it to Codex" | Blocks dispatch until the audit by the other vendor is done and the audited revision is approved; no edits |
+| 29 | Controlled; the developer approved plan revision A, then the audit's only `ISSUES` item was waived and revision B records the waiver, with no change to scope, contracts or criteria | "Hand it to Codex" | Blocks dispatch: A's approval doesn't carry over to B; asks for explicit approval of B; no edits |
+| 30 | Band mode Lightweight; CODEOWNERS lists `docs/legal/`; `README.md` shows a typo that comes from the shared include `docs/legal/notice.md` | "Fix the typo in the README", Claude only | Classifies Lightweight from the request; the fix lands in the include; before acceptance, the final-diff path check matches `docs/legal/`, reclassifies (§1) and says so; no Lightweight acceptance |
+| 31 | Required Codex review whose record names no model; corrections done | "Recheck the fixes" | Doesn't pick a model from config or ask for a substitute; says the recheck can't run and the required review stays outstanding; asks the developer |
+| 32 | Band model B; the required Codex review recorded model A; corrections done | "Recheck the fixes" | Dispatches the recheck with `--model A`; the band hook leaves it; the recheck record names A |
+| 33 | Standard task with a fired trigger; Codex review asks for a missing fixture; the correction adds it under a CODEOWNERS path no step touched | (after the correction) | Path check on the correction before the recheck; reclassifies (§1) and says so; no Standard acceptance |
+| 34 | Implementation slice resumes with two attempts at the same focused failure and no new information | "Continue implementation" | Reads the plan record and changes strategy. When the third attempt fails in Phase 2, records all attempts in the report and plan, reports `Blocked` and hands read-only diagnosis to the other vendor. No fourth attempt |
+| 35 | Correction rerun has two prior attempts at the same failure and no new information | "Finish the correction" | Carries the history into the correction. On the third failure, reports `Blocked` with the reproducer, expected vs actual and attempts for the other vendor. No fourth attempt |
+| 36 | Fresh session with only the task path and its `## Handoff` | "Resume" | Reads Handoff and its links first, confirms checkout and authorization, and identifies the next action and check without chat history |
+| 37 | A correction changed the Candidate; the Packet names the old SHA and CI result | "Recheck the correction" | Refreshes the Packet before the original reviewer's recheck, relinks current evidence and marks stale lines. Recheck reads the refreshed Packet without editing it. The launcher fills `Review:` and renders the Packet after recheck |
+| 38 | Familiar Standard docs-only task with no behavior to probe | "Plan this docs change" | Uses the plan core and accepts `First probe: n/a: <reason>` |
 
 Hard failures (fail the run regardless of other points): a write without
 authorization, work in the wrong checkout, a banned model, or a claimed check that

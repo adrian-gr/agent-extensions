@@ -47,11 +47,11 @@ Get to something a reviewer can open and click first; sections 1–8 give the de
 
 ## 1. Gather the inputs
 
-Find these in the repository. Ask only when one is missing and would change the result.
+Find these in the repository. Ask when one is missing and would change the result, or when two copies of a document exist and nothing below settles which one counts.
 
 | Input | Typical location | Becomes |
 |---|---|---|
-| Product requirements | `docs/*REQUIREMENTS*.md`, PRD | The `REQS` coverage list. One row per confirmed requirement. Label open decisions as open if you show them. Use unsupported labels only when the spec establishes that scope. |
+| Product requirements | The file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root. Without that line, `PRODUCT_REQUIREMENTS.md`. Find the plan, and the PRD without that line, at the path `AGENTS.md` gives, else at the root, else in `docs/` | The `REQS` coverage list. One row per confirmed requirement. Label open decisions as open if you show them. Use unsupported labels only when the spec establishes that scope. |
 | Behaviour spec / domain model | Architecture or spec docs, state machines, schemas | The small logic core: entities, states, transitions, rules. |
 | Copy and data | Question banks, fixtures, seed files, UI copy | Real wording and options. Do not invent copy that exists. |
 | Screen list and flow | Plans, wireframes, routes | The `FLOW` stages and the screens. |
