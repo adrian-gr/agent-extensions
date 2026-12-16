@@ -6,9 +6,12 @@ import type { Band } from './types'
 const BAND: Band = { on: true, mode: 'auto', model: '', effort: '', models: [] }
 
 test('withBand puts the current model and effort on the flag line', async () => {
-  const prompt = '--fresh --wait --model old-model --effort low Do X\nbody --model keep'
+  const prompt = '--fresh --wait --effort low Do X\nbody --model keep'
   expect(withBand(prompt, { ...BAND, model: 'new', effort: 'high' }))
     .toBe('--model new --effort high --fresh --wait Do X\nbody --model keep')
+  // A model the prompt names (a recheck's original review model) is not replaced.
+  expect(withBand('--fresh --model a Recheck X', { ...BAND, model: 'b', effort: 'high' }))
+    .toBe('--effort high --fresh --model a Recheck X')
   // Unset band values leave the prompt's own flags alone.
   expect(withBand(prompt, BAND)).toBe(prompt)
   // A higher effort the prompt asks for (a Controlled review) is not lowered by the band.
@@ -17,15 +20,15 @@ test('withBand puts the current model and effort on the flag line', async () => 
 })
 
 test('withBand rewrites only the leading flags, never flags inside the task text', async () => {
-  const prompt = '--fresh --model old Explain why --model x and --effort y fail'
+  const prompt = '--fresh Explain why --model x and --effort y fail'
   expect(withBand(prompt, { ...BAND, model: 'new', effort: 'high' }))
     .toBe('--model new --effort high --fresh Explain why --model x and --effort y fail')
   // An effort in the task text is not taken as the asked effort.
   expect(withBand('Use --effort xhigh here', { ...BAND, effort: 'low' })).toBe('--effort low Use --effort xhigh here')
   const nb = { ...BAND, model: 'new' }
-  // Quoted, inline and bare values are flags of their own, replaced whole.
-  expect(withBand('--cwd "C:/My --model Dir" --model old Do X', nb)).toBe('--model new --cwd "C:/My --model Dir" Do X')
-  expect(withBand('--model=old Do X', nb)).toBe('--model new Do X')
+  // Quoted, inline and bare values are flags of their own; a named model stays, a bare --model is replaced.
+  expect(withBand('--cwd "C:/My --model Dir" Do X', nb)).toBe('--model new --cwd "C:/My --model Dir" Do X')
+  expect(withBand('--model=old Do X', nb)).toBe('--model=old Do X')
   expect(withBand('--fresh --model', nb)).toBe('--model new --fresh')
   // The companion lowercases and takes the last --effort; a higher one is still not lowered.
   expect(withBand('--effort HIGH Review X', { ...BAND, effort: 'low' })).toBe('--effort HIGH Review X')

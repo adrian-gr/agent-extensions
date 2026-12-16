@@ -126,7 +126,7 @@ duplicate work to reach a ratio.
    result and every fold or waiver, made even when the audit changed no plan text),
    checkout path, HEAD and relevant pre-existing changes. Silence or permission to
    investigate is not approval. Reuse
-   an approval when the intended checkout, authorized scope, target contracts and completion criteria still match. Inspect intervening changes and record an updated baseline for immaterial differences such as unrelated edits. Renew approval when a change invalidates the authorized plan.
+   an approval when the intended checkout, authorized scope, target contracts and completion criteria still match, except for Controlled: an approval given before the commit that records the audit's result and every fold or waiver never carries over to it; that commit needs its own explicit approval. Inspect intervening changes and record an updated baseline for immaterial differences such as unrelated edits. Renew approval when a change invalidates the authorized plan.
 
 ## 4. Delegate implementation (after approval or authorization)
 
@@ -161,7 +161,9 @@ duplicate work to reach a ratio.
    and consistent; a report without them counts as missing evidence. Rerun focused
    checks when evidence is missing, stale or risk warrants it. Passing tests do not
    prove visual fidelity. Mechanical verification may run in an `Agent` subagent with
-   `model: "sonnet"`.
+   `model: "sonnet"`. Check the final diff's paths, dispatched or not, against the
+   repository's risk-path list and CODEOWNERS; a match in Lightweight or Standard work
+   means reclassify (§1) before acceptance.
 3. Give one consolidated result: outcome, files, deviations, evidence, open risks.
    Lightweight, and Standard with no §6.2 trigger → developer acceptance. Controlled,
    and Standard with a fired trigger → §6 first.
@@ -196,10 +198,13 @@ duplicate work to reach a ratio.
    requirements, not only the plan. Findings only, no praise. The reviewer edits
    nothing; the main session saves findings in the repository's review location when
    authorized, otherwise keeps them in its report. Record review coverage as
-   requested, completed or unavailable, and record when nothing material was found.
+   requested, completed or unavailable, the reviewer's vendor, effective model
+   (`references/models.md` rule 3) and effort, and record when nothing material was found.
 4. Corrections need no approval step. The implementer answers each finding `fixed`,
    `disputed: <evidence>` or `deferred: <owner>`; a confirmed blocker is never
-   deferred. When Codex implemented, that is one fresh correction job. The original
+   deferred. When Codex implemented, that is one fresh correction job. Before the
+   recheck, check the correction's paths as in §5.2; a match in Lightweight or Standard
+   work means reclassify (§1). The original
    reviewer's vendor and model (passed explicitly) then rechecks the corrected hunks, their callers and tests at the
    final SHA, in a fresh context. The developer decides only disputes that stay open
    and consequential after the recheck, accepted trade-offs and a second full round.

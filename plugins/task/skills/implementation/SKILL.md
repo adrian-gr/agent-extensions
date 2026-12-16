@@ -40,7 +40,7 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 2. Check that the step can start:
    - The authorization names this step, `all`, or the one-cycle implementation.
    - For Standard, Risks / Decisions has `Familiar code:`. If it is `no` or missing, Approval Record needs a completed `Plan audit` by the other vendor. No `Plan audit` is pending or has unresolved `ISSUES` or `NEEDS_CLARIFICATION` items.
-   - The step isn't `Blocked`, and no pending `DEC-x` blocks it.
+   - The step isn't `Blocked`, unless its only block is a required check that failed or couldn't run at its committed Candidate (a verification-only block, see All steps). No pending `DEC-x` blocks it.
    - The lane is recorded and confirmed by the developer (not marked `(proposed)`), and Risks / Decisions has no pending `Reclassify`. Otherwise stop and ask; don't assume a lane. A Lightweight task is authorized as `one cycle`.
    - **Controlled gate:** Approval Record shows a plan audit by the vendor that did not write the plan, with its result; every `ISSUES` or `NEEDS_CLARIFICATION` item is folded into the plan or waived by the developer; and the developer explicitly approved a named plan revision: the task-file commit that records the audit's result and every fold or waiver, made after them even when the audit changed no plan text. Compare the steps' content (everything but status), Files and Tests with that revision, using `git show <revision>:<task file>`. If the gate is missing, or that content changed after approval, stop and report what's missing. Authorization of a step doesn't replace this approval.
    - Every step it depends on is `Implemented` or `Verified`, as the verification cadence allows.
@@ -72,8 +72,8 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 `all` runs the remaining steps in order, in this session. It is for Standard tasks, and for Controlled tasks once the Controlled gate passes. A Lightweight task uses `one cycle`.
 
 - Start at the first step that isn't `Verified` and either isn't `Implemented` or still has a required check due at it that hasn't passed. Such a check must pass before `all` goes past that step.
-- Run every phase for each step, Phase 1 included, and give each step its own code commit and record commit. A step that is already `Implemented` and needs no code change gets its due checks run at its existing Candidate and only a record commit.
-- Stop at the first step that is `Blocked`, depends on a pending `DEC-x`, hits a `Reclassify`, has a required check due at this step (automated or manual, as the step's Verification and the cadence in `docs/TESTING.md` schedule it) that fails or can't run, or blocks before its code commit. Checks the cadence schedules for a later point don't stop it. Record it as that step's outcome. Don't skip it to reach a later step.
+- Run every phase for each step, Phase 1 included, and give each step its own code commit and record commit. A step that needs no code change, `Implemented` with a due check or under a verification-only block, gets its due checks run at its current Candidate: the latest one recorded for the step, counting a later `Review fixes` entry that changed its code. It gets only a record commit. A verification-only block clears when the checks pass; if one fails or can't run again, the step stays `Blocked` and `all` stops.
+- Stop at the first step that is `Blocked` (other than a verification-only block whose checks now pass), depends on a pending `DEC-x`, hits a `Reclassify`, has a required check due at this step (automated or manual, as the step's Verification and the cadence in `docs/TESTING.md` schedule it) that fails or can't run, or blocks before its code commit. Checks the cadence schedules for a later point don't stop it. Record it as that step's outcome. Don't skip it to reach a later step.
 - Report once at the end, with one Step entry per step.
 
 ## Recording in the task file

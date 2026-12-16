@@ -48,7 +48,7 @@ export function settingsText(b: Band): string {
     `Codex model: ${b.model || 'config default (leave --model unset)'}.`,
     `Codex effort: ${b.effort || 'per-stage default (references/models.md)'}.`,
   ]
-  return `\n\n## Band settings\n\nSet by the developer in the band; a model or effort named here is an explicit choice (references/models.md rule 4), passed as \`--model\` / \`--effort\` on every rescue dispatch. Rule 1 still applies.\n\n${lines.join('\n')}`
+  return `\n\n## Band settings\n\nSet by the developer in the band; a model or effort named here is an explicit choice (references/models.md rule 4), passed as \`--model\` / \`--effort\` on every rescue dispatch, except a recheck, which passes its original review's model (rule 3). Rule 1 still applies.\n\n${lines.join('\n')}`
 }
 
 // What the model reads beside each prompt: the band as drawn, and what "on" asks of it.
@@ -58,10 +58,10 @@ export function bandContext(b: Band): string {
     'Load the codex-collaborator skill for implementation and review work, and follow its mode.'
 }
 
-// A rescue prompt with the band's current model and effort in its leading flags (the run of
-// --flags that opens the first line), replacing any there; flags inside the task text stay. An unset
-// band value keeps the prompt's own. A higher effort already asked wins, so a Controlled review
-// that asks for high is never lowered.
+// A rescue prompt with the band's current effort and model in its leading flags (the run of
+// --flags that opens the first line); flags inside the task text stay. An unset band value keeps the
+// prompt's own. A higher effort already asked wins, so a Controlled review that asks for high is never
+// lowered. A --model already there wins too: a recheck must run on its original review's model.
 // One leading flag: a companion value flag (valueOptions) with its value, inline or spaced, quoted or
 // not; or any other --flag, a bare --model included.
 const FLAG = /^--(?:(?:model|effort|cwd|prompt-file)(?:=\S+|[ \t]+(?:"[^"]*"|\S+))|\S+)(?=\s|$)/
@@ -79,9 +79,10 @@ export function withBand(prompt: string, b: Band): string {
   // The companion takes the last --effort and lowercases it.
   const asked = flags.filter(f => name(f) === '--effort').at(-1)?.replace(/^--effort[=\s]*/, '').toLowerCase()
   const effort = asked && EFFORTS.indexOf(asked) > EFFORTS.indexOf(b.effort) ? '' : b.effort
-  if (!effort && !b.model) return prompt
-  const kept = flags.filter(f => !(effort && name(f) === '--effort') && !(b.model && name(f) === '--model'))
-  const head = [...(b.model ? ['--model', b.model] : []), ...(effort ? ['--effort', effort] : []), ...kept, text]
+  const model = flags.some(f => /^--model[=\s]+\S/.test(f)) ? '' : b.model
+  if (!effort && !model) return prompt
+  const kept = flags.filter(f => !(effort && name(f) === '--effort') && !(model && name(f) === '--model'))
+  const head = [...(model ? ['--model', model] : []), ...(effort ? ['--effort', effort] : []), ...kept, text]
   return [head.filter(Boolean).join(' ') + cr, ...rest].join('\n')
 }
 

@@ -18,7 +18,10 @@ when choosing a model or effort. Model lineups change quickly; the notes below a
    in the checkout. Check any slug against `~/.codex/models_cache.json`. Reuse the
    result while config and route are unchanged. If the model is banned or cannot be
    established, stop that route and ask the developer for an allowed model, then pass
-   it as `--model`. Do not infer the model from a tool or plan name.
+   it as `--model`. A recheck never substitutes a model: when its original review
+   recorded none, or that model is banned or no longer listed, the recheck can't run
+   and the required review stays outstanding until the developer decides. Do not infer
+   the model from a tool or plan name.
 4. **Explicit choice.** Otherwise the developer's explicit model or effort choice wins.
    The rescue wrapper passes `--model` and `--effort` only when the request names
    them, so add them only when the developer named them or approved a plan that
