@@ -13,7 +13,7 @@ This is the second phase of the task workflow: `/task:definition` → `/task:inv
 
 ## Inputs
 
-- The task file `tasks/<task>.md`. Its developer-authored sections (Goal through Open Questions) are the **contract**: the only source of scope and acceptance. Read the whole file first.
+- The task file `tasks/<task>.md`. Its developer-authored sections (Goal through Open Questions) are the **contract**: the only source of scope and acceptance. Read `## Handoff` first when present and follow its `Read first` links ([Handoff block](../../references/workflow-contract.md#handoff-block)). Then read the whole file.
 - Read `AGENTS.md` (investigation and implementation, scope and approval, task records), "Plan implementation steps" in `AI_WORKFLOW.md`, and the field instructions in the template selected for this task. For lightweight tasks, record authorized investigation in the existing context and verification plan fields. Apply the full-template subsection guidance below only where corresponding fields exist.
 - Read the parts of other docs that the task links to or touches: the PRD sections and plan story it cites; the `ARCHITECTURE.md` sections and `AR-xx` rules for the modules it touches, if that file exists; `TESTING.md` for the verification cadence, manual platform smoke tests and the project’s backend test environment; and `FEATURE_IMPLEMENTATION.md` or `BACKEND_CONTRACTS.md` when the task changes those mechanisms. Link to these docs; don't copy them.
 - Authorization: running this skill on a task authorizes **investigation of that task only**. Any wider authorization must come from the developer, in their message (for example `/task:investigation tasks/<task>.md and implement`) or in the task's Execution Approach.
@@ -21,7 +21,7 @@ This is the second phase of the task workflow: `/task:definition` → `/task:inv
 
 ## Ground rules
 
-1. **Investigate; don't implement.** The only change you make is to the investigation fields identified above of the task file. Don't change code, tests, docs, config, dependencies or other task sections. Run only commands that change nothing in the repository or outside it: searches, `git log` and `git blame`, listing scripts, and optionally analysis or the existing tests to get a baseline. Never run migrations, code generation that writes files, dependency installs, or anything against local services or remote environments.
+1. **Investigate; don't implement.** Edit only the task file's investigation fields and Handoff. Don't change code, tests, docs, config, dependencies or other task sections. Run only commands that change nothing in the repository or outside it: searches, `git log` and `git blame`, listing scripts, and optionally analysis or the existing tests to get a baseline. Never run migrations, code generation that writes files, dependency installs, or anything against local services or remote environments.
 2. **The definition is the contract.** Don't edit Goal through Open Questions. If investigation shows that they're wrong or incomplete (a wrong path, a missing platform, a missing criterion, too narrow a scope), record the proposed change in Files, Tests or Risks / Decisions. List it in the report for the developer to apply.
 3. **Trace; don't assume.** Every claim about current behaviour cites a path and a symbol. Read the code that will change and its tests, not just the file names. Mark anything you couldn't confirm as `unverified`.
 4. **Follow existing patterns.** Base the plan on the closest existing implementation and name it. A new pattern, layer or library is a decision (rule 6).
@@ -37,11 +37,13 @@ This is the second phase of the task workflow: `/task:definition` → `/task:inv
 
 | Lane | Plan | Before implementation |
 |---|---|---|
-| Lightweight | One-cycle: a short numbered list and the check that proves it | Nothing. Implementation self-reviews; no separate review |
+| Lightweight | One-cycle: the core plan in the existing context and verification plan fields, with a short numbered list (Change) that one cycle uses as its step | Nothing. Implementation self-reviews; no separate review |
 | Standard | Familiar code: the short plan below. Unfamiliar code: the full investigation | No plan approval. A pending `DEC-x` blocks its steps. Unfamiliar code first gets a read-only plan audit by the vendor that did not write the plan |
 | Controlled | As described below, plus a negative test (denied, invalid or failure case) for each failure scenario in the definition, and a step or check that proves the rollback | A read-only plan audit by the vendor that did not write the plan (`APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`), one revision, then the developer's explicit approval of that plan revision |
 
-**Short plan** (familiar Standard code, v2 §3.1): Understanding in 2–3 lines without the table, Existing Patterns in one line, and an Implementation Plan whose steps name the change, the pattern reused and AC → check. Add the first probe to Tests: the command that should fail now and pass when done.
+Use the [Plan](../../references/workflow-contract.md#plan) core for both the short plan and the full investigation. Map Change to the Implementation Plan, Reuse to Existing Patterns, AC → check to step Verification, and First probe to Tests. Keep Assumptions under Risks / Decisions. In a one-cycle template, map Change, Reuse and Assumptions to context, and AC → check and First probe to the verification plan.
+
+**Short plan** (familiar Standard code): use 2–3 lines of Understanding without the table and one line of Existing Patterns. The full investigation adds the subsections below.
 
 For Standard work in unfamiliar code, add `Plan audit: pending` to Approval Record, blocking step 1. The audit records its result and reviewer. Every `ISSUES` or `NEEDS_CLARIFICATION` item is folded into the plan or waived by the developer before step 1; the plan itself needs no approval.
 
@@ -68,7 +70,7 @@ In an unattended run, write only Understanding and Risks / Decisions, leave the 
 
 ### Phase 2: Record
 
-7. Fill the AI Investigation subsections using the structure below.
+7. Fill the AI Investigation subsections using the structure below. Write the [Handoff block](../../references/workflow-contract.md#handoff-block) directly under the title in full and Lightweight records, using the template's Handoff field if it has one. The launching session updates it after the plan audit and after developer approval.
 8. Run the self-check and fix anything that fails.
 9. Post the report in chat. Then stop, unless Continue into implementation applies.
 
@@ -133,4 +135,5 @@ A Controlled task always stops here for its gate.
 - Every significant decision appears in Risks / Decisions and as pending in Approval Record, with the steps it blocks. No new dependency is planned without a decision. Nothing under `Assumptions:` meets the decision test in rule 6. Risks / Decisions ends with the four lines.
 - Every claim about current code cites a path and a symbol, or is marked `unverified`.
 - The plan fits the lane. A Controlled plan has a negative test for each failure scenario, a rollback check, and `Plan approval (Controlled)` pending in Approval Record. Standard work in unfamiliar code has `Plan audit: pending`. No lane was lowered.
-- `git diff` shows changes only inside the task file's AI Investigation section. Step Results, Remaining Work and Verification Results are untouched, and no checkbox is checked.
+- Handoff reflects the plan's current state and names the next action.
+- `git diff` shows changes only in the task file's investigation fields and Handoff. Step Results, Remaining Work and Verification Results are untouched, and no checkbox is checked.

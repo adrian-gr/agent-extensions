@@ -25,6 +25,7 @@ the number of handoffs.
    add a `CLAUDE.md` when Claude already loads `AGENTS.md`.
 3. Use the repository's task location and section names; without one, agree on a
    minimal handoff file. For repository documentation setup, use the `docstail` skill.
+   When resuming or starting investigation, implementation, correction or recovery with an existing record, read `## Handoff` first and follow its `Read first` links ([Handoff block](references/workflow-contract.md#handoff-block)).
 4. If developer memory or repository rules require a standing instruction in every
    Codex prompt (e.g. `Use /ponytail`), put it in the `<house prefix>` slot.
 5. Load references when their trigger applies:
@@ -99,8 +100,11 @@ duplicate work to reach a ratio.
 2. For Standard/Controlled work in an unfamiliar or wide area, delegate a read-only
    investigation draft to Codex. Skip it when Claude already has the context or the
    change is narrow.
-3. Record the plan in the task's investigation section; preserve developer-authored
-   sections:
+3. Record the [Plan](references/workflow-contract.md#plan) core in the investigation section.
+   Preserve developer-authored sections. For Controlled and unfamiliar Standard,
+   use these eight sections alongside the core. Map Change to Change scope, Reuse
+   to Solution design, and AC → check to the check map. Keep First probe in that
+   map and Assumptions under Risks and decisions:
    - **Problem and evidence** — expected vs actual, root cause; facts vs assumptions.
    - **Baseline** — branch, HEAD, relevant working-tree state.
    - **Entry points** — paths and symbols where work starts.
@@ -109,6 +113,8 @@ duplicate work to reach a ratio.
    - **Acceptance → check map** — each criterion with its test, command or manual check.
    - **Risks and decisions** — open decisions and scope boundaries.
    - **Codex model/effort** — only when needed, per `references/models.md`.
+   Write Handoff under the task title or in its template field. The launching
+   session updates it after the audit and after developer approval.
 4. Prefer paths, symbols and intent over pasted code. Do not edit source or tests
    during planning.
 5. Plan audit: required for Controlled and for Standard in unfamiliar code, optional
@@ -141,7 +147,8 @@ duplicate work to reach a ratio.
 4. Dispatch per `references/codex-integration.md` using the envelope in
    `references/prompts.md`. Codex implements one coherent slice, runs focused tests
    while iterating and the required checks once at the end, updates docs and task
-   records, and stops on a checkout mismatch or material plan error.
+   records, and stops on a checkout mismatch or material plan error. Update Handoff
+   with the result, including on `Blocked`. Pass any prior attempts per §7.
 5. The planned file list is the expected change surface. Codex may add narrowly
    related mechanical edits and local tests with stated rationale. Ask before
    expanding requirements, public contracts, dependencies, schema, architecture or
@@ -164,9 +171,12 @@ duplicate work to reach a ratio.
    `model: "sonnet"`. Check the final diff's paths, dispatched or not, against the
    repository's risk-path list and CODEOWNERS; a match in Lightweight or Standard work
    means reclassify (§1) before acceptance.
-3. Give one consolidated result: outcome, files, deviations, evidence, open risks.
+3. Give the consolidated result or the Packet before asking for acceptance.
    Lightweight, and Standard with no §6.2 trigger → developer acceptance. Controlled,
-   and Standard with a fired trigger → §6 first.
+   and Standard with a fired trigger → §6 first. At closure, write the
+   [Packet](references/workflow-contract.md#packet) from the plan record and give
+   one PR-ready rendering. Where §6 applies, do this after review and any recheck.
+   For blocked work, report the blocker and next action.
 
 ## 6. Independent review
 
@@ -200,10 +210,14 @@ duplicate work to reach a ratio.
    authorized, otherwise keeps them in its report. Record review coverage as
    requested, completed or unavailable, the reviewer's vendor, effective model
    (`references/models.md` rule 3) and effort, and record when nothing material was found.
+   The launching session updates Handoff and records the result for the Packet's
+   `Review:` after the review and after the recheck.
 4. Corrections need no approval step. The implementer answers each finding `fixed`,
    `disputed: <evidence>` or `deferred: <owner>`; a confirmed blocker is never
-   deferred. When Codex implemented, that is one fresh correction job. Before the
-   recheck, check the correction's paths as in §5.2; a match in Lightweight or Standard
+   deferred. When Codex implemented, that is one fresh correction job. Pass the
+   attempt history per §7. Before the recheck, update Handoff and write the
+   [Packet](references/workflow-contract.md#packet) for the corrected Candidate.
+   Check the correction's paths as in §5.2. A match in Lightweight or Standard
    work means reclassify (§1). The original
    reviewer's vendor and model (passed explicitly) then rechecks the corrected hunks, their callers and tests at the
    final SHA, in a fresh context. The developer decides only disputes that stay open
@@ -217,14 +231,16 @@ duplicate work to reach a ratio.
 
 ## 7. Recovery
 
-Trigger after two materially different failed attempts, contradictory evidence, or a
-blocker needing a different approach. Do not repeat equivalent attempts.
+Apply the [Retry budget](references/workflow-contract.md#retry-budget) in implementation, verification,
+correction and on resume. Read prior attempts from the plan record before retrying.
+Record attempts in the job report and plan record. Contradictory evidence or a
+blocker needing a different approach can also go to read-only diagnosis.
 
 1. Hand read-only diagnosis to the vendor that did not write the failing code; for
    mixed authorship or non-code failures (dependency, fixture, environment), to the
-   vendor that did not make the last attempt. Compact handoff: objective and expected
-   vs actual; files, symbols and reproducible evidence; previous attempts and why they
-   failed; current state and constraints.
+   vendor that did not make the last attempt. Use the recovery prompt in
+   `references/prompts.md` with the recorded attempt history. Update Handoff with
+   the diagnosis as the next action when the work is `Blocked`.
 2. After approval of the diagnosed fix, start a fresh write-capable job; never resume
    the read-only thread. If the plan is stale or wrong, return the discrepancy to §3.
 3. When an agent repeats the same mistake, propose a one-line rule for `AGENTS.md`

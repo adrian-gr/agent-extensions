@@ -14,7 +14,7 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 ## Inputs
 
 - The developer's message names the task file and what is authorized: one step (for example `/task:implementation tasks/<task>.md step 2`), every remaining step in order (`all`, see All steps), or the whole implementation for a one-cycle task (`one cycle`), in which case the numbered implementation list is the step. Any limits or stop conditions in the message are part of the authorization.
-- Read the task file in full. Resolve scope, authorization, dependencies, completion conditions and verification from its selected template. For a lightweight task, use its scope, verification plan and results fields throughout this workflow. Preserve the selected format.
+- Read `## Handoff` first when present and follow its `Read first` links ([Handoff block](../../references/workflow-contract.md#handoff-block)). Then read the task file in full. Resolve scope, authorization, dependencies, completion conditions and verification from its selected template. For a lightweight task, use its scope, verification plan and results fields throughout this workflow. Preserve the selected format.
 - Read `AGENTS.md` (implementation, scope and approval, task records, final review), `CODE_GUIDELINES.md`, the verification cadence and the sections of `TESTING.md` that the step's checks use, and the `ARCHITECTURE.md` sections and `AR-xx` rules that the task cites, if that file exists.
 - Read only the code this step touches, the existing pattern named in Existing Patterns, and their tests. Don't re-investigate the whole task.
 - **Where project docs are.** Find each doc named here at the path `AGENTS.md` gives for it, else at the repository root, else in `docs/`. If both hold a copy, ask which one counts. When you need the PRD, it is the file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root; only without that line is it found like the other docs (default `PRODUCT_REQUIREMENTS.md`).
@@ -35,6 +35,8 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 
 ## Process
 
+Read prior attempts in Step Results and apply the [Retry budget](../../references/workflow-contract.md#retry-budget) before retrying in Phase 2, after a Candidate commit, or on a verification-only resume. Record attempts in Step Results, including on `Blocked`.
+
 ### Phase 1: Prepare (no code changes)
 
 1. Read the task file and the docs listed under Inputs.
@@ -49,7 +51,7 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
    - Capture `git status --short` and inspect existing changes that overlap the step. Preserve unrelated work. If overlapping edits prevent safe attribution or implementation, identify the exact conflict.
    - Note the step's **Base**: `git rev-parse --short HEAD`. Earlier steps are committed, so the Base holds their work. If a file this step will touch has uncommitted changes, stop and ask, because they would end up in this step's commit. The task file is the exception: its uncommitted changes, such as a new plan from investigation, go into the record commit.
    - The branch meets the branch rule under Commits.
-3. Run the step's automated checks once to get a baseline, so that you can tell new failures from existing ones.
+3. Run the step's automated checks once to get a baseline, so that you can tell new failures from existing ones. On resume, apply the retry budget before repeating a previously failed check.
 
 **Stop before editing** if authorization, dependencies, or an unresolved overlap prevent safe implementation. Record baseline failures and missing prerequisites. Continue independent work within the step and report any blocked completion condition.
 
@@ -57,12 +59,12 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 
 4. If Execution Approach doesn't already record the authorization, record it: the authorized scope, with the developer's instruction and the date as the reference. Set the step's status to `In progress`.
 5. Make the code and test changes in small increments, and run the relevant tests as you go.
-6. If a blocker appears, complete independent authorized work before reporting the blocker. Examples are a failure you can't fix inside the scope, a new decision, or missing external access. Set the step to `Blocked`, record what would unblock it, and describe the state of your changes. Don't revert them on your own.
+6. Apply the retry budget when a focused test or implementation attempt fails. If a blocker appears, complete independent authorized work before reporting the blocker. Examples are a failure you can't fix inside the scope, a new decision, or missing external access. Set the step to `Blocked`, record what would unblock it, and describe the state of your changes. Don't revert them on your own.
 
 ### Phase 3: Verify and record
 
 7. Review your own diff for this step, and fix what you find.
-8. Make the code commit (see Commits). Run the available required checks described in ground rule 6 at that commit. If another uncommitted change could affect a check's result, name it in that check's entry. If you fix a failure, commit again and re-run every required check at the new commit. The last code commit is the Candidate.
+8. Make the code commit (see Commits). Run the available required checks described in ground rule 6 at that commit. If another uncommitted change could affect a check's result, name it in that check's entry. Apply the retry budget before attempting a fix. If you fix a failure, commit again and re-run every required check at the new commit. The last code commit is the Candidate.
 9. Update the task record as described below. Run the self-check against the record you are about to commit, fix anything that fails, and make the record commit. Then confirm with `git status` that nothing from the step is left over.
 10. With `all`, go on as All steps describes. Otherwise post the report, then stop.
 
@@ -73,7 +75,7 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 `all` runs the remaining steps in order, in this session. It is for Standard tasks, and for Controlled tasks once the Controlled gate passes. A Lightweight task uses `one cycle`.
 
 - Start at the first step that isn't `Verified` and either isn't `Implemented` or still has a required check due at it that hasn't passed. Such a check must pass before `all` goes past that step.
-- Run every phase for each step, Phase 1 included, and give each step its own code commit and record commit. A step that needs no code change, `Implemented` with a due check or under a verification-only block, gets its due checks run at its current Candidate: the latest one recorded for the step, counting a later `Review fixes` entry that changed its code. It gets only a record commit. A verification-only block clears when the checks pass; if one fails or can't run again, the step stays `Blocked` and `all` stops.
+- Run every phase for each step, Phase 1 included, and give each step its own code commit and record commit. A step that needs no code change, `Implemented` with a due check or under a verification-only block, applies the retry budget before rerunning its due checks at its current Candidate: the latest one recorded for the step, counting a later `Review fixes` entry that changed its code. It gets only a record commit. A verification-only block clears when the checks pass; if one fails or can't run again, the step stays `Blocked` and `all` stops.
 - Stop at the first step that is `Blocked` (other than a verification-only block whose checks now pass), depends on a pending `DEC-x`, hits a `Reclassify`, has a required check due at this step (automated or manual, as the step's Verification and the cadence in `TESTING.md` schedule it) that fails or can't run, or blocks before its code commit. Checks the cadence schedules for a later point don't stop it. Record it as that step's outcome. Don't skip it to reach a later step.
 - Report once at the end, with one Step entry per step.
 
@@ -85,6 +87,10 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
   - `Verified`: every check required for Verified has passed, manual checks included.
   - `Blocked`: give the reason.
 - **Step Results:** one `Step N — Outcome` summary, using the template's four fields and starting with `Base: <sha> · Candidate: <sha>`. If the outcome changes, update that summary; don't add a second one.
+  At the final Candidate (last step or one cycle), write the [Packet](../../references/workflow-contract.md#packet) here. Use the record's verification evidence and current review status.
+- **Handoff:** update the block in the record commit, including on `Blocked`. Link Remaining Work from it. At the retry stop, the implementer records the
+  reproducer, expected vs actual and attempts in Handoff Next and Remaining Work.
+  The launching session or developer dispatches read-only diagnosis.
 - **Verification Results:** one entry per check, in the format below, naming the commit it ran at. A result counts only for that commit. Record each check once, and update its entry when you re-run it at a new Candidate. A result that proves something on its own commit stays as a separate entry, for example a regression test that fails at the Base and passes at the Candidate.
 - **Acceptance Criteria:** check a criterion only when Verification Results establish its full outcome, and link those entries. A criterion with only partial coverage stays unchecked.
 - **Remaining Work:** a short checklist in priority order. It covers the next steps, pending manual smoke checks with their owner, open decisions, external blockers and any required final review, each with what would unblock it.
@@ -117,7 +123,7 @@ The final review is a separate phase, and the lane decides it. No review runs af
 - A test was weakened, skipped or deleted, or an assertion loosened: the test-file hunks.
 - Changed behavior has no test exercising it, where the repository can measure this (a coverage report or a test mapping): the uncovered lines. If it can't, record `not measurable`; that alone doesn't fire.
 - More than about 400 changed lines, excluding generated and mechanical changes: the `git diff --stat` count.
-- The task hit the retry budget at any point: two attempts at the same failure without new information mean a change of strategy, and a third failure means `Blocked` (v2 §3.3). Evidence: the failing runs in Verification Results or Step Results.
+- The task hit the [Retry budget](../../references/workflow-contract.md#retry-budget) at any point. Evidence: the failing runs in Verification Results or Step Results.
 
 Evidence you can't obtain counts as fired: say so. A change to auth, money, data, a public contract, CI or the workflow, or a path on the repository's risk-path list or CODEOWNERS, isn't a trigger: it's a higher consequence, so rule 10's reclassification stop applies.
 
@@ -137,6 +143,8 @@ Evidence you can't obtain counts as fired: say so. A change to auth, money, data
 - **Scope and decisions:** scope deviations, new decisions, and proposed changes to the definition or to later steps.
 - **Next:** after the last step or a one-cycle task, the review the lane requires: for Standard, the `Review triggers` result and, if any fired, `/task:review tasks/<task>.md final` by the vendor that did not write the code, or that the task can close; for Controlled, that review at high effort; for Lightweight, none. Otherwise the next step, whether its dependencies are satisfied, and the command to authorize it: `/task:implementation tasks/<task>.md step 3` or `all`.
 
+At closure, give one PR-ready rendering of the Packet. If final review or recheck is due, the launching session fills `Review:` and gives the closure report after the review work is complete.
+
 ## Self-check before reporting (fix problems, don't just report them)
 
 - The step’s delta from the captured baseline touches only the task file and files in Expected Scope, the Files subsection or Scope Deviations.
@@ -148,6 +156,6 @@ Evidence you can't obtain counts as fired: say so. A change to auth, money, data
 - No test was weakened, skipped or deleted to make it pass.
 - The work matches the lane: a Controlled step passed the gate, and each failure scenario it covers has its negative test. A higher consequence found on the way stopped the step as `Reclassify`.
 - The step's status matches the evidence. No acceptance criterion is checked without linked evidence, and each manual check has its observed outcome or a specific reason it remains pending.
-- Step Results has one summary for this step, and Remaining Work lists what's left, with what would unblock each item.
+- Step Results has one summary for this step and the attempt history, if any, and Remaining Work lists what's left, with what would unblock each item.
 - After the last step of a Standard task, Step Results has `Review triggers:` with evidence for each trigger, and Remaining Work has the final review if any fired.
-- In the task file, only these parts changed: the authorization in Execution Approach, this step's row, Step Results, Verification Results, the Acceptance Criteria checkboxes, Remaining Work, Scope Deviations, and Risks / Decisions for a new decision or a reclassification.
+- In the task file, only these parts changed: Handoff (current, including on `Blocked`), the authorization in Execution Approach, this step's row, Step Results, Verification Results, the Acceptance Criteria checkboxes, Remaining Work, Scope Deviations, and Risks / Decisions for a new decision or a reclassification.

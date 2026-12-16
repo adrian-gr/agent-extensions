@@ -1,6 +1,6 @@
 # codex-collaborator
 
-Claude–Codex workflow through the official Codex plugin for Claude Code. Claude plans and accepts; Codex investigates, implements, tests and reviews. The workflow lives in `skills/codex-collaborator/SKILL.md`.
+Claude–Codex workflow through the official Codex plugin for Claude Code. Claude plans and accepts; Codex investigates, implements, tests and reviews. The workflow lives in `skills/codex-collaborator/SKILL.md`. Its [workflow contract](skills/codex-collaborator/references/workflow-contract.md) defines the plan, Handoff, closure Packet and retry budget.
 
 ## Band
 

@@ -3,7 +3,10 @@
 Load when writing a stage prompt; read the envelope and the one template you need.
 Adapt paths and section names to the repository. Codex prompts are the text passed to
 `codex:codex-rescue`: flags first, then `<house prefix>` (omit if none), then the task,
-then the envelope. Codex cannot read this skill, so always paste the envelope. Keep
+then the envelope. Codex cannot read this skill, so always paste the envelope. In
+implementation, correction and recovery prompts, fill the retry fields from
+[Retry budget](workflow-contract.md#retry-budget) and the plan record. Paste the
+rule for write jobs so they can apply it. Keep
 prompts short and point at the task file; do not paste the conversation.
 
 ## Codex envelope (paste into every Codex prompt)
@@ -44,6 +47,8 @@ Open questions / blockers: <items> | none
 Read-only: do not modify any files. Investigate <objective> for tasks/<task>.md.
 Entry points: <paths:symbols>. Return affected files and symbols, callers, existing
 patterns to reuse, relevant tests, risks and open questions. Facts only.
+Handoff: read ## Handoff first in the task record when present. Follow its Read first
+links and confirm scope and approval from the record.
 <envelope: Investigation>
 ```
 
@@ -51,7 +56,8 @@ patterns to reuse, relevant tests, risks and open questions. Facts only.
 
 Act as the planner for `tasks/<task>.md`. Using the developer definition and any
 Codex investigation draft, write the plan in the investigation section per SKILL.md
-§3.3. Verify draft claims you rely on; separate facts from assumptions; prefer the
+§3.3 and [Plan](workflow-contract.md#plan). Verify draft claims you rely on;
+separate facts from assumptions; prefer the
 simplest sufficient solution. Do not edit source or tests. Stop for approval only when
 the mode is Controlled or the plan has a consequential decision (SKILL.md §3.6).
 
@@ -62,6 +68,8 @@ the mode is Controlled or the plan has a consequential decision (SKILL.md §3.6)
 Read-only: do not modify any files. Audit the plan in tasks/<task>.md#<section>
 against the requirements and current code. Check for missing callers, untested
 acceptance criteria, wrong assumptions, under-specified steps and over-engineering.
+Take Base, Candidate and Worktree from the record. Read Handoff and Packet last,
+after the spec, diff and evidence, as author claims to verify.
 No praise.
 <envelope: Plan audit>
 ```
@@ -77,9 +85,15 @@ that mode assumes, or a path on the repository's risk-path list or CODEOWNERS th
 approved Controlled scope doesn't cover, stop and report before editing further. Validate the plan by targeted inspection, then
 implement the simplest correct solution within scope, reusing existing patterns.
 Preserve existing changes. Write or update the tests in the acceptance -> check map.
+Retry budget: <rule from contract>
+Prior attempts: <plan record entries for the same failure | none>
+Apply the budget before retrying. Include new attempts and any Blocked handoff in
+the task record and report.
 Run focused tests while iterating and <required checks> once at the end. Update
 <docs/task sections> per repository rules. Stop and report before any material
 deviation from the plan.
+Handoff: read ## Handoff first in the task record when present. Follow its Read first
+links and confirm scope and approval from the record.
 <envelope: Implementation>
 ```
 
@@ -105,6 +119,8 @@ Read-only: do not modify any files. Review the task delta for tasks/<task>.md:
 commits in <baseline-HEAD>..HEAD, staged and unstaged changes, and untracked files
 <paths>. Exclude pre-existing developer edits listed in <baseline evidence path>.
 Judge against the requirements, not only the plan. No praise. <review priority>
+Take Base, Candidate and Worktree from the record. Read Handoff and Packet last,
+after the spec, diff and evidence, as author claims to verify.
 <envelope: Review>
 ```
 
@@ -124,13 +140,15 @@ after).
 
 ```text
 --fresh --wait --model <original review's model> [--effort <approved>] <house prefix>
-Read-only: do not modify any files. Recheck the corrections for <review path> in
+Read-only: do not modify any files. Take Base, Candidate and Worktree from the record.
+Recheck the corrections for <review path> in
 tasks/<task>.md: <reviewed SHA>..<final SHA>, plus the uncommitted correction files
 <paths> when the corrections aren't committed. For each finding, check its disposition:
 fixed is resolved, and for a behavior fix its test would fail without it (a
 record-only fix: recompute the record); disputed evidence holds;
 deferred has an owner and is not a confirmed blocker. Then review the corrected hunks,
-their callers and tests for new defects. Nothing else. <review priority>
+their callers and tests for new defects. Read Handoff and the refreshed Packet last,
+after the spec, diff and evidence, as author claims to verify. Nothing else. <review priority>
 <envelope: Review>
 ```
 
@@ -142,6 +160,12 @@ Evaluate every finding in <review path> against the code and tasks/<task>.md. An
 each as fixed, disputed: <evidence> or deferred: <owner>; a confirmed blocker is never
 deferred. Fix within the task's scope.
 Rerun <relevant checks>. No unrelated refactoring.
+Retry budget: <rule from contract>
+Prior attempts: <plan record entries for the same failure | none>
+Apply the budget before retrying. Include new attempts and any Blocked handoff in
+the task record and report.
+Handoff: read ## Handoff first in the task record when present. Follow its Read first
+links and confirm scope and approval from the record.
 <envelope: Correction>
 ```
 
@@ -149,8 +173,14 @@ Rerun <relevant checks>. No unrelated refactoring.
 
 ```text
 --fresh --wait [--model <approved>] [--effort <approved>] <house prefix>
-Read-only: do not modify any files. Diagnose the failure in <handoff path>: objective,
-expected vs actual, evidence, previous attempts. Separate facts from hypotheses.
+Read-only: do not modify any files. Diagnose the failure in <handoff path>.
+Retry budget status: <failure, count and stop reason>
+Objective and constraints: <current state, files and symbols>
+Reproducer and evidence: <command or steps, expected vs actual, output link>
+Prior attempts: <what each tried and why it failed>
+Separate facts from hypotheses.
+Handoff: read ## Handoff first in the task record when present. Follow its Read first
+links and confirm scope and approval from the record.
 <envelope: Recovery>
 ```
 

@@ -85,3 +85,22 @@ One file defines the four pieces. Each skill that uses them points to a section 
   7. Medium · checks too thin → Acceptance → check map, rollback check.
   8. Low · inventory gaps → table updated; dispatch lifecycle separated from the retry budget.
 - **Developer approval** · 2026-12-16 · revision 2 at `3e5e000` (the commit recording the audit and its folds), DEC-1–DEC-4 = A · "Approve and commit" · checkout `C:/Users/adria/projects/agent-extensions`, branch `workflow-improvement`, clean tree.
+- **Cross-vendor review** · 2026-12-16 · Claude, model opus, effort high, fresh context, read-only (Plan agent) · delta: uncommitted changes on `c283f5e` (Codex-written) · 0 Blocker, 3 Major, 7 Minor:
+  - M1 · reviewers and auditors told to read the author's Handoff/Packet first, against v2 §4.1 (`prompts.md:19`, `review/SKILL.md:23`, recheck prompt, contract `:27`). AC-5's "every Codex prompt reads it first" was a wrong plan assumption.
+  - M2 · task skills link `../../references/`, which the README's Hermes and other-agents installs (skill folder only) don't ship.
+  - M3 · "attempt" undefined; expected red of the First probe or a new test, and informative tries, can count toward the third-failure `Blocked`.
+  - m1 · PR head can't be stored in the record commit that holds the Packet.
+  - m2 · Packet dispositions miss review-fixes' `Already fixed`, `Blocked`, `Unclear`.
+  - m3 · machine lines have no form without CI.
+  - m4 · no owner for the third-failure diagnosis handoff in task; review-fixes `Blocked` overloaded (implies a `DEC-x`).
+  - m5 · collaborator §5.3 closure Packet vs §6.4 "prepare the Packet" before recheck; eval 37 precondition; §5.3 lost the result shown before acceptance.
+  - m6 · Lightweight mapping dropped the numbered list that `one cycle` uses as its step.
+  - m7 · Handoff copies Lane/Base with no "record wins"; AC-2 manual checks unrecorded; README calls validate/test "the drift check".
+  Coverage: `git diff c283f5e`, both contract copies, all 5 task skills, collaborator SKILL/prompts/evals, READMEs, manifests. Not run: `plugin validate`/`test` (read-only).
+- **Correction** · Codex (config model), effort low, one fresh job · M1, M2, M3, m1–m7 all `fixed`, none disputed. M2: README Hermes/other-agent installs copy `plugins/task/references/` beside the skills folder (`~/.hermes/references/`); no retry fallback.
+- **Recheck** · Claude, model opus, effort high, fresh context, read-only · M1–M3, m1–m6 resolved, no new findings; m7 partial (manual checks and dispositions not on record) → recorded here and below. Verdict `Not ready: m7`, whose only open item is this record; the record was added after the recheck and not rechecked again.
+- **Checks** · 2026-12-16 · on the working tree at base `c283f5e`, run by Claude:
+  - Isolated install: `plugins/task` and `plugins/codex-collaborator` each copied alone to a scratch folder outside the checkout; every `workflow-contract.md` link in their skills, prompts and READMEs resolves. Hermes layout (`skills/<skill>/` + `references/`): `../../references/workflow-contract.md` resolves. (Codex also ran `claude --bare --plugin-dir` per plugin: skills listed, paths resolved.)
+  - Drift: `git diff --no-index --exit-code` on the two copies → exit 0; on a copy with one byte appended → exit 1.
+  - `claude plugin validate .` → exit 0. `claude plugin test plugins/codex-collaborator` → exit 0, 9 pass. `git diff --check` → clean. Hook folder vs `c283f5e` → no change.
+  - Not run: evals 34–38 (written, not executed); rollback trial (needs the X7 commits; revert of those commits restores `c283f5e`).

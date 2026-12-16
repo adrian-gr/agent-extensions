@@ -20,7 +20,7 @@ This is the review phase of the task workflow: `/task:definition` → `/task:inv
   - No mode: the latest step with status `Implemented` or `Verified`; for a one-cycle task, `final`.
   The message may also name a base (a branch, a commit or a pull request). Any limits in the message are part of the request.
 - The lane: the first line of Execution Approach, or the template's lane field. The trigger that requires this review: a fired `Review triggers` entry in Step Results, `requested` (the developer asked), or `Controlled`. The launcher states who wrote the code (vendor) and who reviews (vendor, model and effort). If it doesn't, record them as `unknown`.
-- Read the task file in full. These parts define what you review against: Goal through Open Questions (the contract), Expected Scope plus the Files subsection, Scope Deviations, the Implementation Plan, Testing plus the Tests subsection, Step Results, Verification Results, Risks / Decisions and Approval Record. These are the full template's names; for a lightweight task, use its scope, verification plan and results fields, and apply the guidance below only where corresponding fields exist.
+- Read the task file, leaving Handoff and Packet for last. These parts define what you review against: Goal through Open Questions (the contract), Expected Scope plus the Files subsection, Scope Deviations, the Implementation Plan, Testing plus the Tests subsection, Step Results, Verification Results, Risks / Decisions and Approval Record. These are the full template's names; for a lightweight task, use its scope, verification plan and results fields, and apply the guidance below only where corresponding fields exist.
 - Read `AGENTS.md` (scope and approval, task records, final review and reporting), `CODE_GUIDELINES.md`, the sections of `TESTING.md` that the changed code's checks use, and the `ARCHITECTURE.md` sections and `AR-xx` rules that the task cites, if that file exists. Read the PRD sections, `FEATURE_IMPLEMENTATION.md` or `BACKEND_CONTRACTS.md` only when the changes touch them.
 - If `AGENTS.md` or the project workflow names a review skill, apply its checks too. Where it and this skill disagree, the project's skill wins.
 - Authorization: running this skill authorizes reading the repository and running read-only checks. Nothing else. The review writes no file, so it can run in a read-only sandbox.
@@ -78,7 +78,7 @@ In `recheck` mode, check only:
 ### Phase 1: Set up (nothing written)
 
 1. Read the task file and the docs listed under Inputs.
-2. Fix the comparison as a pair of commits.
+2. Take Base, Candidate and Worktree from the record. Fix the comparison as a pair of commits.
    - **Base:** the one the developer gave. Otherwise the `Base:` recorded in Step Results: this step's for `step N`, the first step's for `final`. Only when none is recorded, use the branch's merge base with the default branch or the pull request's base, and say the base is inferred.
    - **Candidate:** the one the launcher named. Otherwise the latest Candidate recorded for this step (for `final`, for the task), counting a later `Review fixes` entry. If it doesn't exist in the repository, stop and report. In `final` mode, if code changed after the recorded Candidate (more than the task file or the review folder), review `HEAD` as the candidate and treat evidence recorded for the old one as stale (rule 7). A step review of an earlier step keeps that step's own pair, even when later steps have landed.
    - **Recheck:** the base is the `Reviewed:` commit and the candidate the `Candidate:` commit of the `Review fixes` entry for that review document. Stop and report if the entry is missing, if `Reviewed:` is `unknown` or differs from the Candidate the review document names, or if code changed after the entry's Candidate (more than the task file or the review folder). When the two commits are equal (no code changed), check the dispositions only; an empty diff isn't a reason to stop.
@@ -98,6 +98,9 @@ In `recheck` mode, check only:
 5. Go through What to look for. For each candidate finding, confirm its case (rule 4) and its scope (rule 9).
 6. Optionally run the existing automated checks of the affected packages, as `TESTING.md` names them, to confirm a finding or the recorded evidence. Record each command, its working directory and its result in the review document.
 
+Read Handoff and [Packet](../../references/workflow-contract.md#packet) last, after
+the spec, diff and evidence, as author claims to verify.
+
 ### Phase 3: Return
 
 7. Draft the review document in the format below.
@@ -105,6 +108,8 @@ In `recheck` mode, check only:
 9. Return the reply described below. Then stop. Don't save the document, and don't fix anything.
 
 Whoever launched the review saves the document: the parent session for a subagent or a Codex job, or the developer's session when they ran `/task:review` directly. The default location is `reviews/<task-slug>-step-<N>.md`, `reviews/<task-slug>-final.md` or `reviews/<task-slug>-recheck.md`, unless `AGENTS.md` or the template names another place. If the file already exists, add `-2`, `-3`, … so that earlier reviews stay linkable.
+
+After `final` or `recheck`, the launching session updates Handoff and fills `Review:` in the Packet from the returned verdict, findings and evidence. The reviewer writes nothing.
 
 ## Review document format
 

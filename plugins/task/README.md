@@ -5,7 +5,7 @@ A workflow for defining, planning, implementing and reviewing AI-assisted change
 | Command | What it does | Writes | Stops after |
 | --- | --- | --- | --- |
 | `/task:definition` | Selects the project’s task template and turns the request into verifiable criteria. | Definition fields in the selected template | A readiness report |
-| `/task:investigation` | Traces criteria to code and tests and identifies decisions and verification gaps. With `and implement`, goes on to implement a Standard task when nothing needs approval. | Investigation or planning fields in the selected template | A plan sized to the task, or after implementation when it continues |
+| `/task:investigation` | Traces criteria to code and tests and identifies decisions and verification gaps. With `and implement`, goes on to implement a Standard task when nothing needs approval. | Investigation or planning fields and Handoff in the selected template | A plan sized to the task, or after implementation when it continues |
 | `/task:implementation` | Implements one authorized step, all remaining steps (`all`) or a one-cycle task, writes its tests, runs the required checks and updates the task record. | Code, tests, and the implementation parts of the task file, as two local commits per step on the task branch | One step, or with `all` the last step or the first stop |
 | `/task:review` | Reviews one step's changes, or the whole task in `final` mode, against its criteria, scope, decisions, record and the project's rules. | Nothing: it returns one review document to save in `reviews/` | A findings report and a verdict |
 | `/task:review-fixes` | Verifies review findings, fixes valid findings within the task's scope, and reruns the affected checks. | Code, tests, and finding dispositions in the task file, as two local commits | A report covering each finding |
@@ -47,10 +47,20 @@ Each doc is found at the path `AGENTS.md` gives for it, else at the root, else i
 
 ## Reviews
 
-Step reviews run only when the developer asks. `/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. It writes no files, so it also runs as a read-only subagent or a read-only Codex job. The session that launched it saves the returned document.
+Step reviews run only when the developer asks. `/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. It writes no files, so it also runs as a read-only subagent or a read-only Codex job. The session that launched it saves the returned document. After `final` or `recheck`, it updates Handoff and the Packet's `Review:` line.
 
 Evidence is tied to commits. Each step, and each round of review fixes, ends in two local commits on the task branch: a code commit, whose SHA is the step's `Candidate`, and a record commit that changes only the task file. Nothing is pushed. Every check names the commit it ran at. A review compares the recorded `Base` and `Candidate` and treats results recorded at another commit as stale. Commits that change only the task file or `reviews/` don't count as changes.
 
 `/task:review-fixes` accepts any review document, so findings can also come from a project review skill, another tool or a person.
 
 `/task:review tasks/<task>.md final` is the final scope and diff review: it checks every criterion against its evidence and the Definition of Done, and reports gaps as findings.
+
+## Workflow scenarios
+
+Use the [workflow contract](references/workflow-contract.md) with the selected task template.
+
+- **Retry limit.** Resume implementation with two attempts at the same Phase 2 failure and no new information. Change strategy. If the third attempt fails, expect `Blocked`, an attempt history in Step Results and a read-only diagnosis handoff to the other vendor. Run the same case for the review-fixes recommit-and-rerun loop. Neither case runs a fourth attempt. The retry-budget review trigger remains on record.
+- **Cold resume.** Give a fresh session the task path. It reads `## Handoff` and its links first, confirms checkout and authorization, and finds the next action and check without chat history.
+- **New Candidate after fixes.** Begin with a Packet for the final Candidate. Review fixes produce a new Candidate and update the Packet, linking current evidence and marking stale lines. The read-only recheck reads it. The launcher fills `Review:` and gives one PR-ready rendering at closure.
+- **Docs-only plan.** A plan for a prose change passes with `First probe: n/a: <reason>`.
+- **Controlled gate.** With an approval for a revision before the audit, implementation stays blocked until the developer explicitly approves the audited revision.

@@ -55,9 +55,12 @@ hermes skills install adrian-gr/agent-extensions/plugins/requirements-prototype/
 
 Skills land in `~/.hermes/skills/` without a plugin prefix, so the `task` skills are
 `definition`, `investigation`, `implementation`, `review` and `review-fixes`.
+Copy `plugins/task/references/` to `~/.hermes/references/`, beside `skills/`.
 
 **Other agents**: each skill is a plain [Agent Skills](https://agentskills.io) folder at
 `plugins/<plugin>/skills/<skill>/SKILL.md`. Copy it into the agent's skills directory.
+For task skills, also copy `plugins/task/references/` beside the skills directory
+so `../../references/` resolves from each installed skill folder.
 
 ## Layout
 
@@ -72,3 +75,14 @@ plugins/<name>/
 
 To add a plugin, create `plugins/<name>/` with both manifests and list it in both
 marketplace files.
+
+## Maintainer checks
+
+Edit the canonical workflow contract in `plugins/task/references/` and copy it to
+codex-collaborator. Run the drift check below, plus `claude plugin validate .`,
+`claude plugin test plugins/codex-collaborator` and `git diff --check` before each
+commit that changes it. The drift check fails if a copy is missing or differs.
+
+```powershell
+git diff --no-index --exit-code plugins/task/references/workflow-contract.md plugins/codex-collaborator/skills/codex-collaborator/references/workflow-contract.md
+```

@@ -140,6 +140,6 @@ Mostly outside v2. One gap:
 4. Band hook bugs: the effort list, the `withBand` regex, and the auto-mode re-prompt.
 5. The `requirements-prototype` starter bug.
 6. Unify the file paths across the planning plugins and `task`.
-7. Bring the plan, packet, handoff block and retry budget into one shared reference instead of a copy in each skill.
+7. Bring the plan, packet, handoff block and retry budget into one shared reference instead of a copy in each skill. Deferred X5 work: align the §1.2 state names and map approval records between `task` and `codex-collaborator`.
 
 Not checked: live hook registration and band rendering in the Desktop app. No skill was run end to end against the evals.
