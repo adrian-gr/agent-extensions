@@ -84,3 +84,4 @@ One file defines the four pieces. Each skill that uses them points to a section 
   6. Medium · plan core for all lanes, First probe by task type, X5 remainder → AC-1 Plan, AC-4, AC-7.
   7. Medium · checks too thin → Acceptance → check map, rollback check.
   8. Low · inventory gaps → table updated; dispatch lifecycle separated from the retry budget.
+- **Developer approval** · 2026-12-16 · revision 2 at `3e5e000` (the commit recording the audit and its folds), DEC-1–DEC-4 = A · "Approve and commit" · checkout `C:/Users/adria/projects/agent-extensions`, branch `workflow-improvement`, clean tree.
