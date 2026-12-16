@@ -53,7 +53,7 @@ Decide in this order:
    | Mode | Use for | Flow |
    |---|---|---|
    | Lightweight | Typo, copy, lint fix, local rename, dev-tool patch bump, simple UI tweak, routine tests or docs | Claude end to end. If the developer asks for Codex: one Codex job, then Claude verifies |
-   | Standard | Feature, bug fix, bounded refactor, minor dependency update | [Codex investigation] → Claude plan → [Codex plan audit] → approval → Codex implements, tests, records → Claude verifies |
+   | Standard | Feature, bug fix, bounded refactor, minor dependency update | [Codex investigation] → Claude plan → [Codex plan audit: unfamiliar code] → [approval: consequential decision only] → Codex implements, tests, records → Claude verifies → [cross-vendor review: §6.2 trigger] |
    | Controlled | Auth or permissions, money, data migration or integrity, public contract, CI, gates, hooks or the agent workflow, hardware control, architecture or high-impact refactor | Standard + failure scenarios and rollback in the plan + required plan audit + explicit plan approval + negative tests (denied, invalid, failure) written or approved by the vendor that didn't implement, or by the developer + required cross-vendor review at high effort + the domain owner named for approval + one correction pass |
 
    **Classify twice.** Propose the mode with a one-line consequence reason when stating
@@ -111,21 +111,31 @@ duplicate work to reach a ratio.
    - **Codex model/effort** — only when needed, per `references/models.md`.
 4. Prefer paths, symbols and intent over pasted code. Do not edit source or tests
    during planning.
-5. Plan audit: required for Controlled, optional for Standard. One read-only Codex pass
+5. Plan audit: required for Controlled and for Standard in unfamiliar code, optional
+   otherwise. One read-only Codex pass
    returns `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`. Fold valid issues into the
    plan. Unresolved material issues block dispatch until resolved or waived by the
    developer. No more than one revision unless the developer asks.
-6. Stop for explicit developer approval. Record next to the plan: approval date, plan
-   revision (task-file commit or content hash), checkout path, HEAD and relevant
-   pre-existing changes. Silence or permission to investigate is not approval. Reuse
+6. Stop for explicit developer approval only when the mode is Controlled or the plan
+   has a consequential decision: one that changes user-visible behavior, data, a
+   public contract, security, a dependency or meaningful cost (when unsure, it is
+   one). Record reversible choices as assumptions and go on. Without an approval stop,
+   the developer's request to implement is the authorization; a request to plan or
+   investigate is not. Record next to the plan: the approval or authorization (date
+   and the developer's words), plan revision (task-file commit; for Controlled, the commit that records the audit's
+   result and every fold or waiver, made even when the audit changed no plan text),
+   checkout path, HEAD and relevant pre-existing changes. Silence or permission to
+   investigate is not approval. Reuse
    an approval when the intended checkout, authorized scope, target contracts and completion criteria still match. Inspect intervening changes and record an updated baseline for immaterial differences such as unrelated edits. Renew approval when a change invalidates the authorized plan.
 
-## 4. Delegate implementation (after approval)
+## 4. Delegate implementation (after approval or authorization)
 
 1. Never dispatch write-capable work without authorization. Delegating Lightweight
    work needs an explicit developer request.
 2. Immediately before dispatch, recheck plan revision, checkout, HEAD and working tree
-   against the approval record. On a material difference, explain it and obtain
+   against the approval or authorization record (§3.6). Check the planned paths
+   against the repository's risk-path list and CODEOWNERS; a match in Lightweight or Standard work
+   means reclassify (§1) before dispatch. On a material difference, explain it and obtain
    renewed approval.
 3. Capture the baseline per `references/evidence.md`.
 4. Dispatch per `references/codex-integration.md` using the envelope in
@@ -153,28 +163,46 @@ duplicate work to reach a ratio.
    prove visual fidelity. Mechanical verification may run in an `Agent` subagent with
    `model: "sonnet"`.
 3. Give one consolidated result: outcome, files, deviations, evidence, open risks.
-   Lightweight/Standard → developer acceptance. Controlled → §6 first.
+   Lightweight, and Standard with no §6.2 trigger → developer acceptance. Controlled,
+   and Standard with a fired trigger → §6 first.
 
 ## 6. Independent review
 
 1. The reviewer is the vendor that did not write the code:
    - Claude-written code → Codex read-only review
      (`references/codex-integration.md`, "Reviews by Codex").
-   - Codex-written code → fresh-context Claude review: an `Agent` subagent
-     (general-purpose; `model: "sonnet"` for Standard, `"opus"` for Controlled) given
+   - Codex-written code → fresh-context Claude review: an `Agent` subagent without
+     edit tools (for example `Plan`; `model: "sonnet"` for Standard, `"opus"` for
+     Controlled), with `git status` captured before and after, given
      only the task path, the baseline record and the review template from
      `references/prompts.md`, with no conversation history. Use a new session
      instead if the developer prefers.
    Disclose any same-vendor or same-context review as not independent.
-2. Required for Controlled; for Standard only when the developer asks or risk warrants.
+2. Required for Controlled. For Standard, required when a trigger fires on the final
+   diff, and on the developer's request. Record the check as `Review triggers:
+   <trigger · evidence> | none`. Triggers: the developer flagged it at the plan
+   (substantial business logic, uncertain cross-module effects, a costly failure); the
+   diff changes an internal contract or a dependency manifest; a test was weakened,
+   skipped or deleted; changed behavior has no test exercising it, where the
+   repository can measure this; more than about 400 changed lines, excluding generated
+   and mechanical changes; the task hit the retry budget (§7). Evidence that can't be
+   obtained counts as fired. Auth, money, data, a public contract, CI or the workflow,
+   or a path on the repository's risk-path list or CODEOWNERS, is not a trigger but a
+   higher consequence: reclassify (§1) before evaluating triggers. With no trigger,
+   Claude's verification (§5) is the review. A required review that is unavailable,
+   or that ran without the independence of §6.1 and enforced read-only access, stays
+   outstanding: no acceptance until it and, after findings, its recheck pass.
 3. Review the actual delta (committed, staged, unstaged and untracked) against the
    requirements, not only the plan. Findings only, no praise. The reviewer edits
    nothing; the main session saves findings in the repository's review location when
    authorized, otherwise keeps them in its report. Record review coverage as
    requested, completed or unavailable, and record when nothing material was found.
-4. After developer approval of the findings and correction scope, dispatch one fresh
-   correction job to the authorized executor (Codex by default). Claude verifies only
-   the correction delta; if Claude made the corrections, Codex reviews that delta.
+4. Corrections need no approval step. The implementer answers each finding `fixed`,
+   `disputed: <evidence>` or `deferred: <owner>`; a confirmed blocker is never
+   deferred. When Codex implemented, that is one fresh correction job. The original
+   reviewer's vendor and model (passed explicitly) then rechecks the corrected hunks, their callers and tests at the
+   final SHA, in a fresh context. The developer decides only disputes that stay open
+   and consequential after the recheck, accepted trade-offs and a second full round.
 5. Limit: one review and one correction pass, then developer judgment. Do not claim
    readiness while blocking findings remain open.
 6. Controlled closure needs, in the result: who wrote or approved the negative tests

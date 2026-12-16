@@ -41,8 +41,8 @@ Last verified against plugin v1.0.6 on 2026-12-02.
   identity by normalized path.
 - **Checkout binding.** The wrapper's single Bash call runs in the main session's
   working directory, and the companion uses it as the workspace. Before dispatch,
-  make sure the session is in the approved checkout (switch into the worktree first
-  if one was approved). The companion's `task` also accepts `--cwd <path>`, but the
+  make sure the session is in the recorded checkout (SKILL.md §3.6; switch into the
+  worktree first if one was recorded). The companion's `task` also accepts `--cwd <path>`, but the
   wrapper does not document forwarding it, so do not rely on it. Every prompt carries
   the envelope's checkout check (root, branch, HEAD).
 - **Completion path.** `/codex:status` and `/codex:result` are user-only, and the

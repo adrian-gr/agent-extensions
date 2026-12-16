@@ -8,7 +8,7 @@ description: >
   within the task's scope with regression tests, and records every finding's
   disposition in the task file.
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # Review fixes: review document → verified fixes and an updated task record
@@ -33,18 +33,18 @@ This is an optional phase of the task workflow, used when a review has produced 
    - `Fixed`: the finding was valid and the code and tests now resolve it.
    - `Already fixed`: the code no longer has the problem. Cite the path and symbol, or the commit.
    - `Disputed`: the finding is wrong, with evidence (rule 3).
-   - `Deferred`: valid, but outside this task's scope (rule 6).
+   - `Deferred`: valid, but outside this task's scope (rule 6), with an owner. A confirmed `Blocker` is never `Deferred`: it stays open, whatever its scope or sign-off, until it is fixed. Only a Blocker that is an unmet criterion can also close by the developer revising that criterion on record.
    - `Blocked`: the fix needs a decision or approval (rule 7).
    - `Unclear`: it can't be verified or acted on without more information.
-3. **Dispute with evidence only.** A path and symbol that shows the behaviour, or a test or command output you ran. Never dispute on opinion or taste. Don't fix a disputed finding anyway. Report it, and the developer decides.
+3. **Dispute with evidence only.** A path and symbol that shows the behaviour, or a test or command output you ran. Never dispute on opinion or taste. Don't fix a disputed finding anyway. Report it. The reviewer's recheck tests your evidence; the developer decides only a dispute that stays open after it and is consequential (it touches a criterion, behavior, data or security).
 4. **Fix the cause, minimally.** Make the smallest change that resolves the finding, in the right place. If several findings share one cause, fix it once and map every finding to that fix. No unrelated refactoring, renaming or reformatting.
 5. **Prove each fix with a test.** For a behavioural defect, add or update a regression test that fails on the old code and passes on the new code. Confirm this by running it against the unfixed code when that is practical, and say so in Verification Results when it isn't. A finding about missing tests gets those tests. Never weaken, skip or delete a test, or change an assertion, just to make it pass.
-6. **Stay in the task's scope.** The planned files are Expected Scope plus the Files subsection. You may touch a small file outside them that a fix directly needs, where `AGENTS.md` permits it, and record it in Scope Deviations. Findings about other modules, existing problems unrelated to this task, or later steps are `Deferred`. Add them to Remaining Work and don't fix them.
+6. **Stay in the task's scope.** The planned files are Expected Scope plus the Files subsection. You may touch a small file outside them that a fix directly needs, where `AGENTS.md` permits it, and record it in Scope Deviations. Findings about other modules, existing problems unrelated to this task, or later steps are `Deferred`. Add them to Remaining Work with their owner, and don't fix them.
 7. **Don't make decisions.** A fix that needs an architecture, security, payment, database or Row Level Security, or dependency decision, or an unapproved new dependency, is `Blocked`. Add it to Risks / Decisions as a pending `DEC-x`, with options and a recommendation. A security finding is fixed only when the fix stays inside the approved design.
 8. **The definition stays as it is.** A finding that contradicts an acceptance criterion, an architecture rule or a documented requirement is `Unclear`. Report the conflict and don't resolve it yourself. Propose any change to Goal through Open Questions in the report, and don't edit those sections. The same holds for the lane: if a finding or a fix shows a higher consequence than the recorded lane, add `Reclassify: <lane> · <reason>` with the evidence to Risks / Decisions as pending, stop all code changes, make only the record commit, and report it. Leave fixes already made uncommitted, and describe them in the record. Never lower a lane.
 9. **Verify after the last edit.** Re-run every required automated check of the steps whose code you changed, not only the new tests. When the review was a `final` review, re-run every required automated check of the task, because the fixes produce a new final Candidate. Run them following the verification cadence in `docs/TESTING.md`. Never report a check you didn't run, or a pass you didn't see. You can't run manual, device or external checks. Record them as pending, with the owner and device.
 10. **Keep the record true.** A fix can make earlier evidence stale (see Recording). Don't leave a status, a checkbox or a passed check that the new code no longer supports.
-11. **The review document is read-only.** Don't edit it. Commit the fixes as the implementation skill describes under Commits, including its branch rule: one code commit (the new Candidate), then one record commit. If no code changed (every finding `Already fixed`, `Disputed`, `Deferred`, `Blocked` or `Unclear`), make only the record commit and keep the existing Candidate. Running this skill authorizes those commits. Don't push, amend, rewrite history or open a pull request unless the developer or `AGENTS.md` says to. Remove debug output and temporary diagnostics before reporting.
+11. **The review document is read-only.** Don't edit it. Commit the fixes as the implementation skill describes under Commits, including its branch rule: one code commit (the new Candidate), then one record commit. If no code changed (every finding `Already fixed`, `Disputed`, `Deferred`, `Blocked` or `Unclear`, or `Fixed` by a record-only correction such as the `Review triggers` line), make only the record commit and keep the existing Candidate. Running this skill authorizes those commits. Don't push, amend, rewrite history or open a pull request unless the developer or `AGENTS.md` says to. Remove debug output and temporary diagnostics before reporting.
 12. **Keep it lean.** No implementation code in the task file. Link to the owning docs instead of copying them.
 
 ## Process
@@ -82,8 +82,9 @@ This is an optional phase of the task workflow, used when a review has produced 
 - **Implementation Plan:** a step whose code you changed goes back to `Implemented` until all its required checks, manual ones included, have passed again. Never raise a status to `Verified` without evidence.
 - **Verification Results:** one entry per check, including regression tests and the baseline, each naming the commit it ran at. Update an entry when you re-run its check, but keep a regression test's failing run on the unfixed commit as its own entry. A manual check that covered behaviour you changed becomes `Pending re-run`, with the reason, owner and device.
 - **Acceptance Criteria:** uncheck a criterion whose evidence is now stale, and check it again only when linked Verification Results establish its full outcome.
-- **Remaining Work:** the `Deferred`, `Blocked`, `Disputed` and `Unclear` findings, each with the action or decision that would unblock it, plus pending manual checks with their owner and the final review if it isn't done. For a Controlled task, the independent recheck of these fixes.
+- **Remaining Work:** the `Deferred`, `Blocked`, `Disputed` and `Unclear` findings, each with the action or decision that would unblock it, plus pending manual checks with their owner and the final review if it isn't done. After a required review (Controlled, or Standard with a fired review trigger), the recheck of these fixes.
 - **Risks / Decisions and Approval Record:** each new `DEC-x` or `Reclassify`, as pending.
+- **Review triggers:** when a finding shows the last step's `Review triggers` record is missing or wrong, correct that line in Step Results. It is a record-only fix, and the recheck verifies it against the diff.
 - **Scope Deviations:** each scope change you made, with its reason and authorization.
 
 ## Report (chat, not the file)
@@ -92,8 +93,8 @@ This is an optional phase of the task workflow, used when a review has produced 
 - **Dispositions:** a table with the columns `Finding | Severity | Disposition | Change or evidence`.
 - **Changes:** each changed file, with one line on what changed.
 - **Verification:** each check with its result, pending manual checks with their owner and device, and failures the baseline already had.
-- **Needs the developer:** each `Disputed`, `Blocked` and `Unclear` finding with the decision or information required, and any proposed change to the definition.
-- **Next:** for a Controlled task, `/task:review tasks/<task>.md recheck <review document>`, required before closing and run at high effort by a vendor other than the one that wrote these fixes, in a fresh context. Otherwise usually a new review (`/task:review tasks/<task>.md step N`), or `/task:review tasks/<task>.md final` if every step is done. If steps remain, the command `/task:implementation tasks/<task>.md step N`.
+- **Needs the developer:** each `Blocked` and `Unclear` finding with the decision or information required, any accepted trade-off, and any proposed change to the definition. `Disputed` findings wait for the recheck first (rule 3).
+- **Next:** after a required review (Controlled, or Standard with a fired review trigger), `/task:review tasks/<task>.md recheck <review document>`, run with the original review's vendor and model (pass the model explicitly), as its header records them, in a fresh context (a vendor other than the one that wrote these fixes), at high effort for Controlled. It is required before closing. Never a new full review: a second full round needs the developer. After a review the developer asked for, the recheck if they want it. If steps remain, `/task:implementation tasks/<task>.md step N` or `all`.
 
 ## Self-check before reporting (fix problems, don't just report them)
 

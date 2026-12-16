@@ -13,7 +13,7 @@ when choosing a model or effort. Model lineups change quickly; the notes below a
    to an `Agent` subagent.
 3. **Codex check, per route.** Before the first dispatch on each route (rescue, native
    `/codex:review`) and after any config change, establish the effective Codex model:
-   an explicit approved `--model` wins; otherwise read `model` in the active
+   an explicit approved `--model`, or a recheck's recorded model (rule 4), wins; otherwise read `model` in the active
    `~/.codex/config.toml` profile, and check project `.codex/config.toml` overrides
    in the checkout. Check any slug against `~/.codex/models_cache.json`. Reuse the
    result while config and route are unchanged. If the model is banned or cannot be
@@ -22,7 +22,9 @@ when choosing a model or effort. Model lineups change quickly; the notes below a
 4. **Explicit choice.** Otherwise the developer's explicit model or effort choice wins.
    The rescue wrapper passes `--model` and `--effort` only when the request names
    them, so add them only when the developer named them or approved a plan that
-   states them. Without that, leave both unset and the Codex config applies.
+   states them. Without that, leave both unset and the Codex config applies. Exception:
+   a recheck passes the model its original review recorded (SKILL.md §6.4), after
+   rule 1.
 5. **Claude model per stage.** Claude cannot switch its own session model, but an
    `Agent` subagent accepts a `model` override (`opus`, `sonnet`, `haiku`). Use it for
    fresh-context review and mechanical verification; otherwise recommend a switch to

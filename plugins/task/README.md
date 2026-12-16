@@ -5,8 +5,8 @@ A workflow for defining, planning, implementing and reviewing AI-assisted change
 | Command | What it does | Writes | Stops after |
 | --- | --- | --- | --- |
 | `/task:definition` | Selects the project’s task template and turns the request into verifiable criteria. | Definition fields in the selected template | A readiness report |
-| `/task:investigation` | Traces criteria to code and tests and identifies decisions and verification gaps. | Investigation or planning fields in the selected template | A plan sized to the task |
-| `/task:implementation` | Implements one authorized step (or a one-cycle task), writes its tests, runs the required checks and updates the task record. | Code, tests, and the implementation parts of the task file, as two local commits on the task branch | One step |
+| `/task:investigation` | Traces criteria to code and tests and identifies decisions and verification gaps. With `and implement`, goes on to implement a Standard task when nothing needs approval. | Investigation or planning fields in the selected template | A plan sized to the task, or after implementation when it continues |
+| `/task:implementation` | Implements one authorized step, all remaining steps (`all`) or a one-cycle task, writes its tests, runs the required checks and updates the task record. | Code, tests, and the implementation parts of the task file, as two local commits per step on the task branch | One step, or with `all` the last step or the first stop |
 | `/task:review` | Reviews one step's changes, or the whole task in `final` mode, against its criteria, scope, decisions, record and the project's rules. | Nothing: it returns one review document to save in `reviews/` | A findings report and a verdict |
 | `/task:review-fixes` | Verifies review findings, fixes valid findings within the task's scope, and reruns the affected checks. | Code, tests, and finding dispositions in the task file, as two local commits | A report covering each finding |
 
@@ -15,6 +15,8 @@ A workflow for defining, planning, implementing and reviewing AI-assisted change
 ```text
 /task:definition Customers can't scan again after an unknown barcode
 /task:investigation tasks/unknown-barcode.md
+/task:investigation tasks/unknown-barcode.md and implement
+/task:implementation tasks/unknown-barcode.md all
 /task:implementation tasks/unknown-barcode.md step 1
 /task:implementation tasks/unknown-barcode.md one cycle
 /task:review tasks/unknown-barcode.md step 1
@@ -29,6 +31,8 @@ A workflow for defining, planning, implementing and reviewing AI-assisted change
 
 `/task:definition` records a lane, by consequence: Lightweight, Standard or Controlled. The other phases follow it. Lightweight runs as one cycle with self-review and no separate review. Controlled needs a plan audit by the other vendor and the developer's approval of that plan revision before implementation, a high-effort review by the vendor that didn't write the code, and an independent `recheck` of any fixes before closing. Any phase stops when it finds a higher consequence than the lane. Only the developer lowers a lane.
 
+A Standard plan needs the developer's approval only for a decision that changes user-visible behavior, data, a public contract, security, a dependency or meaningful cost. After the last step, the implementer's self-review checks the review triggers (a developer flag, an internal contract or dependency manifest, a weakened test, untested behavior, a large diff, the retry budget) and records them. A trigger requires `/task:review final` by the other vendor. With none, the self-review is the review. A review is one round: the fixes, then a `recheck` by the original reviewer's vendor.
+
 ## What the repository must have
 
 The skills follow the project's own rules instead of repeating them:
@@ -41,7 +45,7 @@ The skills follow the project's own rules instead of repeating them:
 
 ## Reviews
 
-`/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. It writes no files, so it also runs as a read-only subagent or a read-only Codex job. The session that launched it saves the returned document.
+Step reviews run only when the developer asks. `/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. It writes no files, so it also runs as a read-only subagent or a read-only Codex job. The session that launched it saves the returned document.
 
 Evidence is tied to commits. Each step, and each round of review fixes, ends in two local commits on the task branch: a code commit, whose SHA is the step's `Candidate`, and a record commit that changes only the task file. Nothing is pushed. Every check names the commit it ran at. A review compares the recorded `Base` and `Candidate` and treats results recorded at another commit as stale. Commits that change only the task file or `reviews/` don't count as changes.
 
