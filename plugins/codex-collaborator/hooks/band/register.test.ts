@@ -46,20 +46,28 @@ test('only efforts the companion accepts are offered or restored', async () => {
   expect(restore({ effort: 'xhigh' }).effort).toBe('xhigh')
 })
 
-test('a rescue dispatch gets the band settings; other agents pass untouched', async ($, on) => {
-  const seen: string[] = []
+test('a rescue spawn gets the band settings; the tool call and other agents pass untouched', async ($, on) => {
+  const called: string[] = []
+  const spawned: string[] = []
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('tool.call', (_, e) => {
-    seen.push((e as { prompt: string }).prompt)
+    called.push((e as { prompt: string }).prompt)
     return { result: {} }
+  })
+  on('agent.spawn', (_, e) => {
+    spawned.push(e.prompt)
+    return { model: 'x' }
   })
   // What the band saved earlier, read at session start.
   on('store.get', () => ({ value: { on: true, mode: 'auto', model: 'm1', effort: 'medium' } }))
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
+  // The tool input auto mode judges is left as sent, so it isn't refused and re-prompted.
   await $.tool.call({ tool: 'Agent', description: 'd', subagent_type: 'codex:codex-rescue', prompt: '--fresh --wait Do X' })
-  await $.tool.call({ tool: 'Agent', description: 'd', subagent_type: 'Explore', prompt: '--fresh Do Y' })
-  expect(seen).toEqual(['--model m1 --effort medium --fresh --wait Do X', '--fresh Do Y'])
+  expect(called).toEqual(['--fresh --wait Do X'])
+  await $.agent.spawn({ description: 'd', subagentType: 'codex:codex-rescue', prompt: '--fresh --wait Do X' })
+  await $.agent.spawn({ description: 'd', subagentType: 'Explore', prompt: '--fresh Do Y' })
+  expect(spawned).toEqual(['--model m1 --effort medium --fresh --wait Do X', '--fresh Do Y'])
 })
 
 test('a rescue dispatch is refused while the band is off', async ($, on) => {
@@ -74,6 +82,18 @@ test('a rescue dispatch is refused while the band is off', async ($, on) => {
   const r = await $.tool.call({ tool: 'Agent', description: 'd', subagent_type: 'codex:codex-rescue', prompt: 'Do X' })
   expect(reached).toBe(false)
   expect(String((r as { deny?: string }).deny)).toContain('off')
+})
+
+test('a rescue spawn is refused when the band was turned off after the call', async ($, on) => {
+  let started = 0
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('store.get', () => ({ value: { on: false, mode: 'auto', model: '', effort: '' } }))
+  on('agent.spawn', () => (started++, { model: 'x' }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  // Turned off while the call waited for approval.
+  const off = await $.agent.spawn({ description: 'd', subagentType: 'codex:codex-rescue', prompt: 'Do X' })
+  expect(String(off.deny)).toContain('off')
+  expect(started).toBe(0)
 })
 
 test('bandContext states the band as drawn', async () => {

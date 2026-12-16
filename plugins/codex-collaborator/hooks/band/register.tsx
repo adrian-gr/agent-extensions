@@ -1,7 +1,8 @@
 // codex-collaborator band: settings for the Claude–Codex workflow above the prompt.
 // On/off, mode (Auto / Lightweight / Standard / Controlled), Codex model and effort.
-// Each prompt carries them (prompt.submit); the skill reads them when it loads (skill.prompt); each rescue dispatch (tool.call) gets the
-// current on/off, model and effort, so a change mid-chat applies to the next prompt and dispatch.
+// Each prompt carries them (prompt.submit); the skill reads them when it loads (skill.prompt); each rescue dispatch is refused
+// while off (tool.call) and gets the current model and effort as it starts (agent.spawn), so a change mid-chat applies to the
+// next prompt and dispatch.
 // Shares the AbovePrompt slot with other bands (Ponytail's).
 
 import { atom, read, update } from 'claude-code'
@@ -108,6 +109,8 @@ async function save($: EngineInterface, change: Partial<Band>) {
   await $.store.set('settings', { on, mode, model, effort })
 }
 
+const OFF = 'codex-collaborator is off in its band above the prompt. Do not dispatch to Codex; tell the developer the band turns it back on.'
+
 export const register: Register = (on, _options) => {
   on('session.start', async ($, e, next) => {
     await start($)
@@ -131,9 +134,21 @@ export const register: Register = (on, _options) => {
   on('tool.call', { tool: 'Agent' }, async ($, e, next) => {
     if (e.subagent_type !== 'codex:codex-rescue') return next(e)
     const b = await load($)
-    if (!b.on) return { deny: 'codex-collaborator is off in its band above the prompt. Do not dispatch to Codex; tell the developer the band turns it back on.' }
-    return next({ ...e, prompt: withBand(e.prompt, b) })
+    if (!b.on) return { deny: OFF }
+    return next(e)
   }).catch(($, e, next) => next(e))
+
+  // The flags go in once the call is allowed: a rewrite at tool.call changes the input auto mode
+  // judged, and it refuses the call until it is sent again as rewritten. The band is checked again here:
+  // it may have been turned off while the call waited for approval, or a resumed rescue agent skips tool.call.
+  // A resumed run's prompt is pinned, so it keeps the flags it started with.
+  on('agent.spawn', async ($, e, next) => {
+    if (e.subagentType !== 'codex:codex-rescue') return next(e)
+    const b = await load($)
+    if (!b.on) return { deny: OFF }
+    return next({ ...e, prompt: withBand(e.prompt, b) })
+  }).catch(($, e, next) => next.called || e.subagentType !== 'codex:codex-rescue' ? next(e)
+    : { deny: 'The codex-collaborator band could not be read, so its model and effort are unknown. Tell the developer; do not dispatch again until it is fixed.' })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) return next(e)
