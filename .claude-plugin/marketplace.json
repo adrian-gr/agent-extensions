@@ -43,7 +43,7 @@
     {
       "name": "requirements-prototype",
       "description": "Build, extend or fix a clickable HTML/CSS/JS prototype that maps screens and behaviors to a product spec.",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "./plugins/requirements-prototype",
       "category": "design"
     },
