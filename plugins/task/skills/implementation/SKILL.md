@@ -2,7 +2,7 @@
 name: implementation
 description: "This skill should be used when the developer runs /task:implementation or asks to \"implement step N\", \"implement the task\" or \"run one cycle\" for a task file in tasks/. It implements one authorized step, or a one-cycle task: code and tests within the planned scope, required checks run, and the task record updated. Stops at the step boundary.\n"
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 # Task implementation: one authorized step → code, tests and an updated task record
@@ -29,7 +29,8 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 7. **Keep backends isolated.** Run migrations and backend checks only against the isolated local stack described in `docs/TESTING.md`. Never touch shared or production environments. Never put secrets or trusted operations into client code.
 8. **Leave nothing temporary.** Before reporting, remove debug output, diagnostics, commented-out code and stray TODOs.
 9. **Keep the task record true.** Update only the parts that implementation owns (see Recording below). Don't edit other developer-authored sections or other steps' rows. Propose those changes in the report.
-10. **Stop at the step boundary.** Don't start the next step. Commit the finished step as described under Commits; running this skill authorizes those commits. Don't push, amend, rewrite history or open a pull request unless the developer or `AGENTS.md` says to.
+10. **Follow the lane; never lower it.** The lane is the first line of Execution Approach, or the template's lane field. A Lightweight task runs as one cycle, and your self-review of the diff is its review. A Controlled task needs the gate in Phase 1 before any edit, and each failure scenario in the definition needs its negative test (denied, invalid or failure case) from the approved plan. If the work shows a higher consequence than the lane (the "local" helper also computes invoice totals), stop: set the step to `Blocked`, add `Reclassify: <lane> · <reason>` with the evidence (path and symbol) to Risks / Decisions as pending, and report. Only the developer lowers a lane, with the reason on record.
+11. **Stop at the step boundary.** Don't start the next step. Commit the finished step as described under Commits; running this skill authorizes those commits. Don't push, amend, rewrite history or open a pull request unless the developer or `AGENTS.md` says to.
 
 ## Process
 
@@ -39,6 +40,8 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 2. Check that the step can start:
    - The authorization names this step, or the one-cycle implementation.
    - The step isn't `Blocked`, and no pending `DEC-x` blocks it.
+   - The lane is recorded and confirmed by the developer (not marked `(proposed)`), and Risks / Decisions has no pending `Reclassify`. Otherwise stop and ask; don't assume a lane. A Lightweight task is authorized as `one cycle`.
+   - **Controlled gate:** Approval Record shows a plan audit by the vendor that did not write the plan, with its result; every `ISSUES` or `NEEDS_CLARIFICATION` item is folded into the plan or waived by the developer; and the developer explicitly approved a named plan revision made after that. Compare the steps' content (everything but status), Files and Tests with that revision, using `git show <revision>:<task file>`. If the gate is missing, or that content changed after approval, stop and report what's missing. Authorization of a step doesn't replace this approval.
    - Every step it depends on is `Implemented` or `Verified`, as the verification cadence allows.
    - The code still matches what investigation traced: the planned paths and symbols exist.
    - Capture `git status --short` and inspect existing changes that overlap the step. Preserve unrelated work. If overlapping edits prevent safe attribution or implementation, identify the exact conflict.
@@ -61,7 +64,7 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 9. Update the task record as described below. Run the self-check against the record you are about to commit, fix anything that fails, and make the record commit. Then confirm with `git status` that nothing from the step is left over.
 10. Post the report. Then stop.
 
-**Blocked before the code commit:** record the state in the task file, leave the code changes uncommitted, and make the record commit. **Blocked after it** (a required check fails and the fix is outside the scope): keep the commit as the Candidate, record the failing result at it, and make the record commit. The next run of this step resumes from that Candidate, and its uncommitted-changes guard applies only to edits made after it.
+**Blocked before the code commit:** record the state in the task file, leave the code changes uncommitted, and make the record commit. **Blocked after it** (a required check fails and the fix is outside the scope): keep the commit as the Candidate, record the failing result at it, and make the record commit. The next run of this step resumes from that Candidate, and its uncommitted-changes guard applies only to edits made after it. After a block before the code commit, the next authorized run of the step resumes the uncommitted changes that the record describes as its own; the guard applies only to changes the record doesn't describe.
 
 ## Recording in the task file
 
@@ -75,6 +78,7 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 - **Acceptance Criteria:** check a criterion only when Verification Results establish its full outcome, and link those entries. A criterion with only partial coverage stays unchecked.
 - **Remaining Work:** a short checklist in priority order. It covers the next steps, pending manual smoke checks with their owner, open decisions, external blockers and the final review, each with what would unblock it.
 - **Scope Deviations:** each scope change you made, with its reason and authorization.
+- **Risks / Decisions:** only a new decision (rule 3) or a reclassification (rule 10), as pending.
 
 ## Commits
 
@@ -91,7 +95,10 @@ A commit that changes only the task file or the review folder leaves the Candida
 
 On the last step (or a one-cycle task), run every required automated check of the task at the final Candidate, not only this step's, so the final review finds current evidence for each criterion.
 
-The final review is a separate phase. After the last step, add the final scope and diff review from `AGENTS.md` and the Definition of Done to Remaining Work, with the command `/task:review tasks/<task>.md final`. Do them only if the developer's authorization includes the final review.
+The final review is a separate phase, and the lane decides it:
+- **Lightweight:** none. Your self-review (Phase 3, step 7) covers the scope and diff checks from `AGENTS.md` and the Definition of Done. Run `/task:review` only if the developer asks.
+- **Standard:** after the last step, add the final scope and diff review from `AGENTS.md` and the Definition of Done to Remaining Work, with the command `/task:review tasks/<task>.md final`. Do it only if the developer's authorization includes the final review.
+- **Controlled:** required before the task closes. Add to Remaining Work `/task:review tasks/<task>.md final`, run at high effort by the vendor that did not write the code, in a fresh context. You can't run it yourself. If it has findings, `/task:review-fixes`, then a `recheck` by an independent reviewer, are required too.
 
 ## Verification Results format
 
@@ -107,7 +114,7 @@ The final review is a separate phase. After the last step, add the final scope a
 - **Verification:** each check with its result; pending manual checks with their owner and device; any failures that the baseline already had.
 - **Acceptance criteria:** which ones are now checked, and which are only partially covered.
 - **Scope and decisions:** scope deviations, new decisions, and proposed changes to the definition or to later steps.
-- **Next:** the review command for this step, `/task:review tasks/<task>.md step N`; then the next step, whether its dependencies are satisfied, and the command the developer would run to authorize it, for example `/task:implementation tasks/<task>.md step 3`.
+- **Next:** for a Standard or Controlled task, the review command: `/task:review tasks/<task>.md step N`, or `final` after the last step or a one-cycle task (for Controlled, by the vendor that did not write the code). For Lightweight, none. Then the next step, if any, whether its dependencies are satisfied, and the command the developer would run to authorize it, for example `/task:implementation tasks/<task>.md step 3`.
 
 ## Self-check before reporting (fix problems, don't just report them)
 
@@ -115,9 +122,10 @@ The final review is a separate phase. After the last step, add the final scope a
 - There's no work from other steps, no unrelated refactoring or formatting, and no temporary diagnostics.
 - No pending decision has been implemented, and no unapproved dependency has been added.
 - Each required check has a recorded post-change outcome or a specific blocker. Identify the command or action, working directory or environment, date, observer and the commit it ran at.
-- Step Results names the Base and the Candidate. Every pass the step relies on was recorded at the Candidate.
+- Step Results names the Base and the Candidate (or, when blocked before the code commit, the Base and the uncommitted files). Every pass the step relies on was recorded at the Candidate.
 - The code commit holds only this step's code and tests, and the record you are about to commit changes only the task file. Nothing was pushed.
 - No test was weakened, skipped or deleted to make it pass.
+- The work matches the lane: a Controlled step passed the gate, and each failure scenario it covers has its negative test. A higher consequence found on the way stopped the step as `Reclassify`.
 - The step's status matches the evidence. No acceptance criterion is checked without linked evidence, and each manual check has its observed outcome or a specific reason it remains pending.
 - Step Results has one summary for this step, and Remaining Work lists what's left, with what would unblock each item.
-- In the task file, only these parts changed: the authorization in Execution Approach, this step's row, Step Results, Verification Results, the Acceptance Criteria checkboxes, Remaining Work and Scope Deviations.
+- In the task file, only these parts changed: the authorization in Execution Approach, this step's row, Step Results, Verification Results, the Acceptance Criteria checkboxes, Remaining Work, Scope Deviations, and Risks / Decisions for a new decision or a reclassification.

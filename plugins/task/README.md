@@ -19,10 +19,15 @@ A workflow for defining, planning, implementing and reviewing AI-assisted change
 /task:implementation tasks/unknown-barcode.md one cycle
 /task:review tasks/unknown-barcode.md step 1
 /task:review tasks/unknown-barcode.md final
+/task:review tasks/unknown-barcode.md recheck reviews/unknown-barcode-final.md
 /task:review-fixes tasks/unknown-barcode.md reviews/unknown-barcode-step-1.md
 ```
 
 `/task:definition` also accepts a fuller brief; the template is at the end of its skill.
+
+## Lanes
+
+`/task:definition` records a lane, by consequence: Lightweight, Standard or Controlled. The other phases follow it. Lightweight runs as one cycle with self-review and no separate review. Controlled needs a plan audit by the other vendor and the developer's approval of that plan revision before implementation, a high-effort review by the vendor that didn't write the code, and an independent `recheck` of any fixes before closing. Any phase stops when it finds a higher consequence than the lane. Only the developer lowers a lane.
 
 ## What the repository must have
 
