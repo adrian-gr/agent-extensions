@@ -8,7 +8,7 @@ description: >
   within the task's scope with regression tests, and records every finding's
   disposition in the task file.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
 ---
 
 # Review fixes: review document → verified fixes and an updated task record
@@ -43,7 +43,7 @@ This is an optional phase of the task workflow, used when a review has produced 
 6. **Stay in the task's scope.** The planned files are Expected Scope plus the Files subsection. You may touch a small file outside them that a fix directly needs, where `AGENTS.md` permits it, and record it in Scope Deviations. Findings about other modules, existing problems unrelated to this task, or later steps are `Deferred`. Add them to Remaining Work with their owner, and don't fix them.
 7. **Don't make decisions.** A fix that needs an architecture, security, payment, database or Row Level Security, or dependency decision, or an unapproved new dependency, is `Blocked`. Add it to Risks / Decisions as a pending `DEC-x`, with options and a recommendation. A security finding is fixed only when the fix stays inside the approved design.
 8. **The definition stays as it is.** A finding that contradicts an acceptance criterion, an architecture rule or a documented requirement is `Unclear`. Report the conflict and don't resolve it yourself. Propose any change to Goal through Open Questions in the report, and don't edit those sections. The same holds for the lane: if a finding or a fix shows a higher consequence than the recorded lane, add `Reclassify: <lane> · <reason>` with the evidence to Risks / Decisions as pending, stop all code changes, make only the record commit, and report it. Leave fixes already made uncommitted, and describe them in the record. Never lower a lane.
-9. **Verify after the last edit.** Re-run every required automated check of the steps whose code you changed, not only the new tests. When the review was a `final` review, re-run every required automated check of the task, because the fixes produce a new final Candidate. Run them following the verification cadence in `TESTING.md`. Never report a check you didn't run, or a pass you didn't see. You can't run manual, device or external checks. Record them as pending, with the owner and device.
+9. **Verify after the last edit.** Re-run every required automated check of the steps whose code you changed, not only the new tests. When the review was a `final` review, re-run every required automated check of the task, because the fixes produce a new final Candidate. Run them through the [Verify](../../references/workflow-contract.md#verify) entry point, following the verification cadence in `TESTING.md`. Never report a check you didn't run, or a pass you didn't see. You can't run manual, device or external checks. Record them as pending, with the owner and device.
 10. **Keep the record true.** A fix can make earlier evidence stale (see Recording). Don't leave a status, a checkbox or a passed check that the new code no longer supports.
 11. **The review document is read-only.** Don't edit it. Commit the fixes as the implementation skill describes under Commits, including its branch rule: one code commit (the new Candidate), then one record commit. If no code changed (every finding `Already fixed`, `Disputed`, `Deferred`, `Blocked` or `Unclear`, or `Fixed` by a record-only correction such as the `Review triggers` line), make only the record commit and keep the existing Candidate. Running this skill authorizes those commits. Don't push, amend, rewrite history or open a pull request unless the developer or `AGENTS.md` says to. Remove debug output and temporary diagnostics before reporting.
 12. **Keep it lean.** No implementation code in the task file. Link to the owning docs instead of copying them.
@@ -66,7 +66,7 @@ This is an optional phase of the task workflow, used when a review has produced 
 ### Phase 2: Fix
 
 6. If Execution Approach doesn't already cover review fixes, add one line to the authorized scope: "review fixes from <review document>", with the developer's instruction and the date as the reference.
-7. Fix the `Fixed` candidates in order of severity, then by dependency. Make the changes in small increments, and run the relevant tests as you go. Apply the retry budget to failures as you go.
+7. Fix the `Fixed` candidates in order of severity, then by dependency. Make the changes in small increments, and run the fast form of [Verify](../../references/workflow-contract.md#verify) as you go. Apply the retry budget to failures as you go.
 8. If a blocker appears (a failure you can't fix inside the scope, or a new decision), stop work on that finding and mark it `Blocked`. Continue with the findings that don't depend on it. Don't revert your other changes on your own.
 
 ### Phase 3: Verify and record
@@ -79,8 +79,8 @@ This is an optional phase of the task workflow, used when a review has produced 
 ## Recording in the task file
 
 - **Execution Approach:** only the added authorization line, as in Phase 2, step 6.
-- **Step Results:** one `Review fixes (<review document>) — Outcome` entry. Start it with `Reviewed: <the review's Candidate, or unknown> · Candidate: <your last code commit>`, and name the steps whose code you changed. Then use the template's four fields, preceded by a disposition table with the columns `Finding | Severity | Disposition | Change or evidence`. If the same review is processed again, update this entry; don't add a second one. If `AGENTS.md` or the template prescribes another place for review findings, use that.
-  Refresh any existing [Packet](../../references/workflow-contract.md#packet) at the new Candidate. Relink current evidence and mark stale evidence. Leave `Review:` pending for recheck when one is due. For record-only fixes, keep the Candidate and update the affected Packet lines.
+- **Step Results:** one `Review fixes (<review document>) — Outcome` entry. Start it with `Reviewed: <the review's Candidate, or unknown> · Candidate: <your last code commit>`, and name the steps whose code you changed. Then use the template's four fields, preceded by a disposition table with the columns `Finding | Severity | Disposition | Change or evidence`. If the same review is processed again, update this entry; don't add a second one. When this invocation ends, append one `Runs:` line for it, unless you run as a job or subagent ([Runs](../../references/workflow-contract.md#runs)). If `AGENTS.md` or the template prescribes another place for review findings, use that.
+  Refresh any existing [Packet](../../references/workflow-contract.md#packet) at the new Candidate. Relink current evidence, mark stale evidence and recompute `Usage:` from `Runs:`. Leave `Review:` pending for recheck when one is due. For record-only fixes, keep the Candidate and update the affected Packet lines.
 - **Handoff:** update the block in the record commit, including on `Blocked`. Link Remaining Work from it. At the retry stop, the implementer records the
   reproducer, expected vs actual and attempts in Handoff Next and Remaining Work.
   The launching session or developer dispatches read-only diagnosis.

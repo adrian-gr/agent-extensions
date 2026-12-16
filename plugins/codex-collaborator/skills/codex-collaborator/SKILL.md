@@ -145,10 +145,14 @@ duplicate work to reach a ratio.
    renewed approval.
 3. Capture the baseline per `references/evidence.md`.
 4. Dispatch per `references/codex-integration.md` using the envelope in
-   `references/prompts.md`. Codex implements one coherent slice, runs focused tests
-   while iterating and the required checks once at the end, updates docs and task
+   `references/prompts.md`. Codex implements one coherent slice, runs the fast form of
+   [Verify](references/workflow-contract.md#verify) while iterating and the required checks once at the end, updates docs and task
    records, and stops on a checkout mismatch or material plan error. Update Handoff
-   with the result, including on `Blocked`. Pass any prior attempts per §7.
+   with the result, including on `Blocked`, and append one `Runs:` line for the job when it ends, however it ends ([Runs](references/workflow-contract.md#runs)),
+   with the effective model and effort and, for implementation, the report's first
+   verify result (`unknown` when the report is lost or lacks it). Before dispatch, resolve the commands from
+   [Verify](references/workflow-contract.md#verify), fill the prompt's check placeholders with them, and record
+   `Verify: none named` yourself when the repository names none. Pass any prior attempts per §7.
 5. The planned file list is the expected change surface. Codex may add narrowly
    related mechanical edits and local tests with stated rationale. Ask before
    expanding requirements, public contracts, dependencies, schema, architecture or
@@ -166,7 +170,7 @@ duplicate work to reach a ratio.
 2. Compare the changes with the acceptance → check map, approved scope and repository
    rules. Accept a reported check only when its command and exit status are present
    and consistent; a report without them counts as missing evidence. Rerun focused
-   checks when evidence is missing, stale or risk warrants it. Passing tests do not
+   checks, through [Verify](references/workflow-contract.md#verify), when evidence is missing, stale or risk warrants it. Passing tests do not
    prove visual fidelity. Mechanical verification may run in an `Agent` subagent with
    `model: "sonnet"`. Check the final diff's paths, dispatched or not, against the
    repository's risk-path list and CODEOWNERS; a match in Lightweight or Standard work
@@ -174,8 +178,9 @@ duplicate work to reach a ratio.
 3. Give the consolidated result or the Packet before asking for acceptance.
    Lightweight, and Standard with no §6.2 trigger → developer acceptance. Controlled,
    and Standard with a fired trigger → §6 first. At closure, write the
-   [Packet](references/workflow-contract.md#packet) from the plan record and give
-   one PR-ready rendering. Where §6 applies, do this after review and any recheck.
+   [Packet](references/workflow-contract.md#packet) from the plan record, with
+   `Usage:` computed from `Runs:` (Claude stages included), and give one PR-ready
+   rendering. Where §6 applies, do this after review and any recheck.
    For blocked work, report the blocker and next action.
 
 ## 6. Independent review
@@ -210,13 +215,15 @@ duplicate work to reach a ratio.
    authorized, otherwise keeps them in its report. Record review coverage as
    requested, completed or unavailable, the reviewer's vendor, effective model
    (`references/models.md` rule 3) and effort, and record when nothing material was found.
-   The launching session updates Handoff and records the result for the Packet's
-   `Review:` after the review and after the recheck.
+   The launching session updates Handoff, appends each review and recheck run to
+   `Runs:`, and records the result for the Packet's `Review:` and `Usage:` after the
+   review and after the recheck.
 4. Corrections need no approval step. The implementer answers each finding `fixed`,
    `disputed: <evidence>` or `deferred: <owner>`; a confirmed blocker is never
    deferred. When Codex implemented, that is one fresh correction job. Pass the
-   attempt history per §7. Before the recheck, update Handoff and write the
-   [Packet](references/workflow-contract.md#packet) for the corrected Candidate.
+   attempt history per §7. Before the recheck, update Handoff, append the correction run to `Runs:`, and
+   write the [Packet](references/workflow-contract.md#packet) for the corrected
+   Candidate.
    Check the correction's paths as in §5.2. A match in Lightweight or Standard
    work means reclassify (§1). The original
    reviewer's vendor and model (passed explicitly) then rechecks the corrected hunks, their callers and tests at the
@@ -248,12 +255,15 @@ blocker needing a different approach can also go to read-only diagnosis.
 
 ## Guardrails
 
-- One phase per Codex job. Focused test reruns inside an implementation job are
-  expected; the required suite runs once at the end.
+- One phase per Codex job. Fast [Verify](references/workflow-contract.md#verify) reruns inside an implementation job are
+  expected; the required checks run once at the end.
 - Use the smallest sufficient workflow; add no artifacts, tests or process solely for
   this skill.
 - Preserve existing changes. Do not commit, push, stage, stash, reset, switch branches
   or change plugin settings without authorization.
+- After every Codex job, completed, failed or cancelled, and every investigation,
+  plan audit and diagnosis, append one `Runs:` line when it ends, however it ends ([Runs](references/workflow-contract.md#runs)). Only this,
+  the developer's session, writes `Runs:`; tell Codex jobs to leave it alone.
 - Hand off files and paths, not conversations. Write paths with forward slashes. Keep
   secrets out of handoffs and persistent artifacts.
 - Report only checks that actually ran; mark the rest unverified.

@@ -3,7 +3,10 @@
 Load when writing a stage prompt; read the envelope and the one template you need.
 Adapt paths and section names to the repository. Codex prompts are the text passed to
 `codex:codex-rescue`: flags first, then `<house prefix>` (omit if none), then the task,
-then the envelope. Codex cannot read this skill, so always paste the envelope. In
+then the envelope. Fill every check placeholder (`<fast verify command | focused
+tests>`, `<required checks>`, `<affected checks>`) from
+[Verify](workflow-contract.md#verify) before sending, in Lightweight work too, as
+SKILL.md §4.4 says; never leave the choice to the agent. Codex cannot read this skill, so always paste the envelope. In
 implementation, correction and recovery prompts, fill the retry fields from
 [Retry budget](workflow-contract.md#retry-budget) and the plan record. Paste the
 rule for write jobs so they can apply it. Keep
@@ -29,15 +32,16 @@ Checks: <command> -> exit <code>, <pass/fail counts> | skipped: <reason> | none
 Extra reads/edits beyond plan: <path> - <reason> | none
 Deviations: <what and why> | none
 Open questions / blockers: <items> | none
+Leave the task record's `Runs:` list alone; the launcher writes it.
 ```
 
 | Phase | `<phase fields>` |
 |---|---|
 | Investigation | `Findings: <fact> - <path:line>` · `Risks / unknowns: <items>` |
 | Plan audit | `Verdict: APPROVED \| ISSUES \| NEEDS_CLARIFICATION` · `Findings: <severity> <path:line> - <evidence> - <fix>` |
-| Implementation | `Files changed: <path> - <one-line intent>` |
+| Implementation | `Files changed: <path> - <one-line intent>` · `First verify: pass \| fail \| pending CI at <sha> \| no Candidate` (the first required verify at the first Candidate, before any fix) |
 | Correction | `Files changed: <path> - <intent>` · `Dispositions: <id> - fixed \| disputed: <evidence> \| deferred: <owner>` |
-| Review | `Findings: <severity> <path:line> - <evidence> - <impact> - <fix> \| none material` · `Coverage: <commits, staged, unstaged, untracked reviewed>` |
+| Review | `Verdict: <ready \| not ready> \| partial: <what wasn't covered>` · `Findings: <severity> <path:line> - <evidence> - <impact> - <fix> \| none material` · `Coverage: <commits, staged, unstaged, untracked reviewed>` |
 | Recovery | `Root cause: <fact or labelled hypothesis> - <evidence>` · `Smallest fix: <change>` · `Regression test: <test>` |
 
 ## Codex — investigation draft (read-only)
@@ -89,7 +93,7 @@ Retry budget: <rule from contract>
 Prior attempts: <plan record entries for the same failure | none>
 Apply the budget before retrying. Include new attempts and any Blocked handoff in
 the task record and report.
-Run focused tests while iterating and <required checks> once at the end. Update
+Run <fast verify command | focused tests> while iterating and <required checks> once at the end. Update
 <docs/task sections> per repository rules. Stop and report before any material
 deviation from the plan.
 Handoff: read ## Handoff first in the task record when present. Follow its Read first
@@ -108,8 +112,9 @@ Review the task delta for `tasks/<task>.md` against baseline `<HEAD>` recorded i
 pre-existing developer edits listed there. Judge against requirements and repository
 evidence, not only the plan; challenge wrong plan assumptions. Focus on correctness,
 regressions, edge cases, security, architecture violations and missing tests. Report
-findings only: severity, `path:line`, evidence, impact, proposed correction, and the
-coverage you reviewed. Do not modify files. <review priority>
+findings only: severity, `path:line`, evidence, impact, proposed correction. End with
+`Verdict: ready | not ready | partial: <what wasn't covered>` and the coverage you
+reviewed. Do not modify files. <review priority>
 
 ## Codex — independent review of Claude-written code (read-only)
 
@@ -159,7 +164,7 @@ after the spec, diff and evidence, as author claims to verify. Nothing else. <re
 Evaluate every finding in <review path> against the code and tasks/<task>.md. Answer
 each as fixed, disputed: <evidence> or deferred: <owner>; a confirmed blocker is never
 deferred. Fix within the task's scope.
-Rerun <relevant checks>. No unrelated refactoring.
+Run <fast verify command | focused tests> while fixing and rerun <affected checks>. No unrelated refactoring.
 Retry budget: <rule from contract>
 Prior attempts: <plan record entries for the same failure | none>
 Apply the budget before retrying. Include new attempts and any Blocked handoff in
@@ -190,5 +195,5 @@ the diagnosis path. Do not resume the read-only thread.
 ## Lightweight — single agent
 
 Complete `tasks/<task>.md` (or the stated request) following repository rules.
-Investigate only what is needed, implement the simplest correct solution, run required
-checks, preserve existing changes, and report deviations or blockers.
+Investigate only what is needed, implement the simplest correct solution, run <fast verify command | focused tests>
+while iterating and the required checks, preserve existing changes, and report deviations or blockers.

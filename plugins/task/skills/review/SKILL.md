@@ -2,7 +2,7 @@
 name: review
 description: "This skill should be used when the developer runs /task:review or asks to \"review the task\", \"review step N\" or \"do the final review\" for a task file in tasks/. It reviews the task's changes against its acceptance criteria, scope, decisions, verification record and the project's rules, and returns evidence-backed findings as a review document for /task:review-fixes. Writes no files.\n"
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
 ---
 
 # Task review: a task's changes → a review document with findings
@@ -96,7 +96,7 @@ In `recheck` mode, check only:
 
 4. For each changed file, read the diff, then the connected code and tests (rule 3).
 5. Go through What to look for. For each candidate finding, confirm its case (rule 4) and its scope (rule 9).
-6. Optionally run the existing automated checks of the affected packages, as `TESTING.md` names them, to confirm a finding or the recorded evidence. Record each command, its working directory and its result in the review document.
+6. Optionally run the existing automated checks of the affected packages through the [Verify](../../references/workflow-contract.md#verify) entry point, or its `TESTING.md` fallback when the contract allows it, to confirm a finding or the recorded evidence. Record each command, its working directory and its result in the review document.
 
 Read Handoff and [Packet](../../references/workflow-contract.md#packet) last, after
 the spec, diff and evidence, as author claims to verify.
@@ -107,9 +107,9 @@ the spec, diff and evidence, as author claims to verify.
 8. Run the self-check and fix anything that fails.
 9. Return the reply described below. Then stop. Don't save the document, and don't fix anything.
 
-Whoever launched the review saves the document: the parent session for a subagent or a Codex job, or the developer's session when they ran `/task:review` directly. The default location is `reviews/<task-slug>-step-<N>.md`, `reviews/<task-slug>-final.md` or `reviews/<task-slug>-recheck.md`, unless `AGENTS.md` or the template names another place. If the file already exists, add `-2`, `-3`, … so that earlier reviews stay linkable.
+Whoever launched the review saves the document: the parent session for a subagent or a Codex job, or the developer's session when they ran `/task:review` directly. The default location is `reviews/<task-slug>-step-<N>.md`, `reviews/<task-slug>-final.md` or `reviews/<task-slug>-recheck.md`, unless `AGENTS.md` or the template names another place. If the file already exists, add `-2`, `-3`, … so that earlier reviews stay linkable. In every mode, step reviews included, the developer's session that launched the review also appends the review run to `Runs:` in the task file ([Runs](../../references/workflow-contract.md#runs)): the verdict, the Blocker and Major count, and the effective vendor, model and effort dispatched (the header's when none was dispatched). A session that is itself reviewing never writes it: when the developer runs `/task:review` directly, they append it, or ask their session to after the review.
 
-After `final` or `recheck`, the launching session updates Handoff and fills `Review:` in the Packet from the returned verdict, findings and evidence. The reviewer writes nothing.
+After `final` or `recheck`, the launching session updates Handoff and fills `Review:` in the Packet from the returned verdict, findings and evidence, and recomputes `Usage:` from `Runs:`. The reviewer writes nothing.
 
 ## Review document format
 
@@ -117,7 +117,7 @@ After `final` or `recheck`, the launching session updates Handoff and fills `Rev
 # Review: tasks/unknown-barcode.md · step 2
 
 - Mode: step 2 · Base: `a1b2c3d` (recorded) · Candidate: `e4f5a6b` (recorded) · Date: 2026-12-14
-- Lane: Standard · Trigger: dependency manifest (`pubspec.yaml`) · Author: Codex · Reviewer: Claude, model `opus`, fresh context
+- Lane: Standard · Trigger: dependency manifest (`pubspec.yaml`) · Author: Codex · Reviewer: Claude, model `opus`, effort `high`, fresh context
 - Independent: yes · Expected load: one customer per scanner session (PRD §Scanning)
 - What changed: the scan screen shows "Product not found" for an unknown barcode and resumes scanning.
 

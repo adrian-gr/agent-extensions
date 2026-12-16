@@ -2,7 +2,7 @@
 name: investigation
 description: "This skill should be used when the developer runs /task:investigation or asks to \"investigate the task\", \"plan the task\" or \"fill the AI Investigation section\". It investigates a defined task file in tasks/: traces acceptance criteria to code and tests, proposes steps, files, tests and decisions, and identifies the first step. Implements only when the request authorizes it and nothing needs approval.\n"
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # Task investigation: tasks/<task>.md → AI Investigation and a plan
@@ -29,7 +29,7 @@ This is the second phase of the task workflow: `/task:definition` → `/task:inv
 6. **Surface decisions; don't make them.** A choice is a decision when it changes user-visible behavior, data, a public contract, security, a dependency or meaningful cost; architecture, payment, database or Row Level Security and provider choices always are. When unsure, it's a decision. Decisions go under Risks / Decisions in the format below, with a recommendation. A choice that is reversible inside the task is an assumption: record it under `Assumptions:` and don't ask. They also go under Approval Record as pending. A step that depends on a pending decision gets the status `Blocked`. Keep integration design separate from provider selection.
 7. **Size and order steps by the workflow.** Follow "Plan implementation steps" in `AI_WORKFLOW.md`. Each step has one coherent, reviewable outcome. It cites the acceptance criteria it covers, naming partial coverage, and it leaves the affected packages passing analysis and tests. No step depends on a later one. Put external setup or access blockers first, followed by the riskiest unknowns (platform capabilities, hardware, external services).
 8. **Make verification concrete.** For each step, list automated checks (the command and its working directory) separately from manual, device or external checks, and say which ones are required for `Verified`. Follow the verification cadence in `TESTING.md`. If a command, prerequisite or device is unknown, record it as a verification gap. Don't guess.
-9. **Don't invent evidence.** No approval dates or references that don't exist, and no test results you didn't run. Leave Step Results, Remaining Work, Verification Results and every checkbox untouched.
+9. **Don't invent evidence.** No approval dates or references that don't exist, and no test results you didn't run. Leave Step Results (except this invocation's `Runs:` line, see [Runs](../../references/workflow-contract.md#runs)), Remaining Work, Verification Results and every checkbox untouched.
 10. **Keep it lean.** Expected Scope and Testing are the baselines, so Files and Tests record only changes to them. No implementation code. Include interface signatures of 15 lines or fewer only where they define a contract.
 11. **Confirm the lane; never lower it.** The lane is the first line of Execution Approach, or the template's lane field (see "Lanes" in `/task:definition`). Judge it by consequence, from the trace: who or what breaks if this change is wrong. If no lane is recorded, propose one with a one-line reason in the report, and plan at it. If the trace shows a higher consequence than the recorded lane (the "local" helper also computes invoice totals), stop and reclassify: see Phase 1. Only the developer lowers a lane, with the reason on record. Never lower one or waive the review it requires.
 
@@ -57,16 +57,16 @@ For a Controlled task, add `Plan approval (Controlled)` to Approval Record as pe
 2. Read the docs listed under Inputs.
 3. For each acceptance criterion, find the current behaviour, the code that will change, the tests that cover it, and the gap.
 4. Find the closest existing implementation to follow, and its tests.
-5. Check that the commands, working directories and prerequisites named in the Testing section exist: package scripts, test directories, project-specific test configuration.
+5. Check that the commands, working directories and prerequisites named in the Testing section exist: package scripts, test directories, project-specific test configuration. Check that `AGENTS.md` names the [Verify](../../references/workflow-contract.md#verify) entry point and its fast form, and that they exist. Record a missing one as a verification gap.
 6. List the risks, the decisions, and any external setup or access blockers.
 
-**Stop without writing** (apart from a `Reclassify` entry) if any of these is true. Report your findings and questions instead.
+**Stop without writing** (apart from a `Reclassify` entry; this invocation's `Runs:` line is allowed on every stop path, when the task file exists) if any of these is true. Report your findings and questions instead.
 - The task file is missing or ambiguous, or the developer's authorization doesn't cover investigation.
 - The goal or acceptance criteria are unclear, or an Open Question blocks investigation.
 - The trace shows the definition must change before a plan makes sense. For example, the criteria contradict existing behaviour or architecture rules, the real scope is much larger than defined, or the task should be split.
 - The trace shows a higher consequence than the recorded lane. Write only one entry, in Risks / Decisions: `Reclassify: <lane> · <reason>` with the evidence (path and symbol), as pending, so that implementation can't start on the old lane. Report it. The developer confirms the lane, and the definition gains what that lane needs (for Controlled: failure scenarios, a rollback and a negative criterion), before you plan.
 
-In an unattended run, write only Understanding and Risks / Decisions, leave the plan empty, and report `Not ready`.
+In an unattended run, write only Understanding, Risks / Decisions and, unless you run as a job or subagent, this invocation's `Runs:` line, leave the plan empty, and report `Not ready`.
 
 ### Phase 2: Record
 
@@ -136,4 +136,4 @@ A Controlled task always stops here for its gate.
 - Every claim about current code cites a path and a symbol, or is marked `unverified`.
 - The plan fits the lane. A Controlled plan has a negative test for each failure scenario, a rollback check, and `Plan approval (Controlled)` pending in Approval Record. Standard work in unfamiliar code has `Plan audit: pending`. No lane was lowered.
 - Handoff reflects the plan's current state and names the next action.
-- `git diff` shows changes only in the task file's investigation fields and Handoff. Step Results, Remaining Work and Verification Results are untouched, and no checkbox is checked.
+- `git diff` shows changes only in the task file's investigation fields and Handoff. Step Results (apart from this run's `Runs:` line), Remaining Work and Verification Results are untouched, and no checkbox is checked.
