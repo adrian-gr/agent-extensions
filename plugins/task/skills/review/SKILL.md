@@ -1,8 +1,8 @@
 ---
 name: review
-description: "This skill should be used when the developer runs /task:review or asks to \"review the task\", \"review step N\" or \"do the final review\" for a task file in tasks/. It reviews the task's changes against its acceptance criteria, scope, decisions, verification record and the project's rules, and writes evidence-backed findings to a review document for /task:review-fixes. No code changes.\n"
+description: "This skill should be used when the developer runs /task:review or asks to \"review the task\", \"review step N\" or \"do the final review\" for a task file in tasks/. It reviews the task's changes against its acceptance criteria, scope, decisions, verification record and the project's rules, and returns evidence-backed findings as a review document for /task:review-fixes. Writes no files.\n"
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Task review: a task's changes → a review document with findings
@@ -21,17 +21,17 @@ This is the review phase of the task workflow: `/task:definition` → `/task:inv
 - Read the task file in full. These parts define what you review against: Goal through Open Questions (the contract), Expected Scope plus the Files subsection, Scope Deviations, the Implementation Plan, Testing plus the Tests subsection, Step Results, Verification Results, Risks / Decisions and Approval Record. These are the full template's names; for a lightweight task, use its scope, verification plan and results fields, and apply the guidance below only where corresponding fields exist.
 - Read `AGENTS.md` (scope and approval, task records, final review and reporting), `CODE_GUIDELINES.md`, the sections of `docs/TESTING.md` that the changed code's checks use, and the `ARCHITECTURE.md` sections and `AR-xx` rules that the task cites, if that file exists. Read the PRD sections, `docs/FEATURE_IMPLEMENTATION.md` or `docs/BACKEND_CONTRACTS.md` only when the changes touch them.
 - If `AGENTS.md` or the project workflow names a review skill, apply its checks too. Where it and this skill disagree, the project's skill wins.
-- Authorization: running this skill authorizes reading the repository, running read-only checks, and writing one review document. Nothing else.
+- Authorization: running this skill authorizes reading the repository and running read-only checks. Nothing else. The review writes no file, so it can run in a read-only sandbox.
 
 ## Ground rules
 
-1. **Review; don't change.** Don't edit code, tests, docs, config, dependencies or the task file. Run only commands that leave the repository's tracked files unchanged: `git status`, `git diff`, `git log`, `git blame`, searches, and optionally the existing analysis and tests. Never run migrations, code generation that writes files, dependency installs, or anything against shared or remote environments. Don't commit, push, or post on a pull request unless the developer says to.
+1. **Review; don't write.** Don't create or edit any file: code, tests, docs, config, dependencies, the task file or a review file. Run only commands that leave the working tree unchanged: `git --no-optional-locks status`, `git diff --no-ext-diff --no-textconv` (diff converters need temp files a read-only sandbox refuses), `git show`, `git log`, `git blame`, searches, and optionally the existing analysis and tests. If the sandbox blocks a check, list it under Not checked. Never run migrations, code generation that writes files, dependency installs, or anything against shared or remote environments. Don't commit, push, or post on a pull request unless the developer says to.
 2. **The task is the contract.** Judge the changes against the acceptance criteria, the planned scope and the approved decisions. Don't ask for features, options or hardening that no criterion, rule or documented requirement needs. If the review shows that the definition itself is wrong or incomplete, put it under Proposed changes to the definition, not in the findings.
 3. **Read past the diff.** For each changed function or contract, read its callers, the code it calls and its tests. When a signature, return value, error or behavior changes, search for every caller, including tests, fixtures and generated or dynamic references. Trace the data: where it enters, what is stored, what leaves, and who may see it.
 4. **A finding needs a concrete case.** State the input or situation, what happens, and what should happen instead, tied to a criterion, a project rule or plainly wrong behavior. Re-read the lines to confirm that the case can occur: the caller exists, the value can be empty, the code is unused. No case, no finding. Put what you could not confirm under Not checked.
 5. **Judge load against the real load.** Take the expected load from the PRD, the architecture or the task. State the load you assumed. Report scale problems only when they occur at that load.
 6. **Respect recorded decisions.** Approved `DEC-x` decisions, authorized Scope Deviations, Out of Scope items and documented workarounds are not findings, unless you have a new concrete case that they fail. Code that implements a pending decision, or adds a dependency without a recorded approval, is a finding.
-7. **Check the record, not only the code.** A status, a checked criterion or a passed check must match the current code and evidence. Claim a check result only if you ran it or it is recorded for the current code. You can't run manual, device or external checks. Report missing or stale evidence for them.
+7. **Check the record, not only the code.** A status, a checked criterion or a passed check must match the current code and evidence. Claim a check result only if you ran it or it is recorded at the candidate you review. A result recorded at another commit is stale, unless the only commits in between change just the task file or the review folder. You can't run manual, device or external checks. Report missing or stale evidence for them.
 8. **Propose the smallest fix.** Name the change that resolves the finding in the right place, preferably by removing code. Don't propose new layers, patterns or dependencies. If the only fix needs an architecture, security, payment, database, Row Level Security or dependency decision, say so.
 9. **Separate this task from older problems.** A problem in code the task didn't change is reported only if the task makes it worse or an acceptance criterion depends on it. Mark it `Outside task scope`. Don't list general cleanup of untouched code.
 10. **Prefer an independent review.** If you implemented this task in the same session, say so in the review document under Independent: no. A fresh session or a subagent without this conversation is better.
@@ -68,10 +68,15 @@ In `final` mode, also check:
 ### Phase 1: Set up (nothing written)
 
 1. Read the task file and the docs listed under Inputs.
-2. Fix the comparison. Use the base the developer gave. Otherwise, use the commit the work started from: for `step N`, the state before that step (the commit that recorded the previous step, or the step's recorded baseline); for `final`, the task's recorded baseline, its branch's merge base with the default branch, or its pull request's base. Head is the current working tree. Review the full delta between them, including committed, staged, unstaged and untracked changes, then attribute each change to the step, the task or neither; a change in a file that the step's Step Results and Scope Deviations don't name is a scope candidate, not something to skip. Capture `git status --short -uall` now as the starting state. Inspect untracked files separately, because `git diff` omits them. State the base and head you used, and any uncertainty that could change the findings.
+2. Fix the comparison as a pair of commits.
+   - **Base:** the one the developer gave. Otherwise the `Base:` recorded in Step Results: this step's for `step N`, the first step's for `final`. Only when none is recorded, use the branch's merge base with the default branch or the pull request's base, and say the base is inferred.
+   - **Candidate:** the one the launcher named. Otherwise the latest Candidate recorded for this step (for `final`, for the task), counting a later `Review fixes` entry. If it doesn't exist in the repository, stop and report. In `final` mode, if code changed after the recorded Candidate (more than the task file or the review folder), review `HEAD` as the candidate and treat evidence recorded for the old one as stale (rule 7). A step review of an earlier step keeps that step's own pair, even when later steps have landed.
+   - **Uncommitted changes** are not part of the candidate. Capture `git --no-optional-locks status --short -uall` now as the starting state. List any changes under Not checked, and say whether they touch the task's files.
+
+   Review the candidate as committed: `git diff --no-ext-diff --no-textconv <base> <candidate>`, and read connected code with `git show <candidate>:<path>` wherever the working tree differs from it. Run checks only when the working tree's code matches the candidate and the task's files have no uncommitted changes. Otherwise list them under Not checked. Attribute each change to the step, the task or neither; a change in a file that the step's Step Results and Scope Deviations don't name is a scope candidate, not something to skip. State the base and candidate you used, and any uncertainty that could change the findings.
 3. Check that the review applies: the step is `Implemented` or `Verified` (or the mode is `final`), and the changed files match the task.
 
-**Stop without writing** if any of these is true. Report what is wrong and what would unblock it.
+**Stop and report** if any of these is true. Report what is wrong and what would unblock it.
 - The task file is missing, or the requested step hasn't been implemented.
 - There is no change to review, or the changes belong to a different task.
 - The base is unclear, and the choice would change the findings (for example, the task was committed straight to the default branch and no baseline is recorded). Ask the developer for the base.
@@ -82,18 +87,20 @@ In `final` mode, also check:
 5. Go through What to look for. For each candidate finding, confirm its case (rule 4) and its scope (rule 9).
 6. Optionally run the existing automated checks of the affected packages, as `docs/TESTING.md` names them, to confirm a finding or the recorded evidence. Record each command, its working directory and its result in the review document.
 
-### Phase 3: Write and report
+### Phase 3: Return
 
-7. Write the review document in the format below to `reviews/<task-slug>-step-<N>.md` or `reviews/<task-slug>-final.md`, unless `AGENTS.md` or the template names another location. If that file already exists, add `-2`, `-3`, … so that earlier reviews stay linkable.
+7. Draft the review document in the format below.
 8. Run the self-check and fix anything that fails.
-9. Post the report. Then stop. Don't fix anything.
+9. Return the reply described below. Then stop. Don't save the document, and don't fix anything.
+
+Whoever launched the review saves the document: the parent session for a subagent or a Codex job, or the developer's session when they ran `/task:review` directly. The default location is `reviews/<task-slug>-step-<N>.md` or `reviews/<task-slug>-final.md`, unless `AGENTS.md` or the template names another place. If the file already exists, add `-2`, `-3`, … so that earlier reviews stay linkable.
 
 ## Review document format
 
 ```markdown
 # Review: tasks/unknown-barcode.md · step 2
 
-- Mode: step 2 · Base: `HEAD` (working tree) · Date: 2026-12-14
+- Mode: step 2 · Base: `a1b2c3d` (recorded) · Candidate: `e4f5a6b` (recorded) · Date: 2026-12-14
 - Independent: yes · Expected load: one customer per scanner session (PRD §Scanning)
 - What changed: the scan screen shows "Product not found" for an unknown barcode and resumes scanning.
 
@@ -128,13 +135,15 @@ Verdict: Fix F-1 and F-2 first.
 - Verdict, step mode: `Ready` or `Fix F-x … first`. Final mode: `Ready to close` or `Not ready: …`.
 - No findings: write the header, `No findings.`, one line on what you checked, Proposed changes to the definition, Checks run, Not checked and the Verdict. In `final` mode, the verdict is `Ready to close` only when every acceptance criterion and Definition of Done check has current evidence; otherwise `Not ready:` and the missing evidence.
 
-## Report (chat, not the file)
+## Reply
 
-- **Review:** the path written, the mode, the base and head, and whether it was independent.
+A short summary, then the full review document in one fenced `markdown` block, so the launcher can save it unchanged.
+
+- **Review:** the mode, the base and candidate, whether it was independent, and the suggested save path.
 - **Findings:** counts per severity, and one line per `Blocker`.
 - **Verdict:** as in the document.
 - **Needs the developer:** proposed changes to the definition, and findings marked `Needs decision`.
-- **Next:** with findings, `/task:review-fixes tasks/<task>.md <path written>`. Without findings, the next step's `/task:implementation` command, or closing the task after a `final` review with the verdict `Ready to close`.
+- **Next:** with findings, `/task:review-fixes tasks/<task>.md <saved review path>`. Without findings, the next step's `/task:implementation` command, or closing the task after a `final` review with the verdict `Ready to close`.
 
 ## Self-check before reporting (fix problems, don't just report them)
 
@@ -144,6 +153,6 @@ Verdict: Fix F-1 and F-2 first.
 - No finding asks for work that no criterion, rule or documented requirement needs.
 - Problems in code the task didn't change are marked `Outside task scope`, or left out.
 - Every check listed under Checks run was run by you, with its command, working directory and result. Unrun and manual checks are under Not checked.
-- The base and head, the expected load, and the reviewer's independence are stated.
+- The base and candidate commits, the expected load, and the reviewer's independence are stated.
 - In `final` mode, every acceptance criterion and every Definition of Done item was checked against the evidence.
-- `git status --short -uall` matches the starting state from step 2, except for the new review document. No code, test, doc, config or task file changed, and checks left no new files.
+- `git --no-optional-locks status --short -uall` matches the starting state from step 2. No file was created or changed, and checks left no new files.

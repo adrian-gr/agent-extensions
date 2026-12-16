@@ -1,14 +1,14 @@
 # task
 
-A workflow for defining, planning, implementing and reviewing AI-assisted changes in one task file in `tasks/`. A review writes its findings to a review document; the review-fixes phase addresses them and records the outcome of each finding.
+A workflow for defining, planning, implementing and reviewing AI-assisted changes in one task file in `tasks/`. A review returns its findings as a review document, which whoever launched the review saves. The review-fixes phase addresses them and records the outcome of each finding.
 
 | Command | What it does | Writes | Stops after |
 | --- | --- | --- | --- |
 | `/task:definition` | Selects the project’s task template and turns the request into verifiable criteria. | Definition fields in the selected template | A readiness report |
 | `/task:investigation` | Traces criteria to code and tests and identifies decisions and verification gaps. | Investigation or planning fields in the selected template | A plan sized to the task |
-| `/task:implementation` | Implements one authorized step (or a one-cycle task), writes its tests, runs the required checks and updates the task record. | Code, tests, and the implementation parts of the task file | One step |
-| `/task:review` | Reviews one step's changes, or the whole task in `final` mode, against its criteria, scope, decisions, record and the project's rules. | One review document in `reviews/` | A findings report and a verdict |
-| `/task:review-fixes` | Verifies review findings, fixes valid findings within the task's scope, and reruns the affected checks. | Code, tests, and finding dispositions in the task file | A report covering each finding |
+| `/task:implementation` | Implements one authorized step (or a one-cycle task), writes its tests, runs the required checks and updates the task record. | Code, tests, and the implementation parts of the task file, as two local commits on the task branch | One step |
+| `/task:review` | Reviews one step's changes, or the whole task in `final` mode, against its criteria, scope, decisions, record and the project's rules. | Nothing: it returns one review document to save in `reviews/` | A findings report and a verdict |
+| `/task:review-fixes` | Verifies review findings, fixes valid findings within the task's scope, and reruns the affected checks. | Code, tests, and finding dispositions in the task file, as two local commits | A report covering each finding |
 
 ## Usage
 
@@ -36,6 +36,10 @@ The skills follow the project's own rules instead of repeating them:
 
 ## Reviews
 
-`/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. `/task:review-fixes` accepts any review document, so findings can also come from a project review skill, another tool or a person.
+`/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. It writes no files, so it also runs as a read-only subagent or a read-only Codex job. The session that launched it saves the returned document.
+
+Evidence is tied to commits. Each step, and each round of review fixes, ends in two local commits on the task branch: a code commit, whose SHA is the step's `Candidate`, and a record commit that changes only the task file. Nothing is pushed. Every check names the commit it ran at. A review compares the recorded `Base` and `Candidate` and treats results recorded at another commit as stale. Commits that change only the task file or `reviews/` don't count as changes.
+
+`/task:review-fixes` accepts any review document, so findings can also come from a project review skill, another tool or a person.
 
 `/task:review tasks/<task>.md final` is the final scope and diff review: it checks every criterion against its evidence and the Definition of Done, and reports gaps as findings.

@@ -2,7 +2,7 @@
 name: implementation
 description: "This skill should be used when the developer runs /task:implementation or asks to \"implement step N\", \"implement the task\" or \"run one cycle\" for a task file in tasks/. It implements one authorized step, or a one-cycle task: code and tests within the planned scope, required checks run, and the task record updated. Stops at the step boundary.\n"
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Task implementation: one authorized step → code, tests and an updated task record
@@ -29,7 +29,7 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 7. **Keep backends isolated.** Run migrations and backend checks only against the isolated local stack described in `docs/TESTING.md`. Never touch shared or production environments. Never put secrets or trusted operations into client code.
 8. **Leave nothing temporary.** Before reporting, remove debug output, diagnostics, commented-out code and stray TODOs.
 9. **Keep the task record true.** Update only the parts that implementation owns (see Recording below). Don't edit other developer-authored sections or other steps' rows. Propose those changes in the report.
-10. **Stop at the step boundary.** Don't start the next step. Don't commit, push or open a pull request unless the developer or `AGENTS.md` says to.
+10. **Stop at the step boundary.** Don't start the next step. Commit the finished step as described under Commits; running this skill authorizes those commits. Don't push, amend, rewrite history or open a pull request unless the developer or `AGENTS.md` says to.
 
 ## Process
 
@@ -42,6 +42,8 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
    - Every step it depends on is `Implemented` or `Verified`, as the verification cadence allows.
    - The code still matches what investigation traced: the planned paths and symbols exist.
    - Capture `git status --short` and inspect existing changes that overlap the step. Preserve unrelated work. If overlapping edits prevent safe attribution or implementation, identify the exact conflict.
+   - Note the step's **Base**: `git rev-parse --short HEAD`. Earlier steps are committed, so the Base holds their work. If a file this step will touch has uncommitted changes, stop and ask, because they would end up in this step's commit. The task file is the exception: its uncommitted changes, such as a new plan from investigation, go into the record commit.
+   - The branch meets the branch rule under Commits.
 3. Run the step's automated checks once to get a baseline, so that you can tell new failures from existing ones.
 
 **Stop before editing** if authorization, dependencies, or an unresolved overlap prevent safe implementation. Record baseline failures and missing prerequisites. Continue independent work within the step and report any blocked completion condition.
@@ -54,10 +56,12 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 
 ### Phase 3: Verify and record
 
-7. Run the available required checks described in ground rule 6, and fix failures inside the scope.
-8. Update the task record as described below.
-9. Review your own diff for this step. Run the self-check, and fix anything that fails.
+7. Review your own diff for this step, and fix what you find.
+8. Make the code commit (see Commits). Run the available required checks described in ground rule 6 at that commit. If another uncommitted change could affect a check's result, name it in that check's entry. If you fix a failure, commit again and re-run every required check at the new commit. The last code commit is the Candidate.
+9. Update the task record as described below. Run the self-check against the record you are about to commit, fix anything that fails, and make the record commit. Then confirm with `git status` that nothing from the step is left over.
 10. Post the report. Then stop.
+
+**Blocked before the code commit:** record the state in the task file, leave the code changes uncommitted, and make the record commit. **Blocked after it** (a required check fails and the fix is outside the scope): keep the commit as the Candidate, record the failing result at it, and make the record commit. The next run of this step resumes from that Candidate, and its uncommitted-changes guard applies only to edits made after it.
 
 ## Recording in the task file
 
@@ -66,18 +70,33 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
   - `Implemented`: the completion condition holds and the required automated checks pass.
   - `Verified`: every check required for Verified has passed, manual checks included.
   - `Blocked`: give the reason.
-- **Step Results:** one `Step N — Outcome` summary, using the template's four fields. If the outcome changes, update that summary; don't add a second one.
-- **Verification Results:** one entry per check, in the format below, including the baseline. Record each check once, and update its entry when you re-run it.
+- **Step Results:** one `Step N — Outcome` summary, using the template's four fields and starting with `Base: <sha> · Candidate: <sha>`. If the outcome changes, update that summary; don't add a second one.
+- **Verification Results:** one entry per check, in the format below, naming the commit it ran at. A result counts only for that commit. Record each check once, and update its entry when you re-run it at a new Candidate. A result that proves something on its own commit stays as a separate entry, for example a regression test that fails at the Base and passes at the Candidate.
 - **Acceptance Criteria:** check a criterion only when Verification Results establish its full outcome, and link those entries. A criterion with only partial coverage stays unchecked.
 - **Remaining Work:** a short checklist in priority order. It covers the next steps, pending manual smoke checks with their owner, open decisions, external blockers and the final review, each with what would unblock it.
 - **Scope Deviations:** each scope change you made, with its reason and authorization.
+
+## Commits
+
+Each finished step ends in two commits on the task branch.
+
+- **Branch:** commit only on a named branch (not a detached HEAD) that isn't the default branch, unless `AGENTS.md` or the developer allows it. Otherwise stop and ask for a task branch.
+- **Paths:** name the paths explicitly: `git add -- <new files>`, then `git commit -m "<message>" -- <paths>`. This commits only those paths, even when other files are staged. Never use `git add -A` or `git add .`.
+- **Check:** after each commit, confirm with `git show --stat HEAD` that it holds only what it should.
+
+1. **Code commit:** the step's code and tests, nothing else, with a message like `<task-slug>: step N — <outcome>`. Its SHA is the **Candidate**, and every check names it.
+2. **Record commit:** only the task file, with `<task-slug>: step N record`.
+
+A commit that changes only the task file or the review folder leaves the Candidate's code unchanged, so evidence at the Candidate stays valid across it.
+
+On the last step (or a one-cycle task), run every required automated check of the task at the final Candidate, not only this step's, so the final review finds current evidence for each criterion.
 
 The final review is a separate phase. After the last step, add the final scope and diff review from `AGENTS.md` and the Definition of Done to Remaining Work, with the command `/task:review tasks/<task>.md final`. Do them only if the developer's authorization includes the final review.
 
 ## Verification Results format
 
 ```markdown
-- **V-3 · Step 2 · widget tests** · 2026-12-11 · `cd auto-store-clients && flutter test test/scan/` · Passed (14 tests).
+- **V-3 · Step 2 · widget tests** · 2026-12-11 · at `e4f5a6b` · `cd auto-store-clients && flutter test test/scan/` · Passed (14 tests).
 - **V-4 · Step 2 · manual smoke, customer iOS** · Pending · Owner: developer · Device: as named in Testing · Check: an unknown barcode shows "Product not found" and the scanner resumes.
 ```
 
@@ -95,7 +114,9 @@ The final review is a separate phase. After the last step, add the final scope a
 - The step’s delta from the captured baseline touches only the task file and files in Expected Scope, the Files subsection or Scope Deviations.
 - There's no work from other steps, no unrelated refactoring or formatting, and no temporary diagnostics.
 - No pending decision has been implemented, and no unapproved dependency has been added.
-- Each required check has a recorded post-change outcome or a specific blocker. Identify the command or action, working directory or environment, date, and observer.
+- Each required check has a recorded post-change outcome or a specific blocker. Identify the command or action, working directory or environment, date, observer and the commit it ran at.
+- Step Results names the Base and the Candidate. Every pass the step relies on was recorded at the Candidate.
+- The code commit holds only this step's code and tests, and the record you are about to commit changes only the task file. Nothing was pushed.
 - No test was weakened, skipped or deleted to make it pass.
 - The step's status matches the evidence. No acceptance criterion is checked without linked evidence, and each manual check has its observed outcome or a specific reason it remains pending.
 - Step Results has one summary for this step, and Remaining Work lists what's left, with what would unblock each item.
