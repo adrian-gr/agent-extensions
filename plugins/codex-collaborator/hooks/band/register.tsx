@@ -1,5 +1,5 @@
 // codex-collaborator band: settings for the Claude–Codex workflow above the prompt.
-// On/off, mode (Auto / Lightweight / Standard / Critical), Codex model and effort.
+// On/off, mode (Auto / Lightweight / Standard / Controlled), Codex model and effort.
 // Each prompt carries them (prompt.submit); the skill reads them when it loads (skill.prompt); each rescue dispatch (tool.call) gets the
 // current on/off, model and effort, so a change mid-chat applies to the next prompt and dispatch.
 // Shares the AbovePrompt slot with other bands (Ponytail's).
@@ -9,7 +9,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Band, CodexModel, Mode } from './types'
 
-const MODES: Mode[] = ['auto', 'lightweight', 'standard', 'critical']
+const MODES: Mode[] = ['auto', 'lightweight', 'standard', 'controlled']
 const DEFAULT = '' // no --model / --effort: the Codex config applies
 // shortcut: mirrors the ban in references/models.md rule 1; update both together.
 const BANNED = /astra/i
@@ -40,7 +40,7 @@ export function settingsText(b: Band): string {
     return 'The developer turned codex-collaborator off in its band above the prompt. Do not dispatch to Codex. Say it is off and that the band turns it back on, then stop.'
   }
   const lines = [
-    `Mode: ${b.mode === 'auto' ? 'Auto (choose by risk, section 1)' : `${cap(b.mode)} (the developer's choice)`}.`,
+    `Mode: ${b.mode === 'auto' ? 'Auto (choose by consequence, section 1)' : `${cap(b.mode)} (the developer's choice, a floor: raise it when the consequence calls for more, section 1)`}.`,
     `Codex model: ${b.model || 'config default (leave --model unset)'}.`,
     `Codex effort: ${b.effort || 'per-stage default (references/models.md)'}.`,
   ]
@@ -54,19 +54,30 @@ export function bandContext(b: Band): string {
     'Load the codex-collaborator skill for implementation and review work, and follow its mode.'
 }
 
+const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra']
+
 // A rescue prompt with the band's current model and effort on its flag line (the first),
-// replacing any the prompt carries; an unset band value keeps the prompt's own.
+// replacing any the prompt carries; an unset band value keeps the prompt's own. A higher effort
+// already on the prompt wins, so a Controlled review that asks for high is never lowered.
 export function withBand(prompt: string, b: Band): string {
   const [head = '', ...rest] = prompt.split('\n')
+  const asked = head.match(/(?:^|\s)--effort\s+(\S+)/)?.[1]
+  const effort = asked && EFFORTS.indexOf(asked) > EFFORTS.indexOf(b.effort) ? '' : b.effort
   let line = head
-  for (const [flag, value] of [['--effort', b.effort], ['--model', b.model]] as const) {
+  for (const [flag, value] of [['--effort', effort], ['--model', b.model]] as const) {
     if (value) line = `${flag} ${value} ${line.replace(new RegExp(`(^|\\s)${flag}\\s+\\S+`, 'g'), '').trim()}`
   }
   return [line, ...rest].join('\n')
 }
 
+// Saved settings from an older version: 'critical' became 'controlled'; anything unknown falls back to auto.
+export function restore(saved: Partial<Band>): Partial<Band> {
+  const mode = (saved.mode as string) === 'critical' ? 'controlled' : saved.mode
+  return { ...saved, mode: mode && MODES.includes(mode) ? mode : 'auto' }
+}
+
 async function start($: EngineInterface) {
-  const saved = ((await $.store.get('settings')) ?? {}) as Partial<Band>
+  const saved = restore(((await $.store.get('settings')) ?? {}) as Partial<Band>)
   const models = await codexModels($).catch(() => [])
   await update($, band, () => ({ ...EMPTY, ...saved, models }))
 }

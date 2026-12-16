@@ -32,8 +32,8 @@ when choosing a model or effort. Model lineups change quickly; the notes below a
 
 | Agent | Default | Raise when |
 |---|---|---|
-| Claude | Opus 5.5 for requirements, planning and design; Sonnet 5.5 for Lightweight work, mechanical verification and Standard fresh-context review | Opus for Critical fresh-context review |
-| Codex | Config model, effort `low` for fully specified slices and corrections; `medium` for investigation drafts, plan audits and reviews | `medium` when the spec leaves design choices; `high` for Critical reviews and recovery diagnosis |
+| Claude | Opus 5.5 for requirements, planning and design; Sonnet 5.5 for Lightweight work, mechanical verification and Standard fresh-context review | Opus for Controlled fresh-context review |
+| Codex | Config model, effort `low` for fully specified slices and corrections; `medium` for investigation drafts, plan audits and reviews | `medium` when the spec leaves design choices; `high` for Controlled reviews and recovery diagnosis |
 
 Start at the default and raise effort only when the quality gain is worth the time
 and tokens; context size and turn count usually cost more than effort.

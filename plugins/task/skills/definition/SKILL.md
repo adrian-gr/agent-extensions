@@ -2,7 +2,7 @@
 name: definition
 description: "This skill should be used when the developer runs /task:definition or asks to \"define a task\", \"create a task file\" or \"turn this description into a task\". It turns an initial description of a change into a task file using the project’s selected template: goal, verifiable acceptance criteria, scope, open decisions, and readiness for investigation.\n"
 metadata:
-  version: "0.3.0"
+  version: "0.5.0"
 ---
 
 # Task definition: initial description → tasks/<task>.md
@@ -32,13 +32,26 @@ This is the first phase of the task workflow: `/task:definition` → `/task:inve
 9. **List only real paths.** Relevant Existing Code lists paths you have confirmed exist. You may search the repository to find and confirm them. Don't analyze implementations or plan steps; that is investigation.
 10. **Record authorization; don't assume it.** Execution Approach records the mode, authorized scope and reference exactly as the developer gave them. Otherwise it says "no authorization recorded". Defining a task does not authorize investigating it.
 11. **Keep it lean.** Link to owning docs instead of copying their specifications. No implementation code. Use short bullets.
+12. **Propose a lane; the developer owns it.** Classify the task as below and record it. Anyone can raise a lane. Only the developer can lower one, and the reason goes on record. Never lower a lane, or waive the review a lane requires, on your own.
+
+## Lanes
+
+Classify by consequence, not size: ask who or what breaks if this change is wrong. A one-line change to a shared price calculation is Controlled. A 600-line generated client update can be Lightweight. Watch for changes that look small but aren't: a flag that changes auth or retention, a major-version bump with no code changes, deleting a test or validation "because it failed".
+
+| Lane | Typical | Definition |
+|---|---|---|
+| Lightweight | Typo, copy, lint fix, local rename, dev-tool patch bump | Light or one-cycle template. A one-line goal and the check that proves it are enough |
+| Standard | Feature, bug fix, bounded refactor, minor dependency update | Full template, as this skill describes |
+| Controlled | Auth or permissions, money, data migration, public contract, CI, gates, hooks or the agent workflow itself | Full template, plus failure scenarios (what goes wrong, for whom, how it's detected) and a rollback (how to undo it, and what can't be undone). At least one acceptance criterion covers a denied, invalid or failure case |
+
+Record the lane as the first line of Execution Approach, or in the template's lane field if it has one: `Lane: Controlled · changes invoice totals (proposed)`. Drop `(proposed)` once the developer confirms it. When unsure between two lanes, propose the higher one and say why. Put failure scenarios and rollback in the template's risk or constraints field. If it has neither, add a `Failure scenarios and rollback` heading after Out of Scope. This is the one exception to omitting sections the template lacks.
 
 ## Process: two passes
 
 ### Pass 1: Outline (a chat message, not the file)
 
 1. **Goal.** One or two sentences on the outcome a user will observe and who benefits, with the PRD sections or story ID it comes from.
-2. **Destination and template.** The file path and which template to use (full or light), with a one-line reason.
+2. **Lane, destination and template.** The proposed lane with its one-line consequence reason, the file path, and the template the lane calls for.
 3. **Draft acceptance criteria** (`AC-1`, …) in the format below. Mark each one `confirmed` (from the description or a doc) or `proposed`.
 4. **Scope draft.** Platforms, affected applications and packages, expected scope, out of scope, and dependencies to reuse or propose.
 5. **Questions.** Seven at most, most blocking first, grouped by scope, acceptance criteria, platforms and verification, and significant decisions. Answer what you can from the repository docs, and cite the section. For each remaining question, say what you will record if it stays unanswered: an assumption (minor details only), or an Open Question with the work it blocks (anything significant).
@@ -61,6 +74,7 @@ Stop and wait for the developer to answer or change the outline. If no one is th
 ## Readiness report (chat, not the file)
 
 - **File:** the path written.
+- **Lane:** the lane, its reason, and whether the developer confirmed it.
 - **Confirmed inputs:** one line per section group.
 - **Open decisions:** each one with the work it blocks.
 - **Verification gaps:** commands, setup or devices still to be resolved in investigation.
@@ -80,6 +94,8 @@ Stop and wait for the developer to answer or change the outline. If no one is th
 - Every proposed dependency has its approval status recorded: not needed, pending, or approved with a reference.
 - Backend changes name their checks or explain each N/A.
 - Sections that don't apply are N/A with a reason. No checkbox is checked, and the sections from AI Investigation onward are untouched.
+- The lane and its consequence reason are recorded (first line of Execution Approach, or the template's lane field). A lane lower than the one you proposed carries the developer's reason. The template matches the lane.
+- A Controlled task has failure scenarios, a rollback, and at least one acceptance criterion for a denied, invalid or failure case.
 - Execution Approach matches the developer's words, or says "no authorization recorded".
 - Every path in Relevant Existing Code exists.
 

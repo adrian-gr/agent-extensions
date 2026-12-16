@@ -70,7 +70,9 @@ No praise.
 ```text
 --fresh --wait [--model <approved>] [--effort <approved>] <house prefix>
 Implement slice <n> of the approved plan in tasks/<task>.md (approved <date>,
-revision <rev>, baseline <HEAD>). Validate the plan by targeted inspection, then
+revision <rev>, baseline <HEAD>). Mode: <mode> - <reason>. If the work turns out to
+affect auth, money, data, a public contract, CI or the agent workflow beyond what
+that mode assumes, stop and report before editing further. Validate the plan by targeted inspection, then
 implement the simplest correct solution within scope, reusing existing patterns.
 Preserve existing changes. Write or update the tests in the acceptance -> check map.
 Run focused tests while iterating and <required checks> once at the end. Update
@@ -82,7 +84,7 @@ deviation from the plan.
 ## Claude — independent review of Codex-written code (fresh context)
 
 Prompt for an `Agent` subagent (general-purpose; `model: "sonnet"` for Standard,
-`"opus"` for Critical), or a new session:
+`"opus"` for Controlled), or a new session:
 
 Review the task delta for `tasks/<task>.md` against baseline `<HEAD>` recorded in
 `<baseline record>`: committed, staged, unstaged and untracked changes, excluding the

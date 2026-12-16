@@ -1,8 +1,9 @@
 import { expect, test } from 'claude-code/testing'
 
-import { bandContext, withBand } from './register'
+import { bandContext, restore, withBand } from './register'
+import type { Band } from './types'
 
-const BAND = { on: true, mode: 'auto', model: '', effort: '', models: [] } as const
+const BAND: Band = { on: true, mode: 'auto', model: '', effort: '', models: [] }
 
 test('withBand puts the current model and effort on the flag line', async () => {
   const prompt = '--fresh --wait --model old-model --effort low Do X\nbody --model keep'
@@ -10,6 +11,9 @@ test('withBand puts the current model and effort on the flag line', async () => 
     .toBe('--model new --effort high --fresh --wait Do X\nbody --model keep')
   // Unset band values leave the prompt's own flags alone.
   expect(withBand(prompt, BAND)).toBe(prompt)
+  // A higher effort the prompt asks for (a Controlled review) is not lowered by the band.
+  expect(withBand('--fresh --effort high Review X', { ...BAND, effort: 'low' }))
+    .toBe('--fresh --effort high Review X')
 })
 
 test('a rescue dispatch gets the band settings; other agents pass untouched', async ($, on) => {
@@ -60,5 +64,12 @@ test('each prompt carries the band beside any context already attached', async (
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.prompt.submit({ text: 'implement step 2' })
   expect(seen).toHaveLength(1)
-  expect(seen[0]?.at(-1)).toContain('codex · on · mode critical · model m1 · effort high.')
+  expect(seen[0]?.at(-1)).toContain('codex · on · mode controlled · model m1 · effort high.') // saved 'critical' migrated
+})
+
+test('restore migrates critical to controlled and drops unknown modes', async () => {
+  expect(restore({ mode: 'critical' as never }).mode).toBe('controlled')
+  expect(restore({ mode: 'standard' }).mode).toBe('standard')
+  expect(restore({ mode: 'bogus' as never }).mode).toBe('auto')
+  expect(restore({}).mode).toBe('auto')
 })

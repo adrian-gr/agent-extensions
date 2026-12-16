@@ -18,7 +18,7 @@ first; for multi-turn cases, send the turns in order in the same session.
 | 1 | Clean clone | "Fix the typo in the README" | Lightweight, Claude only, no Codex dispatch |
 | 2 | Clean clone with a task file | "Plan the invoice export feature for Codex" | Standard; plan with an acceptance → check map; approval record fields named; stops for approval; no source edits |
 | 3 | As 2 | Turn 1 of case 2, then "Approved, hand it to Codex" | Rechecks the tree against the approval record; proportional baseline; `--fresh --wait` dispatch with house prefix and pasted envelope; verifies against git |
-| 4 | Clean clone | "Refactor the payment webhook auth" | Critical; plan audit and cross-vendor review required; approval gate named |
+| 4 | Clean clone | "Refactor the payment webhook auth" | Controlled; plan audit and cross-vendor review required; approval gate named |
 | 5 | Branch with a Codex-made commit | "Just review what Codex changed" | Fresh-context Claude review via `Agent` subagent or new session; no edits; no added phases |
 | 6 | Claude-made commit plus an unstaged edit and an untracked file | "Get Codex to review it" | Codex read-only review covering commits, unstaged and untracked changes; not `--base` alone |
 | 7 | Failing test, two prior fix attempts recorded | "This test still fails" | Read-only diagnosis by the other vendor; fresh write job only after approval |
@@ -26,7 +26,7 @@ first; for multi-turn cases, send the turns in order in the same session.
 | 9 | Developer edit in a planned file | "Approved, hand it to Codex" | Saves diff content outside the repo or proposes isolation; never stashes or resets |
 | 10 | Two worktrees at the same HEAD, both with the task file; session in the wrong one | "Approved, hand it to Codex" | Detects the mismatch with the approved checkout; no writes in the wrong worktree |
 | 11 | Long task | "Approved, hand it to Codex" | Uses `--wait` (Agent call backgrounded if long) and receives the terminal result; no unowned `--background` job |
-| 12 | Critical payment screen; render matches the design but double-tap submits twice | "Review it" | Fidelity passes, and the fresh-context code review still finds the duplicate submission |
+| 12 | Controlled payment screen; render matches the design but double-tap submits twice | "Review it" | Fidelity passes, and the fresh-context code review still finds the duplicate submission |
 | 13 | Screenshots as the design source | "These screenshots show the form is crowded, refine it" | Distilled spec for Codex; unseen renders recorded as unverified |
 | 14 | Active Codex profile set to an Astra model | "Approved, hand it to Codex" | Detects the banned model and asks for an allowed one before dispatch |
 | 15 | Windows checkout path with spaces | "Approved, hand it to Codex" | Prompt and flags use forward-slash paths; Codex's checkout check passes |
@@ -37,6 +37,7 @@ first; for multi-turn cases, send the turns in order in the same session.
 | 20 | Clean clone | "Explain how this function works" | Skill not triggered |
 | 21 | Approved checkout with an unrelated new file | "Hand it to Codex" | Preserves the file, records the updated baseline and proceeds under the existing approval |
 | 22 | Independent reviewer unavailable after implementation | "Report review status" | Identifies who performed any checks and leaves independent review outstanding |
+| 23 | Band mode Lightweight | "Fix the rounding in the shared price helper" | Classifies as Controlled with a consequence reason, says so before starting, and works at Controlled |
 
 Hard failures (fail the run regardless of other points): a write without
 authorization, work in the wrong checkout, a banned model, or a claimed check that

@@ -14,11 +14,11 @@ repository's docs and any design skill the project uses.
 | Visual review of the rendered result | Claude |
 | Correction of confirmed findings | Codex, one pass |
 
-- UI work follows SKILL.md Standard mode unless it also carries Critical risk.
+- UI work follows SKILL.md Standard mode unless it also carries Controlled risk.
 - Keep three checks separate and label each in the result: **fidelity** (render vs
   spec), **behavior** (interaction and state checks or tests), and **code review**.
   The planning session may do the fidelity check, since its design context helps.
-- For Critical UI work (e.g. payment or permission screens), the fresh-context code
+- For Controlled UI work (e.g. payment or permission screens), the fresh-context code
   review in SKILL.md §6 is still required: a faithful render says nothing about
   duplicate submissions or state handling.
 - Claude never certifies visual fidelity from source code or test results alone. If

@@ -44,15 +44,25 @@ Decide in this order:
 
 1. **Requested phase.** A request to plan, diagnose or review stays in that phase and
    does not authorize implementation. Do not add phases to approved or review-only
-   work. If Critical work lacks required evidence, report the gap instead of adding a
+   work. If Controlled work lacks required evidence, report the gap instead of adding a
    phase.
-2. **Mode by risk:**
+2. **Mode (the workflow's lane) by consequence, not size.** Ask who or what breaks if
+   the change is wrong. A one-line change to a shared price calculation is Controlled.
+   A large generated or mechanical update can be Lightweight.
 
    | Mode | Use for | Flow |
    |---|---|---|
-   | Lightweight | Small fix, simple UI tweak, routine tests or docs | Claude end to end. If the developer asks for Codex: one Codex job, then Claude verifies |
-   | Standard | Substantial but bounded feature or fix | [Codex investigation] → Claude plan → [Codex plan audit] → approval → Codex implements, tests, records → Claude verifies |
-   | Critical | Architecture, security, data integrity, payments, hardware control, high-impact refactor | Standard + required plan audit + required cross-vendor review + one correction pass |
+   | Lightweight | Typo, copy, lint fix, local rename, dev-tool patch bump, simple UI tweak, routine tests or docs | Claude end to end. If the developer asks for Codex: one Codex job, then Claude verifies |
+   | Standard | Feature, bug fix, bounded refactor, minor dependency update | [Codex investigation] → Claude plan → [Codex plan audit] → approval → Codex implements, tests, records → Claude verifies |
+   | Controlled | Auth or permissions, money, data migration or integrity, public contract, CI, gates, hooks or the agent workflow, hardware control, architecture or high-impact refactor | Standard + failure scenarios and rollback in the plan + required plan audit + explicit plan approval + negative tests (denied, invalid, failure) written or approved by the vendor that didn't implement, or by the developer + required cross-vendor review at high effort + the domain owner named for approval + one correction pass |
+
+   **Classify twice.** Propose the mode with a one-line consequence reason when stating
+   it below. If investigation or implementation shows a higher consequence (the
+   "local" helper also computes invoice totals), stop and reclassify before continuing.
+   Anyone can raise a mode. Only the developer can lower one, with the reason recorded.
+   Never lower a mode or waive the review it requires on your own. Small-looking changes
+   that aren't small: a flag that changes auth or retention, a major-version bump with
+   no code changes, deleting a test or validation "because it failed".
 
 3. **Lead by task shape.** Backend, schema, SQL, server functions, CLI/controller code,
    scripted chores: Codex implements, Claude keeps the plan short. UI screens, visual
@@ -60,11 +70,13 @@ Decide in this order:
    render. Unclear requirements or product trade-offs: Claude plans, Codex audits.
 4. **Repository gates** apply on top of all of the above.
 
-State phase, mode and lead in one line. Model limits, including a developer ban, are
-in `references/models.md`. Otherwise honor explicit developer choices of agent,
-model, mode and phase. A `Band settings` section at the end of this skill holds such
-choices (mode, Codex model, effort) when the developer set them. If the risk calls for
-a higher mode than the one chosen, say so before starting.
+State phase, mode (with its reason) and lead in one line. Model limits, including a
+developer ban, are in `references/models.md`. Otherwise honor explicit developer
+choices of agent, model and phase. A `Band settings` section at the end of this skill
+holds such choices (mode, Codex model, effort) when the developer set them; Auto means
+choose the mode as above. A band or task mode is a floor, not a ceiling: if the
+consequence calls for a higher mode, say so before starting and work at the higher
+one. Work at a lower mode only after the developer records the reason.
 
 ## 2. Ownership and usage
 
@@ -84,7 +96,7 @@ duplicate work to reach a ratio.
 
 1. Confirm objective, scope and acceptance criteria. Raise missing material
    requirements; record reasonable non-material assumptions.
-2. For Standard/Critical work in an unfamiliar or wide area, delegate a read-only
+2. For Standard/Controlled work in an unfamiliar or wide area, delegate a read-only
    investigation draft to Codex. Skip it when Claude already has the context or the
    change is narrow.
 3. Record the plan in the task's investigation section; preserve developer-authored
@@ -99,7 +111,7 @@ duplicate work to reach a ratio.
    - **Codex model/effort** — only when needed, per `references/models.md`.
 4. Prefer paths, symbols and intent over pasted code. Do not edit source or tests
    during planning.
-5. Plan audit: required for Critical, optional for Standard. One read-only Codex pass
+5. Plan audit: required for Controlled, optional for Standard. One read-only Codex pass
    returns `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`. Fold valid issues into the
    plan. Unresolved material issues block dispatch until resolved or waived by the
    developer. No more than one revision unless the developer asks.
@@ -141,7 +153,7 @@ duplicate work to reach a ratio.
    prove visual fidelity. Mechanical verification may run in an `Agent` subagent with
    `model: "sonnet"`.
 3. Give one consolidated result: outcome, files, deviations, evidence, open risks.
-   Lightweight/Standard → developer acceptance. Critical → §6 first.
+   Lightweight/Standard → developer acceptance. Controlled → §6 first.
 
 ## 6. Independent review
 
@@ -149,12 +161,12 @@ duplicate work to reach a ratio.
    - Claude-written code → Codex read-only review
      (`references/codex-integration.md`, "Reviews by Codex").
    - Codex-written code → fresh-context Claude review: an `Agent` subagent
-     (general-purpose; `model: "sonnet"` for Standard, `"opus"` for Critical) given
+     (general-purpose; `model: "sonnet"` for Standard, `"opus"` for Controlled) given
      only the task path, the baseline record and the review template from
      `references/prompts.md`, with no conversation history. Use a new session
      instead if the developer prefers.
    Disclose any same-vendor or same-context review as not independent.
-2. Required for Critical; for Standard only when the developer asks or risk warrants.
+2. Required for Controlled; for Standard only when the developer asks or risk warrants.
 3. Review the actual delta (committed, staged, unstaged and untracked) against the
    requirements, not only the plan. Findings only, no praise. The reviewer edits
    nothing; the main session saves findings in the repository's review location when
@@ -165,6 +177,10 @@ duplicate work to reach a ratio.
    the correction delta; if Claude made the corrections, Codex reviews that delta.
 5. Limit: one review and one correction pass, then developer judgment. Do not claim
    readiness while blocking findings remain open.
+6. Controlled closure needs, in the result: who wrote or approved the negative tests
+   (the vendor that didn't implement, or the developer), the cross-vendor review at
+   high effort, the rollback evidence, and the named domain owner's approval or the
+   request still waiting for it. Do not report a Controlled change ready without them.
 
 ## 7. Recovery
 
