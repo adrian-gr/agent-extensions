@@ -3,8 +3,8 @@
 Load before any Codex dispatch or job handling. This supplements the core workflow; it
 never authorizes implementation, changes settings or bypasses gates. When this file and
 the installed plugin disagree, the installed plugin wins: check
-`~/.claude/plugins/cache/openai-codex/codex/<version>/agents/codex-rescue.md`.
-Last verified against plugin v1.0.6 on 2026-12-02.
+`scripts/codex-companion.mjs` under the plugin's `installPath`.
+Last verified against plugin v1.0.6 on 2026-12-17.
 
 ## Readiness
 
@@ -15,48 +15,47 @@ Last verified against plugin v1.0.6 on 2026-12-02.
 
 ## Invocation
 
-- From the main session, use `Agent` with `subagent_type: "codex:codex-rescue"`. It is
-  a subagent, not a skill. Do not call `Skill(codex:rescue)`; it re-enters itself and
-  can hang.
-- The rescue wrapper is a Sonnet subagent that forwards the prompt to the Codex
-  runtime. Its behavior in plugin v1.0.6:
-  - `--fresh` starts a new thread; `--resume` maps to `--resume-last` (the latest
-    thread, not a chosen job).
-  - Without either flag, wording like "continue", "keep going" or "apply the top fix"
-    makes the wrapper resume automatically. Always pass `--fresh` or `--resume`
-    explicitly.
-  - Runs are write-capable by default. Saying `Read-only: do not modify any files.`
-    makes the wrapper omit `--write`, so read-only is enforced by the sandbox, not
-    only requested.
-  - `--wait` and `--background` are wrapper-side execution controls; the wrapper
-    strips them from the task text.
-  - `--model` and `--effort` are runtime flags. Pass them only as `models.md`
-    allows.
-  - If the Bash call fails, the wrapper returns nothing.
-- Put routing and runtime flags first, then the `<house prefix>`, then the task text,
-  then the envelope from `prompts.md`.
-- **Windows paths.** The companion's raw-argument splitter treats `\` as an escape
-  character even inside quotes, so `C:\Users\x` can arrive as `C:Usersx`. Write every
-  path in prompts and flags with forward slashes (`C:/Users/x`) and compare checkout
-  identity by normalized path.
-- **Checkout binding.** The wrapper's single Bash call runs in the main session's
-  working directory, and the companion uses it as the workspace. Before dispatch,
-  make sure the session is in the recorded checkout (SKILL.md §3.6; switch into the
-  worktree first if one was recorded). The companion's `task` also accepts `--cwd <path>`, but the
-  wrapper does not document forwarding it, so do not rely on it. Every prompt carries
-  the envelope's checkout check (root, branch, HEAD).
-- **Completion path.** `/codex:status` and `/codex:result` are user-only, and the
-  wrapper never polls. So Claude can own the result only when the companion runs in
-  the foreground:
-  - Always add `--wait` to the flags, or the wrapper may background long tasks.
-  - For long jobs, launch the `Agent` call itself with `run_in_background: true`.
-    Claude is notified with Codex's final output when it ends.
-  - Use `--background` only if the developer agrees to fetch the result with
-    `/codex:status` and `/codex:result`. Say so before launch.
+Call the companion's `task` command directly from the main session with `Bash`. Do not
+use the `codex:codex-rescue` subagent or `Skill(codex:rescue)`: the subagent is a
+Sonnet forwarder that guesses read-only, resume and background from the prompt's
+wording, and the band hook watches only direct calls. The upstream
+`codex-cli-runtime` skill marks this command line internal, so re-check it against the
+installed `scripts/codex-companion.mjs` (`handleTask`) after each Codex plugin update.
+
+1. Find the companion: `installPath` of `codex@openai-codex` in
+   `~/.claude/plugins/installed_plugins.json`, then `scripts/codex-companion.mjs`.
+2. Write the prompt (`<house prefix>`, task text, envelope from `prompts.md`) to a
+   file in the scratchpad with `Write`. Never put it on the command line or pipe it
+   in: the band hook reads the command's flags and refuses a call without
+   `--prompt-file`.
+3. Run, in one `Bash` call:
+
+   ```text
+   node "<installPath>/scripts/codex-companion.mjs" task --fresh|--resume-last [--write]
+     [--model <approved>] [--effort <approved>] --cwd <C:/abs/checkout> --prompt-file <C:/abs/prompt.txt>
+   ```
+
+- `--fresh` starts a new thread; `--resume-last` continues the latest one (not a
+  chosen job). Always pass one of them.
+- Without `--write` the run is read-only, enforced by the Codex sandbox. Add `--write`
+  only to an authorized write job.
+- `--model` and `--effort` only as `models.md` allows. When the band sets either, the
+  hook refuses a call that lacks it (a higher `--effort` or an explicit `--model`
+  stays) and says what to add; run it again with them.
+- **Checkout binding.** `--cwd` is the workspace; pass the recorded checkout (SKILL.md
+  §3.6, the worktree when one was recorded). Every prompt still carries the
+  envelope's checkout check (root, branch, HEAD).
+- **Windows paths.** Write every path with forward slashes (`C:/Users/x`) and compare
+  checkout identity by normalized path. A single-argument call is re-split with `\`
+  as an escape; the flags above always make it several.
+- **Completion path.** The command runs in the foreground and prints Codex's result.
+  For a job that may outlast the Bash timeout, set `run_in_background: true` on the
+  Bash call; Claude is notified when it exits. Do not pass the companion's own
+  `--background`.
 - Resume only when the task, checkout and permissions match and no competing thread
   makes identity uncertain. When switching from read-only to write-capable work, use
   `--fresh` after approval.
-- Agent completion is not Codex success; read the returned result.
+- Exit 0 is not Codex success; read the returned result.
 
 ## Job lifecycle
 
@@ -64,9 +63,9 @@ Last verified against plugin v1.0.6 on 2026-12-02.
    Codex session ID when available. An empty or ambiguous dispatch result is pending:
    ask the developer to run `/codex:status` before retrying. Never launch another
    writer while an outcome is uncertain.
-2. With `--wait`, the job's outcome arrives as the Agent result. If a job was
-   backgrounded anyway, ask the developer to run `/codex:status <job-id>` and
-   `/codex:result <job-id>`; do not make the rescue subagent poll.
+2. The job's outcome arrives as the Bash result (or its background notification). If
+   a job was queued with the companion's `--background` anyway, ask the developer to
+   run `/codex:status <job-id>` and `/codex:result <job-id>`; do not poll.
 3. Completed, failed and cancelled are distinct outcomes. Completion is not proof of
    correct work; cancellation does not undo changes.
 4. On failure, cancellation, timeout or usage-limit exhaustion, inspect partial
@@ -88,7 +87,7 @@ Only cancel an authorized job.
 
 When Claude wrote the code, a required review (Controlled, or a Standard trigger)
 uses the read-only "Codex — independent review of Claude-written code" template in
-`prompts.md`, run as a fresh rescue job. Only that route carries the acceptance
+`prompts.md`, run as a fresh `task` call. Only that route carries the acceptance
 criteria and the record's Base and Candidate.
 
 The stock commands are optional extras, never the required review:
@@ -118,6 +117,6 @@ The stock commands are optional extras, never the required review:
 ## Upstream
 
 - [Plugin README](https://github.com/openai/codex-plugin-cc)
-- [Rescue subagent](https://github.com/openai/codex-plugin-cc/blob/main/plugins/codex/agents/codex-rescue.md)
+- [Companion runtime contract](https://github.com/openai/codex-plugin-cc/blob/main/plugins/codex/skills/codex-cli-runtime/SKILL.md)
 - [Review command](https://github.com/openai/codex-plugin-cc/blob/main/plugins/codex/commands/review.md)
 - [Adversarial review](https://github.com/openai/codex-plugin-cc/blob/main/plugins/codex/commands/adversarial-review.md)

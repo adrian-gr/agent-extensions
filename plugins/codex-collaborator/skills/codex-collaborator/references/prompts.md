@@ -1,9 +1,10 @@
 # Prompt templates
 
 Load when writing a stage prompt; read the envelope and the one template you need.
-Adapt paths and section names to the repository. Codex prompts are the text passed to
-`codex:codex-rescue`: flags first, then `<house prefix>` (omit if none), then the task,
-then the envelope. Fill every check placeholder (`<fast verify command | focused
+Adapt paths and section names to the repository. In a Codex template the first line is
+the `task` command's flags (`codex-integration.md`, Invocation; add `--cwd` and
+`--prompt-file`); the rest is the prompt file: `<house prefix>` (omit if none), then the
+task, then the envelope. Fill every check placeholder (`<fast verify command | focused
 tests>`, `<required checks>`, `<affected checks>`) from
 [Verify](workflow-contract.md#verify) before sending, in Lightweight work too, as
 SKILL.md §4.4 says; never leave the choice to the agent. Codex cannot read this skill, so always paste the envelope. In
@@ -47,7 +48,8 @@ Leave the task record's `Runs:` list alone; the launcher writes it.
 ## Codex — investigation draft (read-only)
 
 ```text
---fresh --wait [--model <approved>] [--effort <approved>] <house prefix>
+--fresh [--model <approved>] [--effort <approved>]
+<house prefix>
 Read-only: do not modify any files. Investigate <objective> for tasks/<task>.md.
 Entry points: <paths:symbols>. Return affected files and symbols, callers, existing
 patterns to reuse, relevant tests, risks and open questions. Facts only.
@@ -68,7 +70,8 @@ the mode is Controlled or the plan has a consequential decision (SKILL.md §3.6)
 ## Codex — plan audit (read-only)
 
 ```text
---fresh --wait [--model <approved>] [--effort <approved>] <house prefix>
+--fresh [--model <approved>] [--effort <approved>]
+<house prefix>
 Read-only: do not modify any files. Audit the plan in tasks/<task>.md#<section>
 against the requirements and current code. Check for missing callers, untested
 acceptance criteria, wrong assumptions, under-specified steps and over-engineering.
@@ -81,7 +84,8 @@ No praise.
 ## Codex — implementation
 
 ```text
---fresh --wait [--model <approved>] [--effort <approved>] <house prefix>
+--fresh --write [--model <approved>] [--effort <approved>]
+<house prefix>
 Implement slice <n> of the plan in tasks/<task>.md (authorized <date>: <approval or
 request>, revision <rev>, baseline <HEAD>). Mode: <mode> - <reason>. If the work turns out to
 affect auth, money, data, a public contract, CI or the agent workflow beyond what
@@ -119,7 +123,8 @@ reviewed. Do not modify files. <review priority>
 ## Codex — independent review of Claude-written code (read-only)
 
 ```text
---fresh --wait [--model <approved>] [--effort <approved>] <house prefix>
+--fresh [--model <approved>] [--effort <approved>]
+<house prefix>
 Read-only: do not modify any files. Review the task delta for tasks/<task>.md:
 commits in <baseline-HEAD>..HEAD, staged and unstaged changes, and untracked files
 <paths>. Exclude pre-existing developer edits listed in <baseline evidence path>.
@@ -144,7 +149,8 @@ as in the Claude review template (no edit tools, `model` set, `git status` befor
 after).
 
 ```text
---fresh --wait --model <original review's model> [--effort <approved>] <house prefix>
+--fresh --model <original review's model> [--effort <approved>]
+<house prefix>
 Read-only: do not modify any files. Take Base, Candidate and Worktree from the record.
 Recheck the corrections for <review path> in
 tasks/<task>.md: <reviewed SHA>..<final SHA>, plus the uncommitted correction files
@@ -160,7 +166,8 @@ after the spec, diff and evidence, as author claims to verify. Nothing else. <re
 ## Codex — correction of confirmed findings
 
 ```text
---fresh --wait [--model <approved>] [--effort <approved>] <house prefix>
+--fresh --write [--model <approved>] [--effort <approved>]
+<house prefix>
 Evaluate every finding in <review path> against the code and tasks/<task>.md. Answer
 each as fixed, disputed: <evidence> or deferred: <owner>; a confirmed blocker is never
 deferred. Fix within the task's scope.
@@ -177,7 +184,8 @@ links and confirm scope and approval from the record.
 ## Recovery — read-only diagnosis (other vendor)
 
 ```text
---fresh --wait [--model <approved>] [--effort <approved>] <house prefix>
+--fresh [--model <approved>] [--effort <approved>]
+<house prefix>
 Read-only: do not modify any files. Diagnose the failure in <handoff path>.
 Retry budget status: <failure, count and stop reason>
 Objective and constraints: <current state, files and symbols>

@@ -1,8 +1,8 @@
 // codex-collaborator band: settings for the Claude–Codex workflow above the prompt.
 // On/off, mode (Auto / Lightweight / Standard / Controlled), Codex model and effort.
-// Each prompt carries them (prompt.submit); the skill reads them when it loads (skill.prompt); each rescue dispatch is refused
-// while off (tool.call) and gets the current model and effort as it starts (agent.spawn), so a change mid-chat applies to the
-// next prompt and dispatch.
+// Each prompt carries them (prompt.submit); the skill reads them when it loads (skill.prompt); each direct codex-companion
+// call is refused while off, or until it carries the current model and effort (tool.call on Bash), so a change mid-chat
+// applies to the next prompt and dispatch.
 // Shares the AbovePrompt slot with other bands (Ponytail's).
 
 import { atom, read, update } from 'claude-code'
@@ -49,7 +49,7 @@ export function settingsText(b: Band): string {
     `Codex model: ${b.model || 'config default (leave --model unset)'}.`,
     `Codex effort: ${b.effort || 'per-stage default (references/models.md)'}.`,
   ]
-  return `\n\n## Band settings\n\nSet by the developer in the band; a model or effort named here is an explicit choice (references/models.md rule 4), passed as \`--model\` / \`--effort\` on every rescue dispatch, except where the prompt names a higher effort or a \`--model\` (a recheck passes its original review's model, rule 3). Rule 1 still applies.\n\n${lines.join('\n')}`
+  return `\n\n## Band settings\n\nSet by the developer in the band; a model or effort named here is an explicit choice (references/models.md rule 4), passed as \`--model\` / \`--effort\` on every codex-companion \`task\` call, except where the prompt names a higher effort or a \`--model\` (a recheck passes its original review's model, rule 3). Rule 1 still applies.\n\n${lines.join('\n')}`
 }
 
 // What the model reads beside each prompt: the band as drawn, and what "on" asks of it.
@@ -59,32 +59,27 @@ export function bandContext(b: Band): string {
     'Load the codex-collaborator skill, and follow its mode, before any Codex dispatch or cross-vendor review, for Standard or Controlled work, or when the developer asks; not for a Lightweight change.'
 }
 
-// A rescue prompt with the band's current effort and model in its leading flags (the run of
-// --flags that opens the first line); flags inside the task text stay. An unset band value keeps the
-// prompt's own. A higher effort already asked wins, so a Controlled review that asks for high is never
-// lowered. A --model already there wins too: a recheck must run on its original review's model.
-// One leading flag: a companion value flag (valueOptions) with its value, inline or spaced, quoted or
-// not; or any other --flag, a bare --model included.
-const FLAG = /^--(?:(?:model|effort|cwd|prompt-file)(?:=\S+|[ \t]+(?:"[^"]*"|\S+))|\S+)(?=\s|$)/
+// A direct companion call: `node <path>/codex-companion.mjs <subcommand> ...` in a Bash command.
+const COMPANION = /codex-companion\.mjs["']?\s+(\S+)([^\n]*)/
 
-export function withBand(prompt: string, b: Band): string {
-  const [line = '', ...rest] = prompt.split('\n')
-  const cr = line.endsWith('\r') ? '\r' : ''
-  let text = line.slice(0, line.length - cr.length).trimStart()
-  const flags: string[] = []
-  for (let m = text.match(FLAG); m; m = text.match(FLAG)) {
-    flags.push(m[0])
-    text = text.slice(m[0].length).trimStart()
-  }
-  const name = (f: string) => f.match(/^--[^\s=]+/)?.[0]
+// Why a companion `task` command does not carry the band, or '' when it does. The hook refuses such a
+// call instead of rewriting it: a rewrite changes the input auto mode judged, and it refuses the call
+// until it is sent again as rewritten. Only the companion's own argument line is read, so a prompt
+// written in the same command (a heredoc) can't pass for flags; the prompt must come by --prompt-file.
+// A higher effort already asked wins, so a Controlled review that asks for high is never lowered. Any
+// --model already there wins too: a recheck must run on its original review's model.
+export function bandGap(command: string, b: Band): string {
+  const m = command.match(COMPANION)
+  if (!m || m[1] !== 'task') return ''
+  const args = m[2] ?? ''
+  if (!/(?:^|\s)--prompt-file(?:=|\s+)\S/.test(args)) return 'Write the prompt to a file and pass it with --prompt-file; do not put it on the command line or pipe it in.'
   // The companion takes the last --effort, unquoted, and lowercases it.
-  const asked = flags.filter(f => name(f) === '--effort').at(-1)?.replace(/^--effort[=\s]*/, '').replace(/^"(.*)"$/, '$1').toLowerCase()
-  const effort = asked && EFFORTS.indexOf(asked) > EFFORTS.indexOf(b.effort) ? '' : b.effort
-  const model = flags.some(f => /^--model[=\s]+\S/.test(f)) ? '' : b.model
-  if (!effort && !model) return prompt
-  const kept = flags.filter(f => !(effort && name(f) === '--effort') && !(model && name(f) === '--model'))
-  const head = [...(model ? ['--model', model] : []), ...(effort ? ['--effort', effort] : []), ...kept, text]
-  return [head.filter(Boolean).join(' ') + cr, ...rest].join('\n')
+  const asked = [...args.matchAll(/(?:^|\s)--effort(?:=|\s+)"?([A-Za-z]+)/g)].at(-1)?.[1]?.toLowerCase()
+  const gaps = [
+    b.model && !/(?:^|\s)--model(?:=|\s+)[^\s-]/.test(args) ? `--model ${b.model}` : '',
+    b.effort && !(asked && EFFORTS.indexOf(asked) >= EFFORTS.indexOf(b.effort)) ? `--effort ${b.effort}` : '',
+  ].filter(Boolean)
+  return gaps.length ? `The codex-collaborator band sets the Codex model and effort: run it again with ${gaps.join(' ')} (replacing any lower --effort).` : ''
 }
 
 // Saved settings from an older version: 'critical' became 'controlled'; an unknown mode falls back to
@@ -132,23 +127,16 @@ export const register: Register = (on, _options) => {
   }).catch(($, e, next) => next(e))
 
   // At dispatch, not skill load: a band change mid-chat reaches the next Codex job.
-  on('tool.call', { tool: 'Agent' }, async ($, e, next) => {
-    if (e.subagent_type !== 'codex:codex-rescue') return next(e)
+  // Only the subcommands that run Codex; status, result and reads of the script pass.
+  const isCompanion = (e: { command?: unknown }) =>
+    typeof e.command === 'string' && ['task', 'review', 'adversarial-review'].includes(e.command.match(COMPANION)?.[1] ?? '')
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    if (!isCompanion(e)) return next(e)
     const b = await load($)
     if (!b.on) return { deny: OFF }
-    return next(e)
-  }).catch(($, e, next) => next(e))
-
-  // The flags go in once the call is allowed: a rewrite at tool.call changes the input auto mode
-  // judged, and it refuses the call until it is sent again as rewritten. The band is checked again here:
-  // it may have been turned off while the call waited for approval, or a resumed rescue agent skips tool.call.
-  // A resumed run's prompt is pinned, so it keeps the flags it started with.
-  on('agent.spawn', async ($, e, next) => {
-    if (e.subagentType !== 'codex:codex-rescue') return next(e)
-    const b = await load($)
-    if (!b.on) return { deny: OFF }
-    return next({ ...e, prompt: withBand(e.prompt, b) })
-  }).catch(($, e, next) => next.called || e.subagentType !== 'codex:codex-rescue' ? next(e)
+    const gap = bandGap(e.command as string, b)
+    return gap ? { deny: gap } : next(e)
+  }).catch(($, e, next) => next.called || !isCompanion(e) ? next(e)
     : { deny: 'The codex-collaborator band could not be read, so its model and effort are unknown. Tell the developer; do not dispatch again until it is fixed.' })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {

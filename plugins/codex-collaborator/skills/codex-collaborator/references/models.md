@@ -10,7 +10,7 @@ when choosing a model or effort. Model lineups change quickly.
 2. **Claude check.** Read the current Claude model from the session context. If it is
    banned, tell the developer before starting the stage. Never pass a banned `model`
    to an `Agent` subagent.
-3. **Codex check, per route.** Before the first dispatch on each route (rescue, native
+3. **Codex check, per route.** Before the first dispatch on each route (companion `task`, native
    `/codex:review`) and after any config change, establish the effective Codex model:
    an explicit approved `--model`, or a recheck's recorded model (rule 4), wins; otherwise read `model` in the active
    `~/.codex/config.toml` profile, and check project `.codex/config.toml` overrides
@@ -22,8 +22,7 @@ when choosing a model or effort. Model lineups change quickly.
    and the required review stays outstanding until the developer decides. Do not infer
    the model from a tool or plan name.
 4. **Explicit choice.** Otherwise the developer's explicit model or effort choice wins.
-   The rescue wrapper passes `--model` and `--effort` only when the request names
-   them, so add them only when the developer named them or approved a plan that
+   Add `--model` and `--effort` to a `task` call only when the developer named them or approved a plan that
    states them. Without that, leave both unset and the Codex config applies. Exception:
    a recheck passes the model its original review recorded (SKILL.md §6.4), after
    rule 1.

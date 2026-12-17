@@ -75,9 +75,9 @@ State phase, mode (with its reason) and lead in one line. Model limits, includin
 developer ban, are in `references/models.md`. Otherwise honor explicit developer
 choices of agent, model and phase. A `Band settings` section at the end of this skill
 holds such choices (mode, Codex model, effort) when the developer set them; Auto means
-choose the mode as above. The band hook rewrites each rescue dispatch's leading
-flags: its model, unless the prompt names a `--model`; the higher of its effort and the
-prompt's. Record those effective values in `Runs:`, not the flags you wrote. A band or
+choose the mode as above. The band hook refuses a companion `task` call that lacks
+its model (unless the call names a `--model`) or its effort (unless the call asks
+higher); add what it names and run again. Record the effective values in `Runs:`. A band or
 task mode is a floor, not a ceiling: if the consequence calls for a higher mode, say
 so before starting and work at the higher one. Work at a lower mode only after the developer records the reason.
 
@@ -92,7 +92,7 @@ so before starting and work at the higher one. Work at a lower mode only after t
 Aim for roughly even use of both allowances, judged by share of each allowance, not
 raw tokens. Claude cannot see Codex usage; use developer-reported usage as a
 tie-breaker when choosing leads across tasks. Each dispatch also costs Claude tokens
-for the plugin's wrapper subagent, so prefer fewer, coherent Codex jobs. Never
+for its prompt and result, so prefer fewer, coherent Codex jobs. Never
 duplicate work to reach a ratio.
 
 ## 3. Plan (Claude, Codex-assisted)
