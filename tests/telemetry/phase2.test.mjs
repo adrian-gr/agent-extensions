@@ -56,6 +56,18 @@ function currentSid() {
   return sid;
 }
 
+function aclCommand(path, script, env = {}) {
+  return execFileSync(windowsExe('WindowsPowerShell\\v1.0\\powershell.exe'), ['-NoProfile', '-NonInteractive',
+    '-Command', `$ErrorActionPreference = 'Stop'; ${script}`,
+  ], { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, ...env, TELEMETRY_TEST_ACL_PATH: path } });
+}
+
+function aclRules(path) {
+  // Resolve SIDs rather than matching localized account names in icacls output.
+  return JSON.parse(aclCommand(path,
+    'ConvertTo-Json -Compress -InputObject @((Get-Acl -LiteralPath $env:TELEMETRY_TEST_ACL_PATH).GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier]) | ForEach-Object { @{ sid=$_.IdentityReference.Value; inherited=$_.IsInherited; flags=[int]$_.InheritanceFlags; propagation=[int]$_.PropagationFlags; allow=[int]$_.AccessControlType; rights=[int]$_.FileSystemRights } })'));
+}
+
 function scratch(t, project = 'phase2-fixture') {
   const root = mkdtempSync(join(tmpdir(), 'telemetry-phase2-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -148,6 +160,68 @@ test('FS-2: three cumulative Codex snapshots contribute only the last total', t 
   assert.deepEqual(event.missing, {});
 });
 
+test('F-8: an unknown Codex rollout type is counted without storing its payload', t => {
+  const s = scratch(t);
+  const marker = 'synthetic-unknown-record-payload';
+  writeRollout(s, thread, [...rollout,
+    { type: 'response_item', payload: { type: 'message' } },
+    { type: 'compacted', payload: {} },
+    { type: 'future_record', payload: { ...rollout.at(-1).payload, marker,
+      info: { total_token_usage: { input_tokens: 999 } } } },
+  ]);
+  const task = s.task('unknown-type.md', runs(runLine(codexId(thread))));
+  const { stdout, stderr } = ok(s.usage(task));
+  assert.deepEqual(latest(s, codexKey).totals, codexTotals);
+  for (const output of [stdout, stderr, readFileSync(s.log, 'utf8')]) assert.ok(!output.includes(marker));
+  assert.equal(stdout.trimEnd().split(/\r?\n/).at(-1),
+    'Usage: 1 new link(s), 1 new snapshot(s); 0 duplicate request record(s), '
+    + '0 orphaned .tmp file(s), 0 invalid request record(s), 1 unknown record type(s) skipped.');
+});
+
+test('F-5: constructor and __proto__ have distinct agent rows and contribute to totals', t => {
+  const s = scratch(t);
+  sidecar(s, { ...requests[0], agent: 'constructor' });
+  sidecar(s, { ...requests[1], agent: '__proto__' });
+  ok(s.usage(s.task('agent-rows.md', runs(runLine(claudeId(session))))));
+  const event = latest(s, claudeKey);
+  const row = counters => ({ ...counters, requests: 1, requests_without_usage: 0 });
+  assert.deepEqual(event.rows, {
+    constructor: row(claudeCounters(4, 8, 20, 6, 2, 4)),
+    ['__proto__']: row(claudeCounters(7, 3, 5, 4, 4, 0)),
+  });
+  assert.deepEqual(event.totals, claudeCounters(11, 11, 25, 10, 6, 4));
+});
+
+for (const [field, value] of [['agent', ['main']], ['turnId', ['turn_fixture']]]) {
+  test(`F-5: a non-string ${field} is counted as invalid and contributes no usage`, t => {
+    const s = scratch(t);
+    sidecar(s, requests[1]);
+    sidecar(s, { ...requests[0], [field]: value });
+    const task = s.task('invalid-identity.md', runs(runLine(claudeId(session))));
+    const { stdout } = ok(s.usage(task));
+    const event = latest(s, claudeKey);
+    assert.deepEqual(Object.keys(event.rows), ['agent_fixture']);
+    assert.deepEqual(event.totals, claudeCounters(7, 3, 5, 4, 4, 0));
+    assert.match(stdout, /\b1 invalid request record\(s\)/);
+  });
+}
+
+test('F-6: sharing requires distinct runs even when a run links multiple agents', t => {
+  const s = scratch(t);
+  sidecar(s, requests[0]);
+  const first = s.task('first.md', runs(runLine(`${claudeId(session)} agent a; ${claudeId(session)} agent b`)));
+  ok(s.usage(first));
+  const links = assertLinks(s, [['first.md', claudeKey, 'a', null], ['first.md', claudeKey, 'b', null]]);
+  assert.equal(links[0].run_event_id, links[1].run_event_id);
+  const single = telemetry.summarize(s.events());
+  const second = s.task('second.md', runs(runLine(claudeId(session))));
+  ok(s.usage(second));
+  const shared = telemetry.summarize(s.events());
+  assert.equal(single.keys[claudeKey].shared, false);
+  assert.equal(shared.keys[claudeKey].shared, true);
+  assert.deepEqual(shared.total, single.total);
+});
+
 test('FS-3: rows partition requests and shared keys count once across separate imports', t => {
   const s = scratch(t);
   for (const request of requests) sidecar(s, request);
@@ -158,8 +232,9 @@ test('FS-3: rows partition requests and shared keys count once across separate i
   const first = s.task('first.md', runs(runLine(
     `${claudeId(session)}; ${codexId(thread)}; https://user:pass@ci.example.test/result?token=synthetic`)));
   const result = ok(s.usage(first));
-  assert.match(result.stdout, /(?:\b1\b[^\r\n]*(?:orphan|\.tmp)|(?:orphan|\.tmp)[^\r\n]*\b1\b)/i);
-  assert.match(result.stdout, /(?:\b1\b[^\r\n]*duplicate|duplicate[^\r\n]*\b1\b)/i);
+  assert.equal(result.stdout.trimEnd().split(/\r?\n/).at(-1),
+    'Usage: 2 new link(s), 2 new snapshot(s); 1 duplicate request record(s), '
+    + '1 orphaned .tmp file(s), 0 invalid request record(s), 0 unknown record type(s) skipped.');
   const before = readFileSync(s.log, 'utf8');
   assert.equal(telemetry.summarize(s.events()).keys[claudeKey].shared, false);
   assert.equal(ofType(s.events(), 'run_recorded')[0].evidence_ref, 'https://ci.example.test/result');
@@ -293,6 +368,60 @@ test('FS-4: Windows unreadable rollout leaves its linked counters null', t => {
     icacls(path, '/remove:d', sid);
   }
 });
+
+for (const mixed of [false, true]) {
+  test(`F-7: an unreadable Claude request makes the session unreadable ${mixed ? 'with a readable peer' : 'by itself'}`, t => {
+    if (!windows && process.getuid() === 0) return t.skip('root can read files with mode 000');
+    const s = scratch(t);
+    const path = sidecar(s, requests[0], session, `${'b'.repeat(64)}.json`);
+    if (mixed) sidecar(s, requests[1], session, `${'a'.repeat(64)}.json`);
+    const sid = windows ? `*${currentSid()}` : null;
+    const mode = statSync(path).mode & 0o777;
+    try {
+      if (windows) icacls(path, '/deny', `${sid}:(R)`);
+      else chmodSync(path, 0);
+      assert.ok(readdirSync(dirname(path)).includes(basename(path)));
+      assert.throws(() => readFileSync(path, 'utf8'), { code: /^(EACCES|EPERM)$/ });
+      ok(s.usage(s.task('unreadable-request.md', runs(runLine(claudeId(session))))));
+      const event = latest(s, claudeKey);
+      assert.equal(event.reason, 'unreadable');
+      assert.deepEqual(event.totals, claudeCounters());
+    } finally {
+      if (windows) icacls(path, '/remove:d', sid);
+      else chmodSync(path, mode);
+    }
+  });
+}
+
+test('F-7: readable malformed JSON is counted as invalid and other requests still count', t => {
+  const s = scratch(t);
+  sidecar(s, requests[0]);
+  const malformed = sidecar(s, requests[1]);
+  writeFileSync(malformed, '{');
+  const task = s.task('malformed-request.md', runs(runLine(claudeId(session))));
+  const { stdout } = ok(s.usage(task));
+  const event = latest(s, claudeKey);
+  assert.equal(event.reason, null);
+  assert.deepEqual(event.totals, claudeCounters(4, 8, 20, 6, 2, 4));
+  assert.match(stdout, /\b1 invalid request record\(s\)/);
+});
+
+const evidenceUrl = 'https://user:pass@ci.example.test/job?token=synthetic#fragment';
+const evidenceRef = 'https://ci.example.test/job';
+for (const [name, evidence, key, reason, ref] of [
+  ['a valid identifier after a URL is ignored', `${evidenceUrl}; ${codexId(thread)}`, null, 'no_identifier', evidenceRef],
+  ['a malformed identifier after a URL is ignored', `${claudeId(session)}; ${evidenceUrl}; codex thread invalid`, claudeKey, null, evidenceRef],
+  ['a malformed leading identifier invalidates the field', `${claudeId(session)}; codex thread invalid; ${evidenceUrl}`, null, 'invalid_identifier', null],
+  ['a semicolon without a space does not separate identifiers', `${claudeId(session)};${codexId(thread)}`, null, 'invalid_identifier', null],
+]) {
+  test(`F-9: ${name}`, t => {
+    const s = scratch(t);
+    const task = s.task('identifier-prefix.md', runs(runLine(evidence)));
+    ok(s.usage(task));
+    assertLinks(s, [['identifier-prefix.md', key, null, reason]]);
+    assert.equal(ofType(s.events(), 'run_recorded')[0].evidence_ref, ref);
+  });
+}
 
 test('FS-4: absent identifiers and any invalid identifier yield unkeyed links', t => {
   const s = scratch(t);
@@ -472,10 +601,7 @@ test('FS-5: Windows enable grants only inheritable owner, SYSTEM and Administrat
   icacls(s.root, '/grant', '*S-1-1-0:(OI)(CI)R');
   const dir = join(s.root, 'enabled');
   ok(s.command('enable', '--dir', dir));
-  // Resolve SIDs rather than matching localized account names in icacls output.
-  const entries = JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-Command',
-    'ConvertTo-Json -Compress -InputObject @((Get-Acl -LiteralPath $env:TELEMETRY_TEST_ACL_PATH).GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier]) | ForEach-Object { @{ sid=$_.IdentityReference.Value; inherited=$_.IsInherited; flags=[int]$_.InheritanceFlags; propagation=[int]$_.PropagationFlags; allow=[int]$_.AccessControlType; rights=[int]$_.FileSystemRights } })',
-  ], { encoding: 'utf8', env: { ...process.env, TELEMETRY_TEST_ACL_PATH: dir } }));
+  const entries = aclRules(dir);
   assert.deepEqual(entries.map(entry => entry.sid).sort(), [
     currentSid(), 'S-1-5-18', 'S-1-5-32-544',
   ].sort());
@@ -490,15 +616,91 @@ test('FS-5: Windows enable grants only inheritable owner, SYSTEM and Administrat
   assert.equal(existsSync(dir), false);
 });
 
-test('FS-5: Windows usage warns about the manually opened sidecar directory ACL', t => {
+test('F-3: Windows enable repairs or refuses an existing explicit Everyone grant', t => {
+  if (!windows) return t.skip('Windows ACL only');
+  const s = scratch(t);
+  const everyone = 'S-1-1-0';
+  icacls(s.sidecars, '/grant', `*${everyone}:(R)`);
+  try {
+    const hasEveryoneGrant = entries => entries.some(entry => entry.sid === everyone && entry.allow === 0);
+    assert.ok(hasEveryoneGrant(aclRules(s.sidecars)));
+    const result = s.command('enable', '--dir', s.sidecars);
+    const entries = aclRules(s.sidecars);
+    if (hasEveryoneGrant(entries)) assert.doesNotMatch(result.stdout, /owner-only/i);
+    if (result.status === 0) {
+      const allowed = [currentSid(), 'S-1-5-18', 'S-1-5-32-544'];
+      assert.deepEqual([...new Set(entries.map(entry => entry.sid))].sort(), allowed.sort());
+    } else {
+      assert.match(result.stderr, /\bpermissive_acl\b/);
+    }
+  } finally {
+    icacls(s.sidecars, '/remove:g', `*${everyone}`);
+  }
+});
+
+test('F-3: Windows usage refuses an unreadable destination ACL before writing a log', t => {
+  if (!windows) return t.skip('Windows ACL only');
+  const s = scratch(t);
+  const dir = join(s.root, 'destination');
+  const log = join(dir, 'events.jsonl');
+  const sid = `*${currentSid()}`;
+  const ownerRights = '*S-1-3-4';
+  mkdirSync(dir);
+  const readAcl = () => aclCommand(dir,
+    '[Convert]::ToBase64String((Get-Acl -LiteralPath $env:TELEMETRY_TEST_ACL_PATH).GetSecurityDescriptorBinaryForm())').trim();
+  const original = readAcl();
+  const originalRules = aclRules(dir);
+  const task = s.task('unreadable-acl.md', runs(runLine()));
+  // An OWNER RIGHTS ACE replaces the owner's implicit READ_CONTROL.
+  icacls(dir, '/grant', `${ownerRights}:(WDAC)`);
+  try {
+    icacls(dir, '/deny', `${sid}:(RC)`);
+    assert.throws(readAcl, error => error.status !== 0 && /UnauthorizedAccessException/.test(error.stderr));
+    const result = s.command('usage', task, '--log', log, '--sidecars', s.sidecars);
+    assert.deepEqual([result.status === 0, existsSync(log)], [false, false], result.stdout + result.stderr);
+  } finally {
+    // icacls must read the denied DACL to edit it. Restore the saved DACL with WRITE_DAC alone.
+    aclCommand(dir, `
+Add-Type @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+public static class TestDacl {
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+  private static extern SafeFileHandle CreateFile(string path, uint access, uint share, IntPtr security,
+    uint disposition, uint flags, IntPtr template);
+  [DllImport("advapi32.dll", SetLastError = true)]
+  private static extern bool SetKernelObjectSecurity(SafeFileHandle handle, uint information, byte[] descriptor);
+  public static void Restore(string path, byte[] descriptor) {
+    const uint WriteDac = 0x40000, ShareAll = 7, OpenExisting = 3, BackupSemantics = 0x02000000;
+    const uint DaclSecurityInformation = 4;
+    using (var handle = CreateFile(path, WriteDac, ShareAll, IntPtr.Zero, OpenExisting, BackupSemantics, IntPtr.Zero)) {
+      if (handle.IsInvalid || !SetKernelObjectSecurity(handle, DaclSecurityInformation, descriptor))
+        throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
+  }
+}
+'@
+[TestDacl]::Restore($env:TELEMETRY_TEST_ACL_PATH, [Convert]::FromBase64String($env:TELEMETRY_TEST_ACL_BACKUP))
+`, { TELEMETRY_TEST_ACL_BACKUP: original });
+    assert.deepEqual(aclRules(dir), originalRules);
+  }
+});
+
+test('F-12: Windows usage warns about broader sidecar access and records the snapshot', t => {
   if (!windows) return t.skip('Windows ACL only');
   const s = scratch(t);
   sidecar(s, requests[0]);
   const task = s.task('open-sidecars.md', runs(runLine(claudeId(session))));
   icacls(s.sidecars, '/grant', '*S-1-1-0:(OI)(CI)R');
-  const { stderr } = s.usage(task);
-  assert.ok(stderr.split(/\r?\n/).some(line =>
-    line.includes(s.sidecars) && /acl|access|permission/i.test(line)), stderr);
+  const { stderr } = ok(s.usage(task));
+  assert.ok(stderr.split(/\r?\n/).includes(
+    `${s.sidecars}: warning (permissive_acl): sidecar folder access is broader than the owner; recreate it with \`enable\``,
+  ), stderr);
+  const snapshot = latest(s, claudeKey);
+  assert.equal(snapshot.reason, null);
+  assert.deepEqual(snapshot.totals, claudeCounters(4, 8, 20, 6, 2, 4));
 });
 
 test('FS-5: prune removes only old request files and orphaned temps', t => {
@@ -519,22 +721,82 @@ test('FS-5: prune removes only old request files and orphaned temps', t => {
   assert.deepEqual(jsonLines(readFileSync(outside, 'utf8')), rollout);
 });
 
-test('FS-5: prune refuses a directory link out of the sidecar tree', t => {
+function assertLinkRefusal(result) {
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.match(result.stderr, /\brefused\b[^\r\n]*\blink\b/i);
+}
+
+test('F-12: prune refuses direct and nested links before deleting any old request', t => {
   const s = scratch(t);
   ok(s.command('prune', '--older-than', '2', '--dir', s.sidecars));
   const target = join(s.root, 'outside');
   mkdirSync(target);
   const outside = join(target, `${'b'.repeat(64)}.json`);
   const past = new Date(Date.now() - 10 * 86_400_000);
+  // Sorts before the linked session, so the eligible file can be found before the link.
+  const inside = sidecar(s, requests[0], thread);
   writeFileSync(outside, 'keep');
-  utimesSync(outside, past, past);
+  for (const path of [inside, outside]) utimesSync(path, past, past);
+  const original = readFileSync(inside, 'utf8');
   const link = join(s.sidecars, session);
   symlinkSync(target, link, windows ? 'junction' : 'dir');
   const direct = s.command('prune', '--older-than', '2', '--dir', link);
   const nested = s.command('prune', '--older-than', '2', '--dir', s.sidecars);
-  assert.notEqual(direct.status, 0);
-  assert.notEqual(nested.status, 0);
+  assertLinkRefusal(direct);
+  assertLinkRefusal(nested);
   assert.equal(readFileSync(outside, 'utf8'), 'keep');
+  assert.equal(readFileSync(inside, 'utf8'), original);
+});
+
+for (const command of ['enable', 'disable', 'prune']) {
+  for (const explicit of [false, true]) {
+    test(`F-1: ${command} refuses a linked ancestor with ${explicit ? 'explicit --dir' : 'the default path'}`, t => {
+      const s = scratch(t);
+      const target = join(s.root, 'outside');
+      const sidecars = join(target, 'sessions');
+      const file = sidecar({ sidecars }, requests[0]);
+      const original = readFileSync(file, 'utf8');
+      const past = new Date(Date.now() - 10 * 86_400_000);
+      utimesSync(file, past, past);
+      if (windows) icacls(sidecars, '/grant', '*S-1-1-0:(R)');
+      else chmodSync(sidecars, 0o750);
+      const access = () => windows ? icacls(sidecars) : statSync(sidecars).mode & 0o777;
+      const before = access();
+      const parent = join(s.home, '.claude');
+      mkdirSync(parent);
+      const link = join(parent, 'telemetry');
+      symlinkSync(target, link, windows ? 'junction' : 'dir');
+      const args = command === 'prune' ? ['--older-than', '2'] : [];
+      if (explicit) args.push('--dir', join(link, 'sessions'));
+      assertLinkRefusal(s.command(command, ...args));
+      assert.equal(readFileSync(file, 'utf8'), original);
+      assert.equal(access(), before);
+    });
+  }
+}
+
+test('F-2: prune keeps unrelated old json and tmp files', t => {
+  const s = scratch(t);
+  const request = sidecar(s, requests[0]);
+  const temp = `${request}.fixture.tmp`;
+  writeFileSync(temp, 'orphan');
+  const filename = basename(request);
+  const unrelated = [
+    join(s.sidecars, session, 'settings.json'),
+    join(s.sidecars, 'notes.tmp'),
+    join(s.sidecars, session, 'sub', filename),
+    join(s.sidecars, 'not-a-uuid', filename),
+    join(s.sidecars, session, `${'D'.repeat(64)}.json`),
+  ];
+  for (const path of unrelated) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, 'keep');
+  }
+  const past = new Date(Date.now() - 10 * 86_400_000);
+  for (const path of [request, temp, ...unrelated]) utimesSync(path, past, past);
+  ok(s.command('prune', '--older-than', '2', '--dir', s.sidecars));
+  for (const path of [request, temp]) assert.equal(existsSync(path), false, path);
+  for (const path of unrelated) assert.equal(readFileSync(path, 'utf8'), 'keep', path);
 });
 
 test('FS-7: the declared telemetry module registers no tool.call hook', () => {

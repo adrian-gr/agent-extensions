@@ -1,8 +1,11 @@
-import type { On, PromptSubmitInput, TurnStepChunk, TurnStepInput, TurnStepResult, TurnUsage } from 'claude-code'
+import type { EngineInterface, On, PromptSubmitInput, Register, TurnStepChunk, TurnStepInput, TurnStepResult, TurnUsage } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 
+import { register } from '../register'
+
 const HOME = '/synthetic-home'
+const ENV = { HOME, USERPROFILE: HOME }
 const SESSIONS = `${HOME}/.claude/telemetry/sessions`
 const SID = '22222222-2222-4222-8222-222222222222'
 const MODEL = 'claude-opus-4-5'
@@ -32,8 +35,7 @@ function modelResult(input: Pick<TurnStepInput, 'turnId' | 'index'>, usage: Turn
   return { turnId: input.turnId, index: input.index, answer: ANSWER, toolUses: [], stopReason: 'end_turn', usage }
 }
 
-async function step($: Engine, input = TURN) {
-  const stream = $.turn.step(input)
+async function collectStep(stream: AsyncGenerator<TurnStepChunk, TurnStepResult>) {
   const chunks: TurnStepChunk[] = []
   let item = await stream.next()
   while (!item.done) {
@@ -42,6 +44,8 @@ async function step($: Engine, input = TURN) {
   }
   return { result: item.value, chunks }
 }
+
+const step = ($: Engine, input = TURN) => collectStep($.turn.step(input))
 
 function fakeEngine(on: On) {
   const state = {
@@ -65,26 +69,31 @@ function fakeEngine(on: On) {
       throw new Error('injected failure https://fixture-user:fixture-pass@private.example.test/')
     }
   }
-  mock.env(on, { HOME, USERPROFILE: HOME })
-  on('session.id', () => {
+  function sessionId() {
     fail('session.id')
-    return { value: state.session }
-  })
-  on('fs.exists', (_, e) => {
-    const path = normalizePath(e.path)
-    return { value: (path === normalizePath(SESSIONS) && state.enabled) || state.files.has(path) }
-  })
+    return state.session
+  }
+  function fileExists(path: string) {
+    const normalized = normalizePath(path)
+    return (normalized === normalizePath(SESSIONS) && state.enabled) || state.files.has(normalized)
+  }
+  async function writeFile(rawPath: string, text: string) {
+    const path = normalizePath(rawPath)
+    state.writes.push(path)
+    await state.beforeWrite?.(path)
+    if (state.fault === 'write') state.files.set(path, text.slice(0, 5))
+    fail('write')
+    state.files.set(path, text)
+  }
+  mock.env(on, ENV)
+  on('session.id', () => ({ value: sessionId() }))
+  on('fs.exists', (_, e) => ({ value: fileExists(e.path) }))
   on('fs.remove', (_, e) => {
     state.files.delete(normalizePath(e.path))
     return { value: undefined }
   })
   on('fs.write', async (_, e) => {
-    const path = normalizePath(e.path)
-    state.writes.push(path)
-    await state.beforeWrite?.(path)
-    if (state.fault === 'write') state.files.set(path, e.text.slice(0, 5))
-    fail('write')
-    state.files.set(path, e.text)
+    await writeFile(e.path, e.text)
     return { value: undefined }
   })
   on('fs.rename', (_, e) => {
@@ -102,18 +111,20 @@ function fakeEngine(on: On) {
     state.logs.push({ text: e.text, to: e.to })
     return { value: undefined }
   })
-  on('turn.step', async function* (_, e) {
+  async function* turn(e: TurnStepInput) {
     state.turns.push({ turnId: e.turnId, index: e.index, agentId: e.agentId })
     const usage = state.usage
-    yield { kind: 'text', index: 0, text: ANSWER }
-    yield { kind: 'stop', stopReason: 'end_turn', usage }
+    yield { kind: 'text', index: 0, text: ANSWER } as const
+    yield { kind: 'stop', stopReason: 'end_turn', usage } as const
     return modelResult(e, usage)
-  })
-  on('prompt.submit', (_, e) => {
+  }
+  function prompt(e: PromptSubmitInput) {
     state.prompts.push(e)
     return { text: e.text, context: e.context }
-  })
-  return state
+  }
+  on('turn.step', async function* (_, e) { return yield* turn(e) })
+  on('prompt.submit', (_, e) => prompt(e))
+  return Object.assign(state, { turn, prompt, sessionId, fileExists, writeFile })
 }
 
 function expectStep(observed: Awaited<ReturnType<typeof step>>, input: TurnStepInput, usage = USAGE as TurnUsage | null) {
@@ -170,6 +181,83 @@ test('FS-1: prompt.submit reaches next once unchanged when session.id rejects', 
   expect(state.faults).toEqual(['session.id'])
   expect(state.logs).toEqual([{ text: 'telemetry: prompt.submit failed', to: 'debug' }])
 })
+
+function captureHook<Handler>(event: string): Handler {
+  let handler: Handler | undefined
+  register(((pattern: string, callback: Handler) => {
+    if (pattern === event) handler = callback
+    return { catch() {} }
+  }) as On, {} as Parameters<Register>[1])
+  if (!handler) throw new Error(`Missing hook for ${event}`)
+  return handler
+}
+
+function failingLogger(mode: 'throws' | 'rejects', state: ReturnType<typeof fakeEngine>) {
+  let handled = false
+  // Observe consumption of a real rejected promise without leaking an unhandled rejection to the runner.
+  class DiagnosticRejection extends Promise<never> {
+    override then<T = never, U = never>(
+      fulfilled?: ((value: never) => T | PromiseLike<T>) | null,
+      rejected?: ((reason: unknown) => U | PromiseLike<U>) | null,
+    ): Promise<T | U> {
+      handled = true
+      return super.then(fulfilled, rejected)
+    }
+  }
+  const log = (text: string, options: { to: string }) => {
+    state.logs.push({ text, to: options.to })
+    const error = new Error('injected diagnostic failure')
+    if (mode === 'throws') throw error
+    const rejected = new DiagnosticRejection((_, reject) => reject(error))
+    Promise.prototype.then.call(rejected, undefined, () => undefined)
+    return rejected
+  }
+  // Override the method at the hook boundary so the test kit cannot normalize a throw into a rejection.
+  const engine = {
+    env: { get: async (name: keyof typeof ENV) => ENV[name] },
+    fs: { exists: async (path: string) => state.fileExists(path), write: state.writeFile },
+    session: { id: async () => state.sessionId() },
+    state: { get: async () => ({ value: undefined }) },
+    ui: { log },
+  } as unknown as EngineInterface
+  const expectHandled = async () => {
+    await Promise.resolve()
+    if (mode === 'rejects') expect(handled).toBe(true)
+  }
+  return { engine, expectHandled }
+}
+
+for (const mode of ['throws', 'rejects'] as const) {
+  test(`F-4: turn.step preserves the stream and result when ui.log ${mode}`, async (_, on) => {
+    const state = fakeEngine(on)
+    const { engine, expectHandled } = failingLogger(mode, state)
+    state.fault = 'write'
+    const hook = captureHook<($: EngineInterface, input: TurnStepInput, next: typeof state.turn) =>
+      ReturnType<typeof state.turn>>('turn.step')
+    const observed = await collectStep(hook(engine, TURN, state.turn))
+    expectStep(observed, TURN)
+    expect(state.turns).toHaveLength(1)
+    expect(state.faults).toEqual(['write'])
+    expect(state.logs).toEqual([WRITE_DEBUG])
+    await expectHandled()
+  })
+
+  test(`F-4: prompt.submit forwards band context once when ui.log ${mode}`, async (_, on) => {
+    const state = fakeEngine(on)
+    const { engine, expectHandled } = failingLogger(mode, state)
+    state.fault = 'session.id'
+    const hook = captureHook<($: EngineInterface, input: PromptSubmitInput, next: typeof state.prompt) =>
+      Promise<ReturnType<typeof state.prompt>>>('prompt.submit')
+    const prompt = { text: 'Keep synthetic prompt intact', context: ['existing context'] }
+    const expected = { ...prompt, context: [...prompt.context,
+      'codex-collaborator band: codex · on · mode auto · model config default · effort default.'] }
+    expect(await hook(engine, prompt, state.prompt)).toEqual(expected)
+    expect(state.prompts).toEqual([expected])
+    expect(state.faults).toEqual(['session.id'])
+    expect(state.logs).toEqual([{ text: 'telemetry: prompt.submit failed', to: 'debug' }])
+    await expectHandled()
+  })
+}
 
 test('FS-2: overlapping writes use distinct temp names and publish one complete request', async ($, on) => {
   const state = fakeEngine(on)
@@ -302,4 +390,3 @@ test('FS-7: every telemetry write can fail without changing companion allow and 
   expect(state.faults).toEqual(['write', 'write'])
   expect(state.logs).toEqual([WRITE_DEBUG, WRITE_DEBUG])
 })
-
