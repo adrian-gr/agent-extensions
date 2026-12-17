@@ -39,7 +39,7 @@ function reset() {
     device: has(DEVICES, q.get('device')) ? q.get('device') : 'phone', orient: 'portrait', big: false,
   };
   Object.assign(S, view, {
-    role: 'member', email: 'sam@example.com', screen: 'home', id: null, sheet: null,
+    role: 'member', email: 'sam@example.com', signedInWithEmail: false, screen: 'home', id: null, sheet: null,
     items: seed(), offline: false, failNext: false, draft: {}, errs: {}, jumped: null,
   });
 }
@@ -110,13 +110,15 @@ const A = {
   submit: () => {
     if (!allowed()) return;
     if (S.offline) return toast('No connection. Try again when you’re back online.');
-    Object.assign(item(), { status: 'processing', step: 0, t: 0, willFail: S.failNext });
+    const current = item();
+    const retry = current.status === 'failed' ? { title: current.title, note: current.note } : null;
+    Object.assign(current, { status: 'processing', step: 0, t: 0, willFail: S.failNext, retry });
     S.failNext = false; render();
   },
   askDelete: () => allowed() && sheet('delete'),
   confirmDelete: () => { if (!allowed()) return closeSheet(); S.items = S.items.filter(i => i.id !== S.id); closeSheet(); go('home'); toast('Deleted.'); },
   closeSheet: () => closeSheet(),
-  signOut: () => { S.role = 'guest'; S.draft = {}; S.errs = {}; go('signin'); toast('Signed out.'); },
+  signOut: () => { S.role = 'guest'; S.signedInWithEmail = false; S.draft = {}; S.errs = {}; go('signin'); toast('Signed out.'); },
   toSignin: () => { S.draft = {}; S.errs = {}; go('signin'); },
   proto: t => toast(`${t.dataset.msg}… (prototype)`),
 };
@@ -126,14 +128,14 @@ const FORMS = {
     S.draft.email = f.email.value.trim();
     S.errs = EMAIL.test(S.draft.email) ? {} : { email: 'Enter an email address like name@example.com.' };
     if (S.errs.email) { render(); return $('[name="email"]').focus(); } // the old input was replaced
-    S.role = 'member'; S.email = S.draft.email; S.draft = {}; go('home');
+    S.role = 'member'; S.email = S.draft.email; S.signedInWithEmail = true; S.draft = {}; go('home');
   },
   new: f => {
     if (!allowed()) return;
     S.draft = { title: f.title.value.trim(), note: f.note.value.trim() };
     S.errs = S.draft.title ? {} : { title: 'Give the item a title.' };
     if (S.errs.title) { render(); return $('[name="title"]').focus(); }
-    const i = { id: 'i' + Date.now(), status: 'draft', ...S.draft };
+    const i = { id: 'i' + Date.now(), status: 'draft', createdInDemo: true, ...S.draft };
     S.items.unshift(i); S.id = i.id; S.draft = {}; go('detail'); toast('Draft saved.');
   },
 };
@@ -216,21 +218,27 @@ const FLOW = [
 //   shows: true only when the screen in front of the reviewer proves the requirement.
 //   go:    the jump that gets the reviewer there (null = no evidence yet: listed as a gap).
 //   how:   when go only starts the behavior, the action to try and the expected result.
+//   exercise: true when proof requires multiple views; omit shows and list separately.
 //   status: optional 'open' or 'illustrative'; those rows never count as shown.
 const viewing = () => ['home', 'detail'].includes(S.screen);
 const REQS = [
-  { id: 'R1', text: 'Sign in with an email address', shows: () => S.screen === 'signin', go: 'signin', how: 'Submit an invalid email: an error appears under the field.' },
+  { id: 'R1', text: 'Sign in with an email address', shows: () => S.screen === 'account' && S.signedInWithEmail, go: 'signin', how: 'Continue with a valid sample address, then open Account to see the address.' },
   { id: 'R2', text: 'List items with their status', shows: () => S.screen === 'home' && listed().length > 0, go: 'home' },
   { id: 'R3', text: 'Explain what to do when there are no items', shows: () => S.screen === 'home' && !listed().length, go: 'empty' },
-  { id: 'R4', text: 'Create an item; a title is required', shows: () => S.screen === 'new', go: 'new', how: 'Save without a title: an error appears. Add one: the draft opens.' },
-  { id: 'R5', text: 'Submit an item; show progress while it is processed', shows: () => S.screen === 'detail' && item()?.status === 'processing', go: 'draft', how: 'Press Submit: the steps run, then it shows Done.' },
-  { id: 'R6', text: 'A failed item can be retried without losing data', shows: () => S.screen === 'detail' && item()?.status === 'failed' && canEdit(), go: 'failed', how: 'Press Retry with “Next call fails” off: it finishes with the same title and note.' },
+  { id: 'R4', text: 'Create an item and open its draft', shows: () => S.screen === 'detail' && item()?.status === 'draft' && item().createdInDemo, go: 'new', how: 'Enter a title and save. The new draft opens.' },
+  { id: 'R4a', text: 'Explain that an item needs a title', shows: () => S.screen === 'new' && !!S.errs.title, go: 'new-error', how: 'To exercise validation, open New item and save without a title.' },
+  { id: 'R5', text: 'Show progress while an item is processed', shows: () => S.screen === 'detail' && item()?.status === 'processing', go: 'draft', how: 'Press Submit: the steps run, then it shows Done.' },
+  { id: 'R6', text: 'A failed item can be retried without losing its title or note', shows: () => {
+    const current = item();
+    return S.screen === 'detail' && current?.status === 'done' && !!current.retry
+      && current.title === current.retry.title && current.note === current.retry.note;
+  }, go: 'failed', how: 'Press Retry with “Next call fails” off. It finishes with the same title and note.' },
   { id: 'R7', text: 'Deleting asks for confirmation', shows: () => S.sheet === 'delete', go: 'delete' },
-  { id: 'R8', text: 'Without a connection, server actions pause with a notice', shows: () => S.offline, go: 'offline', how: 'Submit is disabled and the banner explains why. Turn “No connection” off to continue.' },
-  { id: 'R9', text: 'iOS and Android, phone and tablet, both orientations', shows: () => S.device === 'tablet' || (S.device === 'phone' && S.orient === 'landscape'), go: 'tablet', how: 'Switch Platform, Device and Orientation above the device.' },
+  { id: 'R8', text: 'Without a connection, show a notice and disable submission', shows: () => S.offline && S.screen === 'detail' && canEdit() && ['draft', 'failed'].includes(item()?.status), go: 'offline', how: 'Submit is disabled and the banner explains why. Turn “No connection” off to continue.' },
+  { id: 'R9', text: 'iOS and Android, phone and tablet, both orientations', exercise: true, go: 'tablet', how: 'Switch Platform, Device and Orientation and inspect each combination.' },
   { id: 'R10', text: 'Guests can browse; changing items needs sign-in', shows: () => S.role === 'guest' && viewing(), go: 'guest', how: 'Press “Sign in to make changes”.' },
   { id: 'R11', text: 'Viewers see items but cannot change them', shows: () => S.role === 'viewer' && viewing(), go: 'viewer' },
-  { id: 'R12', text: 'Text follows the system text size', shows: () => S.big, go: 'bigtext' },
+  { id: 'R12', text: 'Preview the layout with large text', shows: () => S.big, go: 'bigtext' },
 ];
 // Jumps keep the reviewer's data. pick() opens an item in the wanted status and seeds one only
 // when none exists. Reset demo data is the only control that reseeds everything.
@@ -262,6 +270,7 @@ function jump(key, push = true) {
   if (!JUMPS[key]) return;
   Object.assign(S, { sheet: null, offline: false, errs: {} }); opener = null; // data and view settings stay
   JUMPS[key](); S.jumped = key;
+  if (!canEdit()) S.signedInWithEmail = false;
   if (push && location.hash !== '#' + key) history.pushState(null, '', '#' + key);
   render();
 }
@@ -272,13 +281,15 @@ function renderRails() {
       <button data-ctl="failNext" aria-pressed="${S.failNext}">Next call fails</button>
       <button class="reset" data-ctl="reset">Reset demo data</button>`;
   const confirmed = REQS.filter(r => !r.status);
-  const here = confirmed.filter(r => r.shows()), gaps = confirmed.filter(r => !r.go);
-  const rest = REQS.filter(r => !here.includes(r) && !gaps.includes(r));
+  const here = confirmed.filter(r => r.shows?.()), gaps = confirmed.filter(r => !r.go);
+  const exercises = confirmed.filter(r => r.exercise && r.go);
+  const rest = REQS.filter(r => !here.includes(r) && !gaps.includes(r) && !exercises.includes(r));
   const body = r => `<span class="rq-id">${r.id}</span><span>${esc(r.text)}${r.status ? `<span class="rq-st">${r.status}</span>` : ''}${r.how ? `<span class="rq-how">Try: ${esc(r.how)}</span>` : ''}</span>`;
   const row = (r, on) => r.go ? `<button class="rq ${on ? 'on' : ''}" data-jump="${r.go}">${body(r)}</button>` : `<div class="rq gap">${body(r)}</div>`;
   $('#reqs').innerHTML = `<h2>Requirements<span>${here.length} shown here · ${confirmed.length} confirmed${gaps.length ? ` · ${gaps.length} with no evidence yet` : ''}</span></h2>
     <h3>On this screen</h3>${here.map(r => row(r, true)).join('') || '<p class="muted">None.</p>'}
     ${gaps.length ? `<h3>Coverage gaps</h3>${gaps.map(r => row(r, false)).join('')}` : ''}
+    ${exercises.length ? `<h3>Exercises to try</h3>${exercises.map(r => row(r, false)).join('')}` : ''}
     <h3>Elsewhere in the prototype</h3>${rest.map(r => row(r, false)).join('')}`;
 }
 // Control bar: labelled groups of pressed/unpressed pills. Drop a group when it is out of scope.
@@ -299,6 +310,7 @@ document.addEventListener('click', e => {
     if (c === 'reset') { reset(); history.pushState(null, '', location.pathname + location.search); render(); return refocus(sel); }
     if (t.dataset.v) S[c] = t.dataset.v; else S[c] = !S[c]; // groups set a value, toggles flip
     if (c === 'role') {
+      S.signedInWithEmail = false;
       S.sheet = null; opener = null; // a dialog opened under another role closes
       if (!signedIn() && NEEDS_SIGN_IN.includes(S.screen)) S.screen = 'signin'; else if (signedIn() && S.screen === 'signin') S.screen = 'home';
     }
