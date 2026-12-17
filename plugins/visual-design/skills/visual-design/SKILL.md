@@ -83,7 +83,7 @@ After building, use available render, preview, or screenshot tools to inspect th
 - **Use:** Can people understand, navigate, and act? Are content, accessibility, responsive behavior, and edge states handled?
 - **Delivery:** Does it render correctly, preserve functionality, meet format constraints, and avoid unnecessary complexity?
 
-Fix consequential defects and recheck the affected result. For implemented designs, also run appropriate existing tests or checks when available. For critiques, report material findings by impact with concrete evidence, consequence, and actionable correction; separate confirmed defects from subjective suggestions. Do not invent scores or findings.
+Fix consequential defects and recheck the affected result. For implemented designs, also run appropriate existing tests or checks when available, and drive each changed interaction (click, type, navigate) in the running result. Report what it looked like and how it behaved separately, keep the captures or output, and name any interaction you could not exercise. Design-only work needs no new tests. For critiques, report material findings by impact with concrete evidence, consequence, and actionable correction; separate confirmed defects from subjective suggestions. Do not invent scores or findings.
 
 If tools cannot render, research, or verify something, use the best available fallback and state exactly what remains unchecked. Never claim that intent, code review, or a checklist proves visual quality or usability. Do not install tools, execute third-party scripts, or change project-wide settings just to satisfy this skill without appropriate authorization.
 

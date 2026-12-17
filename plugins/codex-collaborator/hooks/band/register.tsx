@@ -56,7 +56,7 @@ export function settingsText(b: Band): string {
 export function bandContext(b: Band): string {
   if (!b.on) return 'codex-collaborator band: codex · off. Do not dispatch to Codex.'
   return `codex-collaborator band: codex · on · mode ${b.mode} · model ${b.model || 'config default'} · effort ${b.effort || 'default'}. ` +
-    'Load the codex-collaborator skill for implementation and review work, and follow its mode.'
+    'Load the codex-collaborator skill, and follow its mode, before any Codex dispatch or cross-vendor review, for Standard or Controlled work, or when the developer asks; not for a Lightweight change.'
 }
 
 // A rescue prompt with the band's current effort and model in its leading flags (the run of

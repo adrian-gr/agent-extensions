@@ -110,6 +110,8 @@ test('bandContext states the band as drawn', async () => {
   expect(bandContext({ ...BAND, mode: 'standard', model: 'gpt-x', effort: 'medium' }))
     .toContain('codex · on · mode standard · model gpt-x · effort medium.')
   expect(bandContext(BAND)).toContain('codex · on · mode auto · model config default · effort default.')
+  // The skill loads by consequence, not for every change.
+  expect(bandContext(BAND)).toContain('not for a Lightweight change')
   expect(bandContext({ ...BAND, on: false })).toBe('codex-collaborator band: codex · off. Do not dispatch to Codex.')
 })
 
