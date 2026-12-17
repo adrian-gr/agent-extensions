@@ -2,10 +2,10 @@
 
 ## Handoff
 
-Lane: Standard   Base: cd363ce2b53848084c610983b912f227d510a4d2   Candidate: e0e8ad0e6e4af4a4545bc2fbb0201d4aca8242af   Worktree: C:\Users\adria\projects\agent-extensions (branch `telemetry-phase-1`)
-Done: AC-1 to AC-9 ([V-1, V-3, V-4, V-6](#verification-results))
-Next: independent final review by Codex (review trigger: about 426 changed lines): `/task:review tasks/telemetry-phase-1-baseline.md final`, fresh read-only context
-Open: final review outstanding; Q-1 verify gap; see [Remaining work](#remaining-work)
+Lane: Standard   Base: cd363ce2b53848084c610983b912f227d510a4d2   Candidate: e73a1615b891f464755b18de05e61eb4f1ed15f5   Worktree: C:\Users\adria\projects\agent-extensions (branch `telemetry-phase-1`)
+Done: AC-1 to AC-8 at the new Candidate ([V-7, V-9, V-10](#verification-results)); F-1 to F-8 fixed ([Review fixes](#review-fixes-reviewstelemetry-phase-1-baseline-finalmd--fixed)). AC-9 waits for the developer's README read.
+Next: `/task:review tasks/telemetry-phase-1-baseline.md recheck reviews/telemetry-phase-1-baseline-final.md` by Codex with `--model gpt-6.2-sol`, fresh read-only context; check `node --test "tests/telemetry/*.test.mjs"`
+Open: recheck outstanding; AC-9 README read (developer); AC-5 pending-review question (developer); Q-1 verify gap; see [Remaining work](#remaining-work)
 Read first: [design §3, §4.1, §4.2, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Packet](../plugins/task/references/workflow-contract.md#packet)
 
 ## Goal
@@ -16,15 +16,15 @@ The task record stays the human-readable source. The log is a derived companion 
 
 ## Acceptance criteria
 
-- [x] AC-1. Importing a task file writes one run event for each well-formed `Runs:` line, in the [Runs](../plugins/task/references/workflow-contract.md#runs) format. Each event carries the project, the task ID (the task file's path from the repository root), stage, vendor, effective model, effort, outcome and job ID or evidence link. A completed run and a failed run in the same file produce events whose `outcome` values differ, and both events carry the same task ID. Check: automated test on a synthetic task file with completed, failed, cancelled and resumed entries. Evidence: [V-1](#verification-results).
-- [x] AC-2. Re-importing an unchanged task file adds no events. Appending one new `Runs:` line and re-importing adds exactly one event. Check: automated test. Evidence: [V-1](#verification-results).
-- [x] AC-3. A value that is `unknown`, absent or not reported is stored as `null`, never `0` or an empty string. No token or cost figures are written in this phase: the usage source is `none`. Check: automated test on lines with `unknown` model/effort and no job ID. Evidence: [V-1](#verification-results).
-- [x] AC-4. A malformed `Runs:` line, or a legacy line that does not match the format, is reported with its file path and line number. The other lines in the file are still imported. Check: automated test. Evidence: [V-1](#verification-results).
-- [x] AC-5. Importing a task file with a Packet `First pass:` line writes one task-level event holding the first-pass verify result (`yes`, `no`, `pending` or `unavailable`) and review result (`yes`, `no` or `n/a`). A file without a Packet writes no such event. The Packet `Usage:` line is not imported, because it summarizes the same runs as `Runs:` (design §4.1, no double counting). Check: automated test. Evidence: [V-1](#verification-results).
-- [x] AC-6. The finding command writes one finding event with a stable finding ID, task ID, lane, phase, category, severity, a short problem description and a disposition. The category must be one of the design §4.2 categories. A missing required field or an unknown category is rejected with a message and nothing is written. Check: automated test. Evidence: [V-4](#verification-results).
-- [x] AC-7. Recording a later disposition or a confirmed root cause for an existing finding ID appends a new event. Earlier events for that finding stay unchanged. Check: automated test. Evidence: [V-4](#verification-results).
-- [x] AC-8. Nothing in the log is copied from prompts, transcripts, source code, environment variables or secrets. Events hold only fields parsed from the `Runs:` and Packet lines and the finding command's arguments. The default log location is ignored by Git, so after an import `git status --short` shows no new files. Check: automated test for field allow-listing; manual run of `git status --short` after an import. Evidence: [V-1, V-4, V-6](#verification-results).
-- [x] AC-9. Every event carries `schema_version`, `event_id`, `timestamp` and `event_type`. A short README next to the tool says what it records, where the log lives, how to run both commands, and that the log is local and git-ignored. Check: automated test for the common fields; README read by the developer. Evidence: [V-1, V-4](#verification-results); README `telemetry/README.md` for the developer to read.
+- [x] AC-1. Importing a task file writes one run event for each well-formed `Runs:` line, in the [Runs](../plugins/task/references/workflow-contract.md#runs) format. Each event carries the project, the task ID (the task file's path from the repository root), stage, vendor, effective model, effort, outcome and job ID or evidence link. A completed run and a failed run in the same file produce events whose `outcome` values differ, and both events carry the same task ID. Check: automated test on a synthetic task file with completed, failed, cancelled and resumed entries. Evidence: [V-7](#verification-results).
+- [x] AC-2. Re-importing an unchanged task file adds no events. Appending one new `Runs:` line and re-importing adds exactly one event. Check: automated test. Evidence: [V-7](#verification-results).
+- [x] AC-3. A value that is `unknown`, absent or not reported is stored as `null`, never `0` or an empty string. No token or cost figures are written in this phase: the usage source is `none`. Check: automated test on lines with `unknown` model/effort and no job ID. Evidence: [V-7](#verification-results).
+- [x] AC-4. A malformed `Runs:` line, or a legacy line that does not match the format, is reported with its file path and line number. The other lines in the file are still imported. Check: automated test. Evidence: [V-7](#verification-results).
+- [x] AC-5. Importing a task file with a Packet `First pass:` line writes one task-level event holding the first-pass verify result (`yes`, `no`, `pending` or `unavailable`) and review result (`yes`, `no` or `n/a`). A file without a Packet writes no such event. The Packet `Usage:` line is not imported, because it summarizes the same runs as `Runs:` (design §4.1, no double counting). Check: automated test. Evidence: [V-7](#verification-results).
+- [x] AC-6. The finding command writes one finding event with a stable finding ID, task ID, lane, phase, category, severity, a short problem description and a disposition. The category must be one of the design §4.2 categories. A missing required field or an unknown category is rejected with a message and nothing is written. Check: automated test. Evidence: [V-7](#verification-results).
+- [x] AC-7. Recording a later disposition or a confirmed root cause for an existing finding ID appends a new event. Earlier events for that finding stay unchanged. Check: automated test. Evidence: [V-7](#verification-results).
+- [x] AC-8. Nothing in the log is copied from prompts, transcripts, source code, environment variables or secrets. Events hold only fields parsed from the `Runs:` and Packet lines and the finding command's arguments. The default log location is ignored by Git, so after an import `git status --short` shows no new files. Check: automated test for field allow-listing; manual run of `git status --short` after an import. Evidence: [V-7](#verification-results), [V-10](#verification-results).
+- [ ] AC-9. Every event carries `schema_version`, `event_id`, `timestamp` and `event_type`. A short README next to the tool says what it records, where the log lives, how to run both commands, and that the log is local and git-ignored. Check: automated test for the common fields; README read by the developer. Evidence so far: [V-7](#verification-results) for the common fields; the README read by the developer is pending.
 
 ## Expected scope
 
@@ -44,7 +44,7 @@ The task record stays the human-readable source. The log is a derived companion 
 ## Execution approach
 
 - Lane: Standard, confirmed by the developer on 2026-12-17 ("Approve all three"). Consequence: an offline, opt-in developer tool that reads task files and writes a git-ignored local log. It changes no workflow gate, hook, skill or contract. Any step that needs one of those stops with `Reclassify: Controlled`.
-- Authorization: the developer asked to "Write Phase 1 task". Step 1 authorized on 2026-12-17 ("Implement step 1"), step 2 the same day ("Implement step 2"), on local branch `telemetry-phase-1` created at the developer's choice the same day.
+- Authorization: the developer asked to "Write Phase 1 task". Step 1 authorized on 2026-12-17 ("Implement step 1"), step 2 the same day ("Implement step 2"), and review fixes from `reviews/telemetry-phase-1-baseline-final.md` the same day ("Run review fixes"), on local branch `telemetry-phase-1` created at the developer's choice the same day.
 
 ## Decisions
 
@@ -145,51 +145,81 @@ Q-2 resolved for implementation: the uncommitted test deletions are outside the 
   - A `finding --id` event copies `project` and `task_id` from the original finding.
 - Attempt 1: the first finding CLI run failed because the repository root was looked up from the parent of the working directory. Fixed by passing the directory itself; reran green. A path bug, not a retry-budget concern.
 - Scope deviations: none.
-- Review triggers: more than about 400 changed lines · `git diff --stat cd363ce e0e8ad0 -- telemetry tests/telemetry` shows 426 insertions (191 code, 170 tests, 64 README), excluding the task record. Other triggers: none (no contract or manifest change, no weakened test, every changed behavior tested).
+- Review triggers: more than about 400 changed lines · `git diff --stat cd363ce e0e8ad0 -- telemetry tests/telemetry` shows 426 insertions (191 code, 170 tests, 64 README), excluding the task record. Demonstrably untested changed behavior · F-7 showed the AC-7 test could not fail if update values were lost (corrected by review fixes). Other triggers: none (no contract or manifest change, no weakened or deleted test).
+
+### Review fixes (reviews/telemetry-phase-1-baseline-final.md) — Fixed
+
+- Reviewed: `e0e8ad0e6e4af4a4545bc2fbb0201d4aca8242af` · Candidate: `e73a1615b891f464755b18de05e61eb4f1ed15f5` · Code of steps 1 and 2 changed.
+
+| Finding | Severity | Disposition | Change or evidence |
+|---|---|---|---|
+| F-1 | Blocker | Fixed | `parseTask` reads `First pass:` only from a `Usage:` line inside a `## Packet` section. Regression test `F-1` (V-8 red, V-7 green). |
+| F-2 | Blocker | Fixed | A run's ID now hashes its entry text and its repeat count among identical entries, not its file-wide position. Regression test `F-2` (V-8, V-7). |
+| F-3 | Blocker | Fixed | A bare `-` is a malformed entry: reported with its line, and the block continues. Regression test `F-3` (V-8, V-7). |
+| F-4 | Blocker | Fixed | `safeEvidence` keeps scheme, host and path of URL evidence; credentials, query and fragment are dropped. Regression test `F-4` (V-8, V-7); manual probe V-10. |
+| F-5 | Blocker | Fixed | `checked` trims values before the required check. Regression test `F-5` (V-8, V-7). |
+| F-6 | Major | Fixed | The default log is `<repository root>/telemetry/.local/events.jsonl`, per DEC-2. The tool refuses it unless `git check-ignore` confirms the path is ignored, and asks for `--log` otherwise. This replaces the step 1 assumption that put the log beside the tool. Regression test `F-6` (V-8, V-7); README updated. |
+| F-7 | Major | Fixed | The AC-7 test asserts the stored disposition and root-cause values and covers disposition-only and root-cause-only updates. It passed on the old code too (V-8), as expected for a test-gap finding. The `Review triggers` line in Step 2 now includes this trigger. |
+| F-8 | Major | Fixed | Record-only: AC-9 unchecked until the developer reads the README; Handoff corrected. |
+
+- Changed: `telemetry/telemetry.mjs`, `telemetry/README.md`, `tests/telemetry/telemetry.test.mjs` (6 regression tests and a stronger AC-7 test; 19 tests in total).
+- One existing assertion changed in meaning: the AC-5 test for invalid first-pass values now puts its line under a `## Packet` heading, because F-1 makes text outside the Packet ignored. The assertion is unchanged; the fixture follows the corrected rule.
+- Note: event IDs from logs written before these fixes do not match the new run IDs. Only throwaway probe logs existed, and they were deleted. The two red runs on the old code wrote 10 synthetic events to the old default log beside the tool; that log was deleted after V-10.
+- Attempts: none beyond the expected red runs. Scope deviations: none.
+- Proposed definition change from the review, not applied: say how AC-5 treats a first-pass review that is still `pending`. Owner: developer.
+- Review triggers at the new Candidate: more than about 400 changed lines (517 insertions in `telemetry/` and `tests/telemetry/` from `cd363ce`); demonstrably untested changed behavior (F-7, now fixed). Other triggers: none.
 
 Runs:
 - implementation step 1 · claude claude-opus-5-5/unknown · completed
 - implementation step 2 · claude claude-opus-5-5/unknown · completed
+- final review · codex gpt-6.2-sol/medium · completed · thread 01a28447-1b99-7d20-bf9c-69d0a638a229
+- review fixes · claude claude-opus-5-5/unknown · completed
 
 ## Verification results
 
 - **V-1 · Step 1 · telemetry tests** · 2026-12-17 · at `dd7104d` · `node --test "tests/telemetry/*.test.mjs"` from the repository root · Passed (9 tests: AC-1, AC-2 ×2, AC-3, AC-4, AC-5, AC-8/AC-9 field allow-list, CLI import, CLI missing file). Observer: Claude. Inputs are only committed files.
 - **V-2 · Step 1 · packaging check** · 2026-12-17 · at `dd7104d` · `node tests/packaging/check-plugins.mjs` · Passed. The working tree also held the developer's unrelated uncommitted `plugins/**` edits, which this check reads, so this result covers that tree rather than the clean Candidate.
-- **V-4 · Step 2 · telemetry tests** · 2026-12-17 · at `e0e8ad0` · `node --test "tests/telemetry/*.test.mjs"` from the repository root · Passed (13 tests; adds AC-6 ×2, AC-7, CLI finding). Observer: Claude. Inputs are only committed files. Supersedes V-1 for the final Candidate.
+- **V-7 · Review fixes · telemetry tests** · 2026-12-17 · at `e73a161` · `node --test "tests/telemetry/*.test.mjs"` from the repository root · Passed (19 tests). Observer: Claude. Inputs are only committed files. Current evidence for AC-1 to AC-8; supersedes V-4.
+- **V-8 · Review fixes · regression tests on unfixed code** · 2026-12-17 · tool at `e0e8ad0` (unchanged working copy) with the new tests · Failed as expected: exactly `F-1` to `F-6` (6 of 19); the strengthened AC-7 test passed.
+- **V-9 · Review fixes · packaging and whitespace** · 2026-12-17 · at `e73a161` · `node tests/packaging/check-plugins.mjs` passed (same caveat as V-2: unrelated uncommitted `plugins/**` edits in the tree); `git diff --check 1699ada e73a161` clean.
+- **V-10 · Review fixes · manual AC-8 probe** · 2026-12-17 · at `e73a161` · Imported a throwaway task file into the per-repository default log and recorded one finding. Output: 2 runs imported, the bare `-` reported at `:5`, 1 finding recorded. A signed URL with credentials was stored as `https://ci.example.test/a`. `git status --short -uall` was identical before and after; probe file and log deleted. Observer: Claude. Supersedes V-6.
+- **V-4 · Step 2 · telemetry tests** (stale after review fixes) · 2026-12-17 · at `e0e8ad0` · `node --test "tests/telemetry/*.test.mjs"` from the repository root · Passed (13 tests; adds AC-6 ×2, AC-7, CLI finding). Observer: Claude. Inputs are only committed files. Supersedes V-1 for the final Candidate.
 - **V-5 · Step 2 · packaging check** · 2026-12-17 · at `e0e8ad0` · `node tests/packaging/check-plugins.mjs` · Passed. Same caveat as V-2: the developer's unrelated uncommitted `plugins/**` edits were in the tree.
-- **V-6 · Step 2 · manual AC-8 probe** · 2026-12-17 · tool at `e0e8ad0` (identical content, run just before the commit) · Imported a throwaway `tasks/probe-manual.md` (2 runs and 1 malformed line) and recorded one finding into the default log. Output: 2 events imported, 1 warning at `:6`, 1 finding recorded, 3 lines in `telemetry/.local/events.jsonl`. `git status --short -uall` was identical before and after, apart from the probe file, which was removed. The probe log was deleted afterwards. Observer: Claude.
+- **V-6 · Step 2 · manual AC-8 probe** (stale after review fixes) · 2026-12-17 · tool at `e0e8ad0` (identical content, run just before the commit) · Imported a throwaway `tasks/probe-manual.md` (2 runs and 1 malformed line) and recorded one finding into the default log. Output: 2 events imported, 1 warning at `:6`, 1 finding recorded, 3 lines in `telemetry/.local/events.jsonl`. `git status --short -uall` was identical before and after, apart from the probe file, which was removed. The probe log was deleted afterwards. Observer: Claude.
 - **V-3 · Step 1 · log ignored** · 2026-12-17 · at `dd7104d` · `git check-ignore -v telemetry/.local/events.jsonl` · Matched `telemetry/.gitignore:1`. Partial evidence for AC-8; the manual `git status --short` after a real import is due in step 2.
 
 ## Remaining work
 
-- [ ] Final review (review trigger fired: about 426 changed lines). Run `/task:review tasks/telemetry-phase-1-baseline.md final` with Codex, the vendor that did not write the code, in a fresh read-only context. Then `/task:review-fixes` and a recheck if it has findings. The task cannot close before this.
+- [ ] Recheck (required: Standard with a fired review trigger): `/task:review tasks/telemetry-phase-1-baseline.md recheck reviews/telemetry-phase-1-baseline-final.md` by Codex with `--model gpt-6.2-sol`, in a fresh read-only context. The task cannot close before it.
+- [ ] Reviewer's proposed definition change: say how AC-5 treats a first-pass review that is still `pending` (the Packet allows only `yes`, `no`, `n/a`). Owner: developer.
 - [ ] Developer reads `telemetry/README.md` (AC-9 manual part).
 - [ ] Q-1: no verify entry point is named (`Verify: none named`). Owner: developer.
 - [ ] Push and a PR only on the developer's request. No CI is configured for this branch.
 
 ## Packet: telemetry-phase-1-baseline — Standard
-Candidate: e0e8ad0e6e4af4a4545bc2fbb0201d4aca8242af
+Candidate: e73a1615b891f464755b18de05e61eb4f1ed15f5
 CI: none
 
 | AC | Check | On Base (where needed) | On Candidate |
 |---|---|---|---|
-| AC-1 | `AC-1` test, CLI import test | n/a | Pass, [V-4](#verification-results) |
-| AC-2 | `AC-2` tests ×2, CLI re-import | n/a | Pass, [V-4](#verification-results) |
-| AC-3 | `AC-3` test | n/a | Pass, [V-4](#verification-results) |
-| AC-4 | `AC-4` test, CLI warning line | n/a | Pass, [V-4](#verification-results) |
-| AC-5 | `AC-5` test | n/a | Pass, [V-4](#verification-results) |
-| AC-6 | `AC-6` tests ×2, CLI finding test | n/a | Pass, [V-4](#verification-results) |
-| AC-7 | `AC-7` test | n/a | Pass, [V-4](#verification-results) |
-| AC-8 | Field allow-list test; manual probe and `git status` | n/a | Pass, [V-4, V-6](#verification-results) |
-| AC-9 | Common-field test; README | n/a | Pass, [V-4](#verification-results); README pending developer read |
+| AC-1 | `AC-1` test, CLI import test | n/a | Pass, [V-7](#verification-results) |
+| AC-2 | `AC-2` tests ×2, CLI re-import | n/a | Pass, [V-7](#verification-results) |
+| AC-3 | `AC-3` test | n/a | Pass, [V-7](#verification-results) |
+| AC-4 | `AC-4` test, CLI warning line | n/a | Pass, [V-7](#verification-results) |
+| AC-5 | `AC-5` test | n/a | Pass, [V-7](#verification-results) |
+| AC-6 | `AC-6` tests ×2, CLI finding test | n/a | Pass, [V-7](#verification-results) |
+| AC-7 | `AC-7` test | n/a | Pass, [V-7](#verification-results) |
+| AC-8 | Field allow-list test; manual probe and `git status` | n/a | Pass, [V-7, V-10](#verification-results) |
+| AC-9 | Common-field test; README | n/a | Partial: [V-7](#verification-results); README read pending (developer) |
 
 Risk paths and test integrity: none. No CI; all results are agent-reported and unverified by CI.
 Files outside plan: none
-Review triggers: more than about 400 changed lines · 426 insertions in `telemetry/` and `tests/telemetry/`
-Review: pending (Codex final review required)
-Usage: claude claude-opus-5-5/unknown × 2 · First pass: verify yes, review pending · Human minutes: not recorded
+Review triggers: more than about 400 changed lines · 517 insertions in `telemetry/` and `tests/telemetry/`; demonstrably untested changed behavior · F-7
+Review: Codex gpt-6.2-sol/medium (config default), final, gate outstanding: 5 Blockers, 3 Majors · [review](../reviews/telemetry-phase-1-baseline-final.md)
+- F-1 to F-8 → Fixed at `e73a161` ([Review fixes](#review-fixes-reviewstelemetry-phase-1-baseline-finalmd--fixed)); recheck pending
+Usage: claude claude-opus-5-5/unknown × 3, codex gpt-6.2-sol/medium × 1 · First pass: verify yes, review no · Human minutes: not recorded
 
 ### For the human
-- Decisions the spec didn't cover: the default log lives beside the tool (not in the task's repository); allowed values for severity, disposition and lane; the finding's project comes from the working directory's repository.
+- Decisions the spec didn't cover: the default log must be git-ignored in its repository or the tool refuses it; evidence URLs keep only scheme, host and path; allowed values for severity, disposition and lane; the finding's project comes from the working directory's repository.
 - Hunks to read first: `telemetry/telemetry.mjs`, `parseTask` (Runs parsing and event IDs) and `findingEvent` (validation).
 - Manual checks left: developer reads `telemetry/README.md`.
