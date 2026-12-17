@@ -3,9 +3,9 @@
 ## Handoff
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: step 0 (prerequisites); step 1 (runtime probe), with one finding: DEC-7
-Next: developer decides DEC-7 (how the opt-in folder becomes owner-only on Windows); then `/task:implementation tasks/telemetry-phase-2-usage-capture.md step 2` (Codex negative tests)
-Open: DEC-7 (blocks the Windows ACL fixtures in step 2 and steps 6 to 7); Q-7 (marketplace.json reconciliation before merge)
+Done: step 0 (prerequisites); step 1 (runtime probe); DEC-6 (a) and DEC-7 (a) approved
+Next: `/task:implementation tasks/telemetry-phase-2-usage-capture.md step 2`: a Codex write job in the worktree writes the FS-1 to FS-7 negative tests (red on Base except FS-6), after the approval comparison with `0b3f0f5`
+Open: step 2 authorization; Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -326,12 +326,12 @@ Assumptions: listed under Plan.
   - (c) Accept inherited ACLs on Windows and document the exposure; keep the POSIX mode check only.
   - Recommendation: (a). It matches AC-7 without relying on what the parent folder happens to grant. Codex sandboxes then cannot read the derived log, which no Codex job in this plan needs.
   - Approved: (a). It amends the Privacy bullet of revision 5: on Windows the tool sets owner-only ACLs on the folders it creates (`telemetry/.local/`, `~/.claude/telemetry/sessions/<session>/` where `$.fs` does not already), and still refuses an existing destination with broader access. Step 1 probe adds (g): the ACL of a file and folder created through `$.fs` on Windows. Steps 2 and 4 to 7 follow this rule.
-- **DEC-7 (pending, found in step 1 (g)):** how the opt-in folder becomes owner-only on Windows, since `$.fs` files inherit their parent's ACL and the module cannot set one. Options:
+- **DEC-7 (approved 2026-12-17, developer in chat: "Approve option (a)"; found in step 1 (g)):** how the opt-in folder becomes owner-only on Windows, since `$.fs` files inherit their parent's ACL and the module cannot set one. Options:
   - (a) An `enable` command in `telemetry.mjs` is the documented way to opt in: it creates `~/.claude/telemetry/sessions/` and sets an owner-only, inheritable ACL on it (`icacls /inheritance:r /grant:r <user>:(OI)(CI)F SYSTEM:(OI)(CI)F Administrators:(OI)(CI)F`), so every sidecar inherits it. The module needs no ACL call. `usage` checks that folder's ACL before reading and warns when it is broader (for a folder made by hand), and `disable` removes it. Tests: enable on a temp folder gives the owner-only ACL; a broader folder gets the warning.
   - (b) The module sets the ACL itself through `$.process` running `icacls` on the session folder before its first write. This adds a process call to every new session's hook path, and a failure there must still fail open.
   - (c) Accept the inherited ACL for sidecars and keep DEC-6 (a) for the derived log only.
   - Recommendation: (a). Opting in is already a deliberate act (DEC-5), the ACL is set once where it is inherited, and the hook path stays free of process calls.
-  - Blocks: the Windows ACL fixtures in step 2 (FS-5) and the module and importer work in steps 6 and 7. Steps 3 to 5 are not blocked.
+  - Approved: (a). It amends step 7 (adds `enable` and `disable` with their tests) and the Privacy bullet (sidecar privacy comes from the inherited ACL set by `enable`; the module sets none). Step 2's FS-5 fixtures follow this rule.
 - **Q-7:** any version bump lands in the worktree. The developer reconciles their uncommitted `marketplace.json` edit before merge.
 - **Risk:** the step 1 probe may disprove an API claim, which stops the task for a plan revision. The step 8 sessions cost real Claude and Codex usage, about two short multi-phase runs.
 
@@ -424,7 +424,7 @@ Assumptions: listed under Plan.
     - A-19: Claude bound as implementer.
     - A-20: README check in step 7.
 - Negative tests: pending (step 2, written by Codex).
-- Amendment after approval: DEC-6 (a), approved by the developer 2026-12-17. The step 2 comparison with `0b3f0f5` accepts this one difference.
+- Amendments after approval: DEC-6 (a) and DEC-7 (a), both approved by the developer 2026-12-17. The step 2 comparison with `0b3f0f5` accepts these differences only.
 - Developer approval of the audited task-file commit: **approved** 2026-12-17, developer in chat: "Approve 0b3f0f5". Approved commit: `0b3f0f5` (plan revision 5). Before step 2, compare the current steps with the approved commit, excluding statuses and the Files and Tests fields.
 
 ## Step results
@@ -484,6 +484,6 @@ Verification (step 1): every probe above was observed by Claude in this session 
 
 - [x] DEC-6: approved (a), 2026-12-17.
 - [x] Step 1 runtime probe: done 2026-12-17.
-- [ ] DEC-7: developer chooses how the opt-in folder becomes owner-only on Windows.
+- [x] DEC-7: approved (a), 2026-12-17.
 - [ ] Steps 2 to 9.
 - [ ] Q-7: reconcile the main checkout's uncommitted `marketplace.json` before merge.
