@@ -4,7 +4,7 @@
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
 Done: steps 0 to 9 (A-4 ruling and the step 9 launcher sub-check pending)
-Next: developer A-4 ruling; then the Controlled final review by Codex
+Next: /task:review-fixes with the final review; then the Codex recheck
 Open: Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
@@ -631,6 +631,16 @@ Verification (step 9), 2026-12-17:
     - Fix applied in `2c6fb33` (developer in chat, 2026-12-17: "Add the sentence"): the contract's `Runs` section now says an identifier you were not given is never written as `unknown`; excerpt synced; `node tests/packaging/check-plugins.mjs` Passed at `2c6fb33`. Not re-run with a live launcher.
 - **V-27 · Step 9 · full rollback** · `git revert` of every Phase 2 code commit (`25bfda6 e215dc6 57717a1 03d17e4 d06177d bad0583 0f001e5 b71cf6d`) in the full clone: the tree outside `tasks/` equals `24790c7`; Phase 1 tests Passed (21); a fresh log from the retained fixture is identical to the pinned importer's output on every field but `timestamp` · Passed.
 
+### Final review (Controlled) — Outstanding
+
+Reviewed: `6163384` · Reviewer: Codex `gpt-6.2-sol`/high, fresh read-only thread · Document: [reviews/telemetry-phase-2-usage-capture-final.md](../reviews/telemetry-phase-2-usage-capture-final.md) · 2026-12-17, developer in chat: "Run Codex final review".
+
+- Gate: outstanding. 15 findings: 10 Blocker (F-1 to F-10), 4 Major (F-11 to F-14), 1 Nit (F-15). A-4 reported, left with the developer.
+- Reviewer's test runs were partly blocked by `EPERM` on temp directories in its read-only sandbox (Node 16 passed, 29 blocked; module 6 passed, 13 blocked); not a result about the code.
+
+Runs:
+- final review · codex gpt-6.2-sol/high · completed (gate outstanding, 15 findings) · codex thread 01a28521-b482-7631-a9b2-078191e218d9
+
 ## Remaining work
 
 - [x] DEC-6: approved (a), 2026-12-17.
@@ -649,5 +659,6 @@ Verification (step 9), 2026-12-17:
 - [ ] Clean up `C:\Users\adria\projects\telemetry-step8\` and `telemetry-step9\` once the developer agrees.
 - [ ] Step 9: rollback check in a scratch clone.
 - [ ] POSIX run of the two FS-5 POSIX tests, owner: developer or CI.
-- [ ] Final review: `/task:review tasks/telemetry-phase-2-usage-capture.md final`, Codex, high effort, fresh context; then fixes and a recheck if it has findings.
+- [x] Final review run (gate outstanding, 15 findings).
+- [ ] `/task:review-fixes tasks/telemetry-phase-2-usage-capture.md reviews/telemetry-phase-2-usage-capture-final.md`, then the independent recheck by Codex at high effort.
 - [ ] Q-7: reconcile the main checkout's uncommitted `marketplace.json` before merge.
