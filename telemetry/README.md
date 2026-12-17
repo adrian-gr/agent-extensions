@@ -95,6 +95,20 @@ node telemetry/telemetry.mjs disable                         # stop collecting a
 - Claude usage is always `coverage: unverified`: a write that failed leaves no file, and nothing afterwards can tell. A failed write never changes the session; it adds one line to the debug log.
 - Pass `--dir <dir>` to any of the three to use another folder.
 
+### Per-turn report
+
+```sh
+node telemetry/telemetry.mjs report --session <session-id> [--sidecars <dir>]
+```
+
+Prints one row per turn of a session from its request files: requests, agents, input, output, cache read and cache write tokens, the peak context of one request, and the request (`agent#index`) with the largest cache write and the largest output. It reads only; nothing is written to the log. Use it to find where a turn spent tokens:
+
+- Many requests in one turn: reads or checks that could have been batched or chained.
+- A large `max_write`: a big file or skill entered the context at that request.
+- A large `max_output`: generated text, such as a script that rewrote a file instead of an edit.
+
+The [Context economy](../plugins/task/references/workflow-contract.md#context-economy) rules in the task workflow address these. To see which tool call a request index made, look at that session's transcript yourself; the report never reads transcripts.
+
 ## Tests
 
 ```sh

@@ -456,6 +456,48 @@ function claudeSnapshot(session, { sidecars }, stats) {
   return { provider: 'claude', rows, totals, models, coverage: 'unverified', missing, reason: null };
 }
 
+// Per-turn view of one session's request files, for finding what a turn spent (read-only; nothing is
+// logged). Each request counts once by (agent, turnId, index), as in claudeSnapshot. Peak context is
+// the largest input + cache read + cache write of one request; max_write and max_output name the
+// request index where the most new context entered and the most output was generated.
+export function turnReport(sidecars, session) {
+  if (!UUID.test(session ?? '')) throw new Error('Give --session <session uuid>');
+  const dir = join(sidecars, session);
+  if (!existsSync(dir)) throw new Error(`${dir}: not found`);
+  const seen = new Set();
+  const turns = new Map();
+  for (const name of readdirSync(dir).sort()) {
+    if (!name.endsWith('.json')) continue;
+    let record;
+    try { record = JSON.parse(readFileSync(join(dir, name), 'utf8')); } catch { continue; }
+    if (!validRequest(record, session)) continue;
+    const id = `${record.agent}\n${record.turnId}\n${record.index}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const turn = turns.get(record.turnId) ?? { turn: record.turnId, first_at: record.at ?? null, agents: new Set(),
+      requests: 0, input: 0, output: 0, cache_read: 0, cache_write: 0, peak_context: 0,
+      max_write: null, max_output: null };
+    turns.set(record.turnId, turn);
+    turn.requests += 1;
+    turn.agents.add(record.agent);
+    if (record.at && (!turn.first_at || record.at < turn.first_at)) turn.first_at = record.at;
+    const u = record.usage;
+    if (!u) continue;
+    const [input, output, read, write] = ['input_tokens', 'output_tokens', 'cache_read_input_tokens',
+      'cache_creation_input_tokens'].map(field => count(u[field]) ?? 0);
+    turn.input += input;
+    turn.output += output;
+    turn.cache_read += read;
+    turn.cache_write += write;
+    turn.peak_context = Math.max(turn.peak_context, input + read + write);
+    const at = `${record.agent}#${record.index}`;
+    if (!turn.max_write || write > turn.max_write.tokens) turn.max_write = { at, tokens: write };
+    if (!turn.max_output || output > turn.max_output.tokens) turn.max_output = { at, tokens: output };
+  }
+  return [...turns.values()].sort((a, b) => String(a.first_at).localeCompare(String(b.first_at)))
+    .map(turn => ({ ...turn, agents: [...turn.agents].sort() }));
+}
+
 // Key order does not matter when comparing snapshots.
 const canon = value => JSON.stringify(value, (_, item) => (item && typeof item === 'object' && !Array.isArray(item)
   ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item));
@@ -548,6 +590,7 @@ const usage = `Usage:
   node telemetry/telemetry.mjs import <task.md>... [--log <file>]
   node telemetry/telemetry.mjs usage <task.md>... [--log <file>] [--sidecars <dir>]
     [--codex-sessions <dir>] [--codex-home <dir>]
+  node telemetry/telemetry.mjs report --session <id> [--sidecars <dir>]
   node telemetry/telemetry.mjs enable|disable [--dir <dir>]
   node telemetry/telemetry.mjs prune --older-than <days> [--dir <dir>]
   node telemetry/telemetry.mjs finding --task <path> --lane <lane> --phase <phase> --category <category>
@@ -576,6 +619,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       importTasks(files, explicitLog);
     } else if (command === 'usage' && files.length) {
       usageTasks(files, explicitLog, options);
+    } else if (command === 'report' && !files.length) {
+      const rows = turnReport(usageSources(options).sidecars, options.session);
+      console.table(rows.map(({ turn, first_at, agents, max_write, max_output, ...counts }) => ({
+        turn: turn.slice(0, 8), first_at, agents: agents.join(','), ...counts,
+        max_write: max_write && `${max_write.tokens} @${max_write.at}`,
+        max_output: max_output && `${max_output.tokens} @${max_output.at}`,
+      })));
     } else if (command === 'enable' && !files.length) {
       const dir = resolve(options.dir ?? defaultSessions());
       refuseLink(dir);

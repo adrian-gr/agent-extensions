@@ -41,6 +41,7 @@ This is an optional phase of the task workflow, used when a review has produced 
 10. **Keep the record true.** A fix can make earlier evidence stale (see Recording). Don't leave a status, a checkbox or a passed check that the new code no longer supports.
 11. **The review document is read-only.** For Standard and Controlled, commit the scoped fixes separately from the task record under the implementation skill's branch and authorization rules. A record-only fix keeps the existing Candidate. For Lightweight use the one scoped commit and result line in [Task phases](../../references/workflow-contract.md#task-phases). Running this skill authorizes those local commits. Don't push, amend, rewrite history or open a pull request unless the developer or `AGENTS.md` says to.
 12. **Keep it lean.** No implementation code in the task file. Link to the owning docs instead of copying them.
+13. **Spend context deliberately.** Follow [Context economy](../../references/workflow-contract.md#context-economy): batch reads, chain checks, and edit the task record in place.
 
 ## Process
 
