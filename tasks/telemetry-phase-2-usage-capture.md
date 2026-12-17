@@ -3,9 +3,9 @@
 ## Handoff
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: steps 0 to 5
-Next: step 6 (telemetry module)
-Open: Q-7 (marketplace.json reconciliation before merge)
+Done: steps 0 to 5; step 6 blocked (DEC-8)
+Next: developer decides DEC-8 (how the telemetry hooks ship beside the band); then step 6 again
+Open: DEC-8 (blocks steps 6 to 9); Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -332,6 +332,12 @@ Assumptions: listed under Plan.
   - (c) Accept the inherited ACL for sidecars and keep DEC-6 (a) for the derived log only.
   - Recommendation: (a). Opting in is already a deliberate act (DEC-5), the ACL is set once where it is inherited, and the hook path stays free of process calls.
   - Approved: (a). It amends step 7 (adds `enable` and `disable` with their tests) and the Privacy bullet (sidecar privacy comes from the inherited ACL set by `enable`; the module sets none). Step 2's FS-5 fixtures follow this rule.
+- **DEC-8 (pending, found in step 6):** how the telemetry hooks ship, given that a plugin loads one hooks module and registers `prompt.submit` once. Options:
+  - (a) One entry module, `hooks/register.ts`, registers the band and the telemetry `turn.step` hook. The band's existing `prompt.submit` hook also appends the telemetry session line when collection is on, with the same fail-open rule. Changes: about 10 lines in `band/register.tsx`, the entry file, `claude-band.json` naming it. The FS-7 Node test (which pins the manifest listing and a `prompt.submit` call in the telemetry file) must be adapted; Codex adapts it in a follow-up write job so test authorship stays separate.
+  - (b) A separate plugin, `plugins/telemetry-capture`, with its own module and both hooks; the band is untouched. Adds a catalog entry to `marketplace.json` (Q-7: the developer's uncommitted edit), a second install, and moves the module tests; FS-7 paths change.
+  - (c) Drop the `prompt.submit` line: the module records only `turn.step`, and the launcher gets its session ID another way. No other way is known, so Claude Runs lines could not carry `claude session <id>` and DEC-1 (c) would not hold.
+  - Recommendation: (a). It is the smallest change, keeps one plugin and needs no catalog edit; the band's decisions stay tested by FS-7.
+  - Blocks: steps 6 to 9.
 - **Q-7:** any version bump lands in the worktree. The developer reconciles their uncommitted `marketplace.json` edit before merge.
 - **Risk:** the step 1 probe may disprove an API claim, which stops the task for a plan revision. The step 8 sessions cost real Claude and Codex usage, about two short multi-phase runs.
 
@@ -549,11 +555,29 @@ Verification (step 5), worktree, 2026-12-17, at `d06177d`:
 - **V-12 · Step 5 · Codex negative tests** · `node --test --test-name-pattern="Codex|cumulative|coverage alone|unreadable" "tests/telemetry/phase2.test.mjs"` · Passed (6: FS-2 cumulative, FS-3 coverage-only, FS-4 id_mismatch, ambiguous, not_found, unreadable).
 - **V-13 · Step 5 · Phase 1 and implementer tests** · `node --test "tests/telemetry/telemetry.test.mjs"` · Passed (23).
 
+### Step 6 — Telemetry module: Blocked (DEC-8)
+
+Base: `10b7622` · Candidate: none (blocked before the code commit). Authorization: developer in chat, 2026-12-17: "Steps 3 to 7".
+
+- Written, uncommitted, in the worktree:
+  - `plugins/codex-collaborator/hooks/telemetry/register.ts`: the module as planned (opt-in by folder, validated identifiers, hashed names, temp then rename, `yield* next(e)`, fixed debug lines, `prompt.submit` context line, no `tool.call` hook).
+  - `plugins/codex-collaborator/hooks/register.ts` and `claude-band.json` pointing at it: an experiment that registers the band and the telemetry module from one entry.
+- **Blocker, two engine rules the plan did not know (engine 2.1.347):**
+  1. `claude plugin validate`: "hooks.json `modules` names one hooks module per plugin; a second entry is refused". Listing `./telemetry/register.ts` beside the band (the plan, and the FS-7 Node test) is refused.
+  2. With one entry registering both: "on("prompt.submit") is registered twice without a matcher; the first is at band/register.tsx:86". The module does not load, so the band's own tests fail too.
+- No workaround was committed. Recorded as DEC-8, pending. Step 7 depends on step 6 and was not started; the run stopped here.
+
+Verification (step 6), worktree, 2026-12-17, uncommitted tree on `10b7622`:
+- **V-14 · Step 6 · validate, module beside the band** · `claude.exe plugin validate plugins/codex-collaborator` · Failed: one hooks module per plugin.
+- **V-15 · Step 6 · module suite, one entry for both** · `claude.exe plugin test plugins/codex-collaborator` · 6 band tests pass; 3 band tests and all 10 telemetry tests fail on load: `prompt.submit` registered twice.
+
 ## Remaining work
 
 - [x] DEC-6: approved (a), 2026-12-17.
 - [x] Step 1 runtime probe: done 2026-12-17.
 - [x] DEC-7: approved (a), 2026-12-17.
 - [x] Step 2: negative tests committed (`b71cf6d`).
-- [ ] Steps 3 to 9, by Claude. Step 4 adds an `import` stderr test (no line bodies).
+- [x] Steps 3 to 5 (`0f001e5`, `bad0583`, `d06177d`).
+- [ ] DEC-8: developer decides how the telemetry hooks ship (step 6 blocked).
+- [ ] Steps 6 to 9, by Claude. Step 4 adds an `import` stderr test (no line bodies).
 - [ ] Q-7: reconcile the main checkout's uncommitted `marketplace.json` before merge.
