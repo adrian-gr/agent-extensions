@@ -43,6 +43,7 @@ for the outcome. The remaining steps apply to Standard and Controlled.
 8. **Leave nothing temporary.** Before the code commit, remove debug output, diagnostics, commented-out code and stray TODOs.
 9. **Keep the task record true.** Update only the parts that implementation owns (see Recording below). Don't edit other developer-authored sections or other steps' rows. Propose those changes in the report.
 10. **Follow the lane; never lower it.** The lane is the first line of Execution Approach, or the template's lane field. A Controlled task needs the gate in Phase 1 before any edit, and each failure scenario in the definition needs its negative test (denied, invalid or failure case) from the approved plan. Those tests are written by the vendor that didn't implement, or approved by the developer as written: record each in Step Results as `Negative test: <test> · written by <vendor> | approved by developer | approval pending`. If the work shows a higher consequence than the lane (the "local" helper also computes invoice totals), stop: set the step to `Blocked`, add `Reclassify: <lane> · <reason>` with the evidence (path and symbol) to Risks / Decisions as pending, and report. Only the developer lowers a lane, with the reason on record.
+11. **Spend context deliberately.** Follow [Context economy](../../references/workflow-contract.md#context-economy): batch reads, chain checks, and edit the task record in place.
 
 ## Process
 

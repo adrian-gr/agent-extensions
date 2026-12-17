@@ -882,3 +882,24 @@ test('FS-6: enriching a line adds one run and leaves the old event IDs intact', 
   assert.equal(events.at(-1).outcome, 'completed');
   assert.ok(original.every(event => event.event_id !== events.at(-1).event_id));
 });
+
+test('report: groups requests by turn, counts each once and names the largest write and output', t => {
+  const s = scratch(t);
+  const usage = (input, output, read, write) => ({ input_tokens: input, output_tokens: output,
+    cache_read_input_tokens: read, cache_creation_input_tokens: write });
+  const base = { agent: 'main', model: 'claude-opus-5-5', effort: 'medium' };
+  sidecar(s, { ...base, turnId: 'turn-a', index: 0, usage: usage(2, 100, 1000, 500) });
+  sidecar(s, { ...base, turnId: 'turn-a', index: 1, usage: usage(1, 900, 2000, 50) });
+  sidecar(s, { ...base, turnId: 'turn-a', index: 1, usage: usage(1, 900, 2000, 50) }, session, `${'c'.repeat(64)}.json`);
+  sidecar(s, { ...base, agent: 'sub1', turnId: 'turn-a', index: 0, usage: null });
+  sidecar(s, { ...base, turnId: 'turn-b', index: 0, usage: usage(3, 10, 4000, 0) });
+  const [a, b] = telemetry.turnReport(s.sidecars, session);
+  assert.deepEqual(a, {
+    turn: 'turn-a', first_at: at, agents: ['main', 'sub1'], requests: 3, input: 3, output: 1000,
+    cache_read: 3000, cache_write: 550, peak_context: 2051,
+    max_write: { at: 'main#0', tokens: 500 }, max_output: { at: 'main#1', tokens: 900 } });
+  assert.equal(b.turn, 'turn-b');
+  assert.throws(() => telemetry.turnReport(s.sidecars, 'not-a-uuid'), /--session/);
+  const cli = ok(s.command('report', '--session', session, '--sidecars', s.sidecars));
+  assert.match(cli.stdout, /turn-a/);
+});

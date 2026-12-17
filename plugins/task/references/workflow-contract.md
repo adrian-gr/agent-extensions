@@ -188,6 +188,22 @@ Without a fast form, use the affected tests `TESTING.md` names. Without any entr
 point, use the commands `TESTING.md` names and record `Verify: none named` in
 Remaining Work as a gap for the developer. Never invent a command.
 
+## Context economy
+
+Every model request re-reads the whole conversation, so each round trip and
+each large read is paid again by every later request in the run.
+
+- Batch independent reads and searches into one message. Chain sequential
+  commands that need no judgment between them into one command, for example
+  format, the fast form of Verify and `git add`.
+- Read the task file once per run. After that, find a section by its heading
+  and read only that range. Read long code and test files by the ranges the step
+  or finding points to.
+- Update the task record with targeted edits to the sections that change. Never
+  generate a script that rewrites the task file.
+- Keep command output and logs out of the task file: link the evidence and
+  state the result in one line.
+
 ## Handoff block
 
 Read this block first for definition resume, investigation, implementation,
