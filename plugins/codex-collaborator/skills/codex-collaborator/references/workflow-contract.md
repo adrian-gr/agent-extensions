@@ -267,9 +267,10 @@ recorded:
   context, present only while collection is on. A subagent run adds
   `agent <agent-id>` from its Agent tool record.
 
-Leave out an identifier you were not given; never guess one. One malformed
-identifier drops the line's whole field 4 from telemetry. The importer reads
-identifiers from the task file, before it reduces field 4 to its link.
+Leave out an identifier you were not given; never guess one, and never write
+`unknown` in its place. One malformed identifier drops the line's whole field 4
+from telemetry. The importer reads identifiers from the task file, before it
+reduces field 4 to its link.
 
 Record each actual invocation once. Leave ambiguous jobs pending, reuse the
 existing entry for replayed notifications and preserve legacy entries. Use
