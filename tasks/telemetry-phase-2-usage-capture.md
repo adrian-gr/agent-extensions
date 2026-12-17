@@ -2,10 +2,10 @@
 
 ## Handoff
 
-Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: steps 0 to 9 (A-4 ruling and the step 9 launcher sub-check pending)
-Next: /task:review-fixes with the final review; then the Codex recheck
-Open: Q-7 (marketplace.json reconciliation before merge)
+Lane: Controlled   Base: 24790c7   Candidate: 86ff993   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
+Done: steps 0 to 9; final review (15 findings); review fixes (13 fixed, F-10 blocked on a live session, F-13 launcher part with it)
+Next: `/task:review tasks/telemetry-phase-2-usage-capture.md recheck reviews/telemetry-phase-2-usage-capture-final.md` by Codex gpt-6.2-sol at high effort, fresh context
+Open: A-4 ruling; F-10 live launcher session (developer); AC-1 developer read of telemetry/providers.md; POSIX run of the two FS-5 tests; Q-7 marketplace.json; scratch folder cleanup
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -429,7 +429,7 @@ Assumptions: listed under Plan.
     - A-18: probe (f); projected transcript comparison.
     - A-19: Claude bound as implementer.
     - A-20: README check in step 7.
-- Negative tests: pending (step 2, written by Codex).
+- Negative tests: written by Codex (`b71cf6d`, adapted `57717a1`; review-fix regression tests `8150d7f`). None written by Claude.
 - Amendments after approval: DEC-6 (a), DEC-7 (a) and DEC-8 (a), all approved by the developer 2026-12-17.
 - Developer approval of the audited task-file commit: **approved** 2026-12-17, developer in chat: "Approve 0b3f0f5". Approved commit: `0b3f0f5` (plan revision 5). Before step 2, compare the current steps with the approved commit, excluding statuses and the Files and Tests fields.
 
@@ -601,7 +601,7 @@ Base: `755f606` · Candidate: `25bfda6`. Authorization: developer in chat, 2026-
 - Real sessions: prepared, to be run by the developer. Setup script and runbook are in the session scratchpad (`step8-setup.ps1`, `step8-runbook.md`). Sessions 1 and 2 use fixed IDs (`--session-id`) so the session 2 fault file can be created in advance, and `--debug-file` captures the write failures.
 - Plan adaptation (DEC-8 (a)): the A-16 session can't use a plugin copy that "omits the telemetry module" in `claude-band.json`, because the session line now rides on the band's hook. It runs with collection off instead (after `disable`), which gives the same condition: no session ID reaches the launcher.
 - Plan amendment (developer in chat, 2026-12-17: "Accept unreadable"): the fault session's Claude key is expected as `null` with reason `unreadable`, not `not_found`. The injected fault is a regular file where the session folder belongs; the importer finds it and cannot list it. `not_found` stays the reason when no folder exists. No code change.
-- Open risk: whether `--plugin-dir` replaces the installed `codex-collaborator` and `task` plugins of the same name is not verified. The runbook's first prompt checks it and stops if both load.
+- `--plugin-dir` replaces the installed `codex-collaborator` and `task` plugins of the same name: verified in V-25 (debug log).
 
 Verification (step 8), worktree, 2026-12-17, at `25bfda6`:
 - **V-23 · Step 8 · contract sync and packaging** · `node tests/packaging/check-plugins.mjs` · Passed.
@@ -641,24 +641,71 @@ Reviewed: `6163384` · Reviewer: Codex `gpt-6.2-sol`/high, fresh read-only threa
 Runs:
 - final review · codex gpt-6.2-sol/high · completed (gate outstanding, 15 findings) · codex thread 01a28521-b482-7631-a9b2-078191e218d9
 
+### Review fixes (reviews/telemetry-phase-2-usage-capture-final.md) — 13 fixed, 1 blocked, 1 partly blocked
+
+Reviewed: `6163384` · Candidate: `86ff993` (code), tests `8150d7f` · Authorization: developer in chat, 2026-12-17: "Run review fixes". Steps changed: 4, 5, 6, 7 (code), 3 (provider note), 7 (README).
+
+| Finding | Severity | Disposition | Change or evidence |
+|---|---|---|---|
+| F-1 | Blocker | Fixed | `refuseLink` checks the folder and every ancestor up to the home or temp folder, dangling links included (`telemetry.mjs`). Tests: six F-1 cases. |
+| F-2 | Blocker | Fixed | `prune` selects only `<uuid>/<64 hex>.json[.<suffix>.tmp]` directly under the folder. Test: F-2. |
+| F-3 | Blocker | Fixed | `makePrivateDir` runs `icacls /reset` first, then verifies with `broaderAccess` and refuses; `broaderAccess` stops on any error and refuses (`acl_unreadable`). Tests: two F-3 (Windows). |
+| F-4 | Blocker | Fixed | `note()` makes both diagnostics best-effort (sync throw and rejection). Tests: four F-4 module cases. |
+| F-5 | Blocker | Fixed | Null-prototype rows; agent and turn IDs must be strings, in the importer and the writer. Tests: three F-5. |
+| F-6 | Blocker | Fixed | `summarize` derives sharing from distinct `run_event_id`s. Test: F-6. |
+| F-7 | Blocker | Fixed | A request file that can't be read makes the key `unreadable`; unparseable JSON stays invalid. Tests: three F-7. |
+| F-8 | Blocker | Fixed | Unknown Codex record types are counted (`U unknown record type(s) skipped` on the summary line), never stored. Test: F-8; the FS-3 summary assertion changed format only. |
+| F-9 | Blocker | Fixed | Identifiers come only from the leading `; `-separated segments; parsing stops at the first other segment; a bare `;` does not separate. Tests: four F-9. |
+| F-10 | Blocker | Blocked | Needs a live launcher session on the current contract (`2c6fb33`): the healthy case with a main-run line, case 44 replay, case 45. Owner: developer. |
+| F-11 | Major | Fixed | `providers.md`: Codex CLI 0.169.0, Claude transcript path, sidecar retention, native retention unknown, unknown record types, unreadable requests. AC-1 still needs the developer's read. |
+| F-12 | Major | Fixed | Codex tightened the sidecar ACL warning and prune link-refusal tests. Both already passed on the old code: the behavior held; the tests now prove it. |
+| F-13 | Major | Fixed, launcher part blocked | Rollbacks re-run from `86ff993` (V-30). Integration rollback restores the integration paths to Base, including the contract sentence and the module test. The launcher sub-check goes with F-10. |
+| F-14 | Major | Fixed | Handoff, Approval Record, step 8 risk line, Remaining work and a Packet refreshed in this record. |
+| F-15 | Nit | Fixed | Trailing blank line removed by Codex (`8150d7f`); `git diff --check` clean at `86ff993`. |
+
+- Regression tests: written by Codex (thread `01a28529-2c90-7892-a01d-7daa0ea5cd6f`), run on the unfixed code by Claude.
+- Retry budget: one correction after the first full run (F-9 bare `;`), then green.
+
+Verification (review fixes), worktree, 2026-12-17:
+- **V-28 · Review fixes · red on old code** · regression tests against `301e7b1`'s production files (fixes stashed) · Failed as expected: Node 20 failed (F-1 ×6, F-2, F-3 ×2, F-5 ×3, F-6, F-7 ×2, F-8, F-9 ×3, FS-3 format), module 4 failed (F-4).
+- **V-29 · Review fixes · full suites** · at `86ff993` · `node --test "tests/telemetry/*.test.mjs"` Passed (66), skipped 2 (POSIX); `claude.exe plugin test plugins/codex-collaborator` Passed (23); `plugin validate` Passed with warnings; `node tests/packaging/check-plugins.mjs` Passed; `git diff --check` clean.
+- **V-30 · Review fixes · rollbacks from `86ff993`** · scratch `C:\Users\adria\projects\telemetry-step9b\`: integration (plugin and contract paths restored to Base): manifest names only the band, `validate` lists only the band's hooks, band tests Passed (9), packaging Passed, Phase 1 tests Passed (24), retained fixture import identical to the pinned importer (4 events, stable fields). Full (code restored to Base outside `tasks/` and `reviews/`): identical to Base, Phase 1 tests Passed (21), fixture import identical. Launcher sub-check: pending with F-10.
+
+## Packet: telemetry-phase-2-usage-capture — Controlled
+Candidate: `86ff993`
+CI: none configured; local checks V-29.
+
+| AC | Check | On Base (where needed) | On Candidate |
+|---|---|---|---|
+| AC-1 | Developer reads `telemetry/providers.md` | n/a | Pending (developer) |
+| AC-2 | Codex adapter tests; V-25 real threads | red (V-6) | V-29, V-25 |
+| AC-3 | Claude writer and adapter tests; V-25 session 1 | red (V-6, V-7) | V-29, V-25 |
+| AC-4 | Rows, keys, sharing tests | red (V-6) | V-29 |
+| AC-5 | Missing-data tests | red (V-6) | V-29, V-25 session 2 and 3 |
+| AC-6 | Snapshot tests; README check | red (V-6) | V-29 |
+| AC-7 | Privacy and ACL tests | red (V-6) | V-29 (Windows); POSIX pending |
+| AC-8 | Parser tests; evals 44, 45; live launcher | Phase 1 green (V-3) | V-29; live launcher pending (F-10) |
+| AC-9 | Fault tests; V-25 session 2 | red (V-7) | V-29, V-25; A-4 pending |
+
+Risk paths and test integrity: ACL and deletion code (`telemetry.mjs`), shared plugin hooks; no test weakened (V-28, final review scope section).
+Files outside plan: `hooks/register.ts`, `hooks/band/register.tsx` (DEC-8 (a), approved).
+Review triggers: Controlled, always required.
+Review: final review outstanding (15 findings); fixes done; recheck pending.
+Usage: Runs lines in the Step results sections.
+- F-1 to F-9, F-11, F-12, F-14, F-15 → fixed. F-10 → blocked (developer live session). F-13 → fixed, launcher part blocked with F-10.
+
+### For the human
+- Decisions the spec didn't cover: A-4 (review wording across sessions).
+- Hunks to read first: `telemetry/telemetry.mjs` `refuseLink`, `prune`, `makePrivateDir`, `broaderAccess`.
+- Manual checks left: AC-1 read; F-10 live launcher session; POSIX FS-5 run.
+
 ## Remaining work
 
-- [x] DEC-6: approved (a), 2026-12-17.
-- [x] Step 1 runtime probe: done 2026-12-17.
-- [x] DEC-7: approved (a), 2026-12-17.
-- [x] Step 2: negative tests committed (`b71cf6d`).
-- [x] Steps 3 to 5 (`0f001e5`, `bad0583`, `d06177d`).
-- [x] DEC-8: approved (a), 2026-12-17.
-- [x] Step 6 (`03d17e4`, tests `57717a1`).
-- [x] Step 7 (`e215dc6`).
-- [x] Step 8 contract and evals (`25bfda6`).
-- [x] Step 8 real sessions (V-25).
+- [ ] Recheck: `/task:review tasks/telemetry-phase-2-usage-capture.md recheck reviews/telemetry-phase-2-usage-capture-final.md`, Codex gpt-6.2-sol, high effort, fresh context.
 - [ ] A-4: developer ruling on the review-record check (gate and finding IDs match, wording not byte-identical).
-- [x] Step 9 launcher finding: contract clarified (`2c6fb33`).
-- [ ] Integration rollback note: also remove `hooks/telemetry/register.test.ts`.
-- [ ] Clean up `C:\Users\adria\projects\telemetry-step8\` and `telemetry-step9\` once the developer agrees.
-- [ ] Step 9: rollback check in a scratch clone.
-- [ ] POSIX run of the two FS-5 POSIX tests, owner: developer or CI.
-- [x] Final review run (gate outstanding, 15 findings).
-- [ ] `/task:review-fixes tasks/telemetry-phase-2-usage-capture.md reviews/telemetry-phase-2-usage-capture-final.md`, then the independent recheck by Codex at high effort.
+- [ ] F-10: a live launcher session on the current contract (healthy case with the main-run line, case 44 replay, case 45), plus the rollback launcher sub-check. Owner: developer.
+- [ ] AC-1: developer reads `telemetry/providers.md`.
+- [ ] POSIX run of the two FS-5 POSIX tests. Owner: developer or CI.
 - [ ] Q-7: reconcile the main checkout's uncommitted `marketplace.json` before merge.
+- [ ] Clean up `C:\Users\adria\projects\telemetry-step8\`, `telemetry-step9\` and `telemetry-step9b\` once the developer agrees.
+- Done: DEC-6, DEC-7, DEC-8; steps 0 to 9; final review; review fixes (`8150d7f`, `86ff993`).
