@@ -79,6 +79,9 @@ the Claude manifest and marketplace entry.
 
 ## Maintainer checks
 
+The [43 collaborator evaluation cases](tests/fixtures/plugin-workflows/collaborator-evals.md)
+define the scenarios and expected outcomes for paired host runs in scratch checkouts.
+
 Edit the canonical workflow contract in `plugins/task/references/`. The standalone
 collaborator keeps a generated excerpt at its existing reference path. Generate
 it after policy edits, then run the package check, Claude validation, hook tests

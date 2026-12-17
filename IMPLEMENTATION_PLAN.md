@@ -33,7 +33,7 @@ These are proposed defaults for the implementation tasks. Any change to their sc
 
 `S` · Enabler · Review B1–B12 · Depends on none
 
-- **Add** `tests/fixtures/plugin-workflows/README.md` and the minimal task, review and prototype inputs under that directory. Use small consumer-representative examples of full and one-cycle task records, a legacy review-fixes record, an audited plan updated by a waiver, and a dirty Git review. Use the current collaborator [eval cases](plugins/codex-collaborator/skills/codex-collaborator/references/evals.md) for existing host scenarios. Keep fixtures and expected outcomes outside shipped skill folders.
+- **Add** `tests/fixtures/plugin-workflows/README.md` and the minimal task, review and prototype inputs under that directory. Use small consumer-representative examples of full and one-cycle task records, a legacy review-fixes record, an audited plan updated by a waiver, and a dirty Git review. Use the collaborator [eval cases](tests/fixtures/plugin-workflows/collaborator-evals.md) for existing host scenarios. Keep fixtures and expected outcomes outside shipped skill folders.
 - **Acceptance and regression tests** Reproduce the review's R1/R4/R6/R9 starter failures and dirty-Git offset in isolated fixtures. Record the expected outcomes separately from the baseline observations. Save which cases require a browser, a real host or an external companion. Verify the fixtures contain fake data and can be reset independently. Run the lightweight fixture checks before landing each dependent task.
 
 ### S-002 · Correct evidence in the prototype starter
@@ -163,6 +163,8 @@ These are proposed defaults for the implementation tasks. Any change to their sc
 - **Acceptance and regression tests** Perform a small patch to an existing prototype without scaffolding a replacement, then build a fresh scoped demo from the starter. Check coverage invariants, role switching, mid-form redraw, history, short windows, focus and reduced motion. Verify the optional customization reference loads only where needed. Review B11–B12.
 
 ## Milestone 4 · Remove low-value prompt material
+
+See the [Milestone 4 regression fixtures](tests/fixtures/plugin-workflows/milestone-4.md) for scenarios and verification results.
 
 ### S-019 · Separate maintainer evals and UI dispatch instructions
 

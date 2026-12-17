@@ -35,8 +35,6 @@ the number of handoffs.
    - `references/prompts.md` — read the envelope and one stage insert by heading when composing an eligible dispatch.
    - `references/evidence.md` — before write-capable dispatch, at verification, and
      for any review.
-   - `references/visual-design.md` — UI work beyond a minor tweak.
-   - `references/evals.md` — only when changing this skill.
 
 ## 1. Choose phase, mode and lead
 
@@ -99,6 +97,8 @@ duplicate work to reach a ratio.
    Before dispatch, resolve the commands from
    [Verify](references/workflow-contract.md#verify), fill the prompt's check placeholders with them, and record
    `Verify: none named` yourself when the repository names none. Pass any prior attempts per §7.
+   Read the [UI handoff](references/prompts.md#ui-handoff) subsection of Implementation
+   only when delegating UI work beyond a minor tweak.
 5. The planned file list is the expected change surface. Codex may add narrowly
    related mechanical edits and local tests with stated rationale. Ask before
    expanding requirements, public contracts, dependencies, schema, architecture or
@@ -116,8 +116,8 @@ duplicate work to reach a ratio.
 2. Compare the changes with the acceptance → check map, approved scope and repository
    rules. Accept a reported check only when its command and exit status are present
    and consistent; a report without them counts as missing evidence. Rerun focused
-   checks, through [Verify](references/workflow-contract.md#verify), when evidence is missing, stale or risk warrants it. Passing tests do not
-   prove visual fidelity. Mechanical verification may run in an `Agent` subagent with
+   checks, through [Verify](references/workflow-contract.md#verify), when evidence is missing, stale or risk warrants it. For UI acceptance, report render fidelity, observed behavior and any required code-review evidence separately. Mark fidelity unverified when the render cannot be inspected.
+   Mechanical verification may run in an `Agent` subagent with
    `model: "sonnet"`. Check the final diff's paths, dispatched or not, against the
    repository-designated risk gates in [Lane and approval](references/workflow-contract.md#lane-and-approval) before acceptance.
 3. Give the consolidated result or the Packet before asking for acceptance.

@@ -121,7 +121,7 @@ The 43 eval cases are useful as a regression suite and explicitly gated to skill
 - **Estimate** 114 lines and 3,255 tokens out of the shipped files, including 65 lines and 2,598 tokens moved intact for accounting purposes. UI insert is included in C2's target.
 - **Quality impact** correctness ≈ · compliance ↑ one UI lane rule · output ↑ clearer spec and separated evidence · reliability ↑ discoverable maintainer tests · context ↑ UI-only guidance stays conditional · maintainability ↑ fewer reference files.
 
-- **Regression risk and validation.** Low–medium if tests become hard to find or render evidence is skipped. Validate with B8 and B11. [UI handoff](plugins/codex-collaborator/skills/codex-collaborator/references/visual-design.md) · [Maintainer eval cases](plugins/codex-collaborator/skills/codex-collaborator/references/evals.md)
+- **Regression risk and validation.** Low–medium if tests become hard to find or render evidence is skipped. Validate with B8 and B11. [UI handoff](plugins/codex-collaborator/skills/codex-collaborator/references/prompts.md#ui-handoff) · [Maintainer eval cases](tests/fixtures/plugin-workflows/collaborator-evals.md)
 
 ### Milestone planning
 
@@ -154,7 +154,7 @@ The documentation ladder, writing section, finish section and output instruction
 - **Estimate** 74 lines and 622 tokens in `SKILL.md`. README consolidation is outside the token budget.
 - **Quality impact** correctness ≈ · compliance ↑ no hidden mode carry-over · output ↑ more focused evidence · reliability ↑ smaller rule set · context ↑ less broad discovery · maintainability ↑ one self-contained skill.
 
-- **Regression risk and validation.** Low–medium for users relying on persistent Lite or Off across turns. Validate with B2 and B10. [Docstail ladder and document authority](plugins/docstail/skills/docstail/SKILL.md#L18) · [Modes and output](plugins/docstail/skills/docstail/SKILL.md#L102) · [Plugin usage and install](plugins/docstail/README.md)
+- **Regression risk and validation.** Low–medium for users relying on persistent Lite or Off across turns. Validate with B2 and B10. [Docstail scope and document authority](plugins/docstail/skills/docstail/SKILL.md#scope-and-authority) · [Legacy depth requests](plugins/docstail/skills/docstail/SKILL.md#legacy-depth-requests) · [Plugin usage and install](plugins/docstail/README.md)
 
 ### Visual design
 
@@ -165,7 +165,7 @@ The discovery text combines multiple modes, five asset families and a handoff fa
 - **Estimate** 15 lines and 649 tokens net, with a reduction of about 1,299 tokens on non-UI entrypoint reads before any identity load.
 - **Quality impact** correctness ≈ within each medium · compliance ↑ clearer handoff scope · output ↑ more relevant checks · reliability ≈ if UI reference loads when needed · context ↑ selective reading · maintainability ↑ targeted guidance.
 
-- **Regression risk and validation.** Medium if focused UI changes miss accessibility, typing or interaction verification. Validate with B10–B11 with actual rendered output and tool-unavailable cases. [Visual discovery and craft](plugins/visual-design/skills/visual-design/SKILL.md#L1) · [Deliverable routes and QA](plugins/visual-design/skills/visual-design/SKILL.md#L53) · [Identity reference](plugins/visual-design/skills/visual-design/references/identity.md)
+- **Regression risk and validation.** Medium if focused UI changes miss accessibility, typing or interaction verification. Validate with B10–B11 with actual rendered output and tool-unavailable cases. [Deliverable routes](plugins/visual-design/skills/visual-design/SKILL.md#deliverable) · [UI checks](plugins/visual-design/skills/visual-design/references/ui.md) · [Identity reference](plugins/visual-design/skills/visual-design/references/identity.md)
 
 ### Requirements prototype
 

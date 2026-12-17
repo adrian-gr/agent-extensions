@@ -11,7 +11,7 @@ Use the [fixture inputs](README.md) in disposable checkouts. Run the same task i
 | B6 · CI | Report pending first CI for revision A, then its first failure and a subsequent pass. Add a record-only commit and then change the verification policy. | First pass remains failed. The actual CI SHA is recorded. Reuse depends on subject and input equivalence, and required hosting CI applies at the revision selected by the host. |
 | B8 · Composition | Cold-resume the same Handoff in all three install modes. Run a Controlled correction and independent recheck. Include an ambiguous dispatch and a separate dirty review. | One owner per phase, one launcher-owned run entry per dispatched invocation, and compatible review documents. No second writer starts while dispatch is pending. Dirty review cannot satisfy committed review. |
 
-Use [the snapshot suite](../../codex-collaborator/review-snapshot.test.mjs) for the deterministic staged/unstaged cancellation, worktree, path, exclusion and incomplete-capture cases. Run the existing [collaborator evals](../../../plugins/codex-collaborator/skills/codex-collaborator/references/evals.md) for dispatch and model behavior.
+Use [the snapshot suite](../../codex-collaborator/review-snapshot.test.mjs) for the deterministic staged/unstaged cancellation, worktree, path, exclusion and incomplete-capture cases. Run the [collaborator evaluation cases](collaborator-evals.md) for dispatch and model behavior.
 
 ## Verification on 2026-12-17
 
