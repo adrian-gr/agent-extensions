@@ -3,8 +3,8 @@
 ## Handoff
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: steps 0 to 7
-Next: developer runs the step 8 sessions; then Claude compares and records them
+Done: steps 0 to 8 (A-4 ruling pending)
+Next: step 9 rollback check
 Open: Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
@@ -592,7 +592,7 @@ Verification (step 7), worktree, 2026-12-17, at `e215dc6`:
 - **V-22 · Step 7 · packaging** · `node tests/packaging/check-plugins.mjs` · Passed.
 - Not run: the two POSIX FS-5 tests (need a POSIX host); real sessions (step 8).
 
-### Step 8 — Contract, evals and launcher check: In progress (real sessions pending)
+### Step 8 — Contract, evals and launcher check: Implemented, one check partial (A-4 review wording)
 
 Base: `755f606` · Candidate: `25bfda6`. Authorization: developer in chat, 2026-12-17: "start step 8."
 
@@ -606,7 +606,13 @@ Base: `755f606` · Candidate: `25bfda6`. Authorization: developer in chat, 2026-
 Verification (step 8), worktree, 2026-12-17, at `25bfda6`:
 - **V-23 · Step 8 · contract sync and packaging** · `node tests/packaging/check-plugins.mjs` · Passed.
 - **V-24 · Step 8 · Node telemetry tests** · `node --test "tests/telemetry/*.test.mjs"` · Passed (45), skipped 2.
-- **V-25 · Step 8 · real sessions** · Pending · Owner: developer · Per the runbook.
+- **V-25 · Step 8 · real sessions** · 2026-12-17 · scratch clones of `25bfda6` plus fixtures under `C:\Users\adria\projects\telemetry-step8\`, engine 2.1.347, Claude Haiku 5.5, Codex `gpt-6.2-sol`/medium · run by the developer, compared by Claude:
+  - Loading: `--plugin-dir` overrides the installed `codex-collaborator` and `task` (debug log); the module loads with `turn.step`.
+  - Session 1 (`a8000001-…`, collection on): 40 request files (38 main, 2 subagent), no `.tmp`. Band denied `task` without `--prompt-file` and allowed it with one. `/task:implementation` blocked at the Controlled gate. Fixture test recorded 2/2. Review recorded: gate outstanding, F-1 Major open. `Runs:` lines carry two `codex thread` IDs and the subagent's `claude session …; agent …`; the main investigation run got no line (launcher omission, Haiku). `usage`: Claude rows `main` 38 and the subagent 2, coverage `unverified`; both Codex threads with totals, coverage `unknown`.
+  - Session 2 (`a8000002-…`, fault file): 26 `telemetry: turn.step write_failed` debug lines for 26 requests (24 main, 2 subagent); no request file. Band, gate and fixture test outcomes as in session 1. `Runs:` lines complete (main, subagent with agent, Codex thread, blocked implementation). `usage`: Codex counted; Claude key null with `unreadable` (amended expectation).
+  - A-4 review record: gate state and F-1 match; the `Review:` wording and extra findings differ (session 2 added F-2 from its own Codex review). Not byte-identical as the plan requires. Cause: the launcher model writes these lines in its own words; the fault changed only request-file writes. **Partial; developer ruling pending.**
+  - Session 3 (collection off, after `disable`): one `Runs:` line without an identifier; `usage` gives one link with `no_identifier` (A-16).
+  - Runbook fix: the usage log moved to an owner-only folder the tool creates (`usage-log\events.jsonl`), because `usage` correctly refused `telemetry-step8\` (`permissive_acl`).
 
 ## Remaining work
 
@@ -619,7 +625,9 @@ Verification (step 8), worktree, 2026-12-17, at `25bfda6`:
 - [x] Step 6 (`03d17e4`, tests `57717a1`).
 - [x] Step 7 (`e215dc6`).
 - [x] Step 8 contract and evals (`25bfda6`).
-- [ ] Step 8 real sessions (V-25), owner: developer, per the runbook.
+- [x] Step 8 real sessions (V-25).
+- [ ] A-4: developer ruling on the review-record check (gate and finding IDs match, wording not byte-identical).
+- [ ] Clean up `C:\Users\adria\projects\telemetry-step8\` once the developer agrees.
 - [ ] Step 9: rollback check in a scratch clone.
 - [ ] POSIX run of the two FS-5 POSIX tests, owner: developer or CI.
 - [ ] Final review: `/task:review tasks/telemetry-phase-2-usage-capture.md final`, Codex, high effort, fresh context; then fixes and a recheck if it has findings.
