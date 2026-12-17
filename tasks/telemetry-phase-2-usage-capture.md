@@ -3,9 +3,9 @@
 ## Handoff
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: step 0 (prerequisites); DEC-6 approved (a)
-Next: developer turns on session mods, then `/task:implementation tasks/telemetry-phase-2-usage-capture.md step 1` (probe (a) to (g))
-Open: step 1 needs session mods; Q-7 (marketplace.json reconciliation before merge)
+Done: step 0 (prerequisites); step 1 (runtime probe), with one finding: DEC-7
+Next: developer decides DEC-7 (how the opt-in folder becomes owner-only on Windows); then `/task:implementation tasks/telemetry-phase-2-usage-capture.md step 2` (Codex negative tests)
+Open: DEC-7 (blocks the Windows ACL fixtures in step 2 and steps 6 to 7); Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -326,6 +326,12 @@ Assumptions: listed under Plan.
   - (c) Accept inherited ACLs on Windows and document the exposure; keep the POSIX mode check only.
   - Recommendation: (a). It matches AC-7 without relying on what the parent folder happens to grant. Codex sandboxes then cannot read the derived log, which no Codex job in this plan needs.
   - Approved: (a). It amends the Privacy bullet of revision 5: on Windows the tool sets owner-only ACLs on the folders it creates (`telemetry/.local/`, `~/.claude/telemetry/sessions/<session>/` where `$.fs` does not already), and still refuses an existing destination with broader access. Step 1 probe adds (g): the ACL of a file and folder created through `$.fs` on Windows. Steps 2 and 4 to 7 follow this rule.
+- **DEC-7 (pending, found in step 1 (g)):** how the opt-in folder becomes owner-only on Windows, since `$.fs` files inherit their parent's ACL and the module cannot set one. Options:
+  - (a) An `enable` command in `telemetry.mjs` is the documented way to opt in: it creates `~/.claude/telemetry/sessions/` and sets an owner-only, inheritable ACL on it (`icacls /inheritance:r /grant:r <user>:(OI)(CI)F SYSTEM:(OI)(CI)F Administrators:(OI)(CI)F`), so every sidecar inherits it. The module needs no ACL call. `usage` checks that folder's ACL before reading and warns when it is broader (for a folder made by hand), and `disable` removes it. Tests: enable on a temp folder gives the owner-only ACL; a broader folder gets the warning.
+  - (b) The module sets the ACL itself through `$.process` running `icacls` on the session folder before its first write. This adds a process call to every new session's hook path, and a failure there must still fail open.
+  - (c) Accept the inherited ACL for sidecars and keep DEC-6 (a) for the derived log only.
+  - Recommendation: (a). Opting in is already a deliberate act (DEC-5), the ACL is set once where it is inherited, and the hook path stays free of process calls.
+  - Blocks: the Windows ACL fixtures in step 2 (FS-5) and the module and importer work in steps 6 and 7. Steps 3 to 5 are not blocked.
 - **Q-7:** any version bump lands in the worktree. The developer reconciles their uncommitted `marketplace.json` edit before merge.
 - **Risk:** the step 1 probe may disprove an API claim, which stops the task for a plan revision. The step 8 sessions cost real Claude and Codex usage, about two short multi-phase runs.
 
@@ -437,7 +443,7 @@ Base: `24790c7` · Candidate: none (no code change). Authorization: developer in
   - Worktree `telemetry/`: inherited `Shoni\CodexSandboxUsers:(RX)`, besides SYSTEM, Administrators and `SHONI\adria`.
   - The approved revision 5 rule refuses any destination with an entry other than the current user, SYSTEM or Administrators. On this machine it would refuse every write. Recorded as DEC-6, pending. No ACL was changed.
 
-Verification:
+Verification (step 0):
 - **V-1 · Step 0 · plugin validate** · 2026-12-17 · at `24790c7` · worktree · `claude.exe plugin validate plugins/codex-collaborator` · Passed with warnings (no icon; README install line advice).
 - **V-2 · Step 0 · plugin test** · 2026-12-17 · at `24790c7` · worktree · `claude.exe plugin test plugins/codex-collaborator` · Passed (9 tests, band module).
 - **V-3 · Step 0 · Phase 1 tests** · 2026-12-17 · at `24790c7` · worktree · `node --test "tests/telemetry/*.test.mjs"` · Passed (21 tests).
@@ -455,9 +461,29 @@ Runs:
 - plan audit 4 · codex gpt-6.2-sol/medium · completed · codex thread 01a2846a-a5a6-7c42-8192-792ae4684f12
 - plan revision 5 · claude claude-opus-5-5/unknown · completed
 
+### Step 1 — Runtime probe: done, every probe passed, with one finding (DEC-7)
+
+Base: `4f49816` · Candidate: none (no repository change). Authorization: developer in chat, 2026-12-17: "Start step 1".
+
+- Probe: a throwaway mod `tprobe` in this session's mods folder (`~/.claude/dev-mods/<session>/tprobe`, outside the repository), loaded by hot reload on engine 2.1.347. It wrote only under `~/.claude/telemetry-probe`, never `~/.claude/telemetry/sessions`, and both were deleted after the probe. The step writer used `yield* next(e)` in an async generator, then a temp write and a rename, inside its own `try`/`catch`.
+- (a) Passed. Main-loop steps carried no `agentId`. A `haiku` subagent's two steps carried the same agent ID the launcher's Agent tool result returned.
+- (b) Passed. 15 main-loop step records with usage each matched one transcript message's four counters exactly, and the sums agree (input 34, output 5,447, cache read 2,824,359, cache creation 12,042). Between the first and last recorded step no transcript message went unmatched. The 16 unmatched before were from before the mod loaded; the 3 after were the broken-mode steps of (d). The transcript was read through a projection of `message.id`, the counters, `isSidechain` and `timestamp` only.
+- (c) Passed. Two overlapping write-then-rename calls of about 200 KB each to one final name both resolved; one whole file remained (tag B), no `.tmp`.
+- (d) Passed. A `$.fs.write` under a regular file rejects. With the step writer pointed there, 6 `turn.step` writes and 1 `prompt.submit` write failed; each was caught and logged, the session continued, and the prompt still arrived with its context line. No file was written while broken.
+- (e) Passed. The two background plan-audit jobs printed `Thread ready (<id>)`; each ID names a rollout file in `~/.codex/sessions/2026/12/17/` whose `session_meta.id` equals it, originator `Claude Code`.
+- (f) Passed. The probe's `prompt.submit` line `tprobe: claude session <id>` reached the model beside the band's line on user prompts and background notifications alike, and the ID equals `$.session.id()`, the transcript file name and the sidecar folder name.
+- (g) **Finding.** Files and folders created through `$.fs` on Windows are not owner-only: they inherit the parent's ACL, here `Shoni\CodexSandboxUsers:(RX)` besides SYSTEM, Administrators and the user. `$.fs` has no way to set an ACL. DEC-6 (a) therefore cannot be met by the module as planned. Recorded as DEC-7, pending.
+- Notes for steps 6 and 7 (corrections within the approved design, no scope change):
+  - `turn.step` is a streaming event: the writer is an `async function*` that does `const result = yield* next(e)`, not `await next(e)`.
+  - A rejected `$.fs` call carries no `code`; its message holds the path. The debug line names the hook and a fixed reason (`write_failed`), not the message.
+  - `TurnStepResult` carries no message ID, so (b)'s match is by counters; the importer's identity stays `(session, agent, turnId, index)`.
+
+Verification (step 1): every probe above was observed by Claude in this session on 2026-12-17 against engine 2.1.347; the evidence is the probe outputs quoted above. The probe files were deleted afterwards.
+
 ## Remaining work
 
 - [x] DEC-6: approved (a), 2026-12-17.
-- [ ] Step 1 runtime probe: developer turns on session mods.
+- [x] Step 1 runtime probe: done 2026-12-17.
+- [ ] DEC-7: developer chooses how the opt-in folder becomes owner-only on Windows.
 - [ ] Steps 2 to 9.
 - [ ] Q-7: reconcile the main checkout's uncommitted `marketplace.json` before merge.
