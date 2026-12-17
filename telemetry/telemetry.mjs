@@ -1,10 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { basename, dirname, relative, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const defaultLog = fileURLToPath(new URL('.local/events.jsonl', import.meta.url));
 const verifyValues = ['yes', 'no', 'pending', 'unavailable'];
 const reviewValues = ['yes', 'no', 'n/a'];
 // Design §4.2 categories; lane, severity and disposition follow the workflow contract.
@@ -19,6 +18,17 @@ const findingChoices = {
 const maxText = 200;
 
 const known = value => (!value || value === 'unknown' ? null : value);
+
+// Keep only scheme, host and path of a URL: credentials, query and fragment may hold secrets.
+function safeEvidence(value) {
+  if (!known(value) || !/^[a-z][a-z+.-]*:\/\//i.test(value)) return known(value);
+  try {
+    const url = new URL(value);
+    return `${url.protocol}//${url.host}${url.pathname}`;
+  } catch {
+    return null;
+  }
+}
 const eventId = parts => `evt-${createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16)}`;
 
 function base(type, id, project, taskId) {
@@ -30,37 +40,41 @@ export function parseTask(text, taskId, project) {
   const events = [];
   const warnings = [];
   let inRuns = false;
-  let ordinal = 0;
+  let inPacket = false;
+  const occurrences = new Map();
   text.split(/\r?\n/).forEach((line, index) => {
     const lineNumber = index + 1;
+    if (/^## /.test(line)) inPacket = /^## Packet\b/.test(line);
     if (line.trim() === 'Runs:') { inRuns = true; return; }
-    const entry = inRuns && line.match(/^\s*- (.*)$/);
+    const entry = inRuns && line.match(/^\s*-(?:\s+(.*))?$/);
     if (inRuns && !entry) inRuns = false;
     if (entry) {
-      // Malformed entries still take an ordinal so fixing one never shifts later event IDs.
-      ordinal += 1;
-      const fields = entry[1].split(' · ').map(field => field.trim());
+      const body = (entry[1] ?? '').trim();
+      const fields = body.split(' · ').map(field => field.trim());
       if (fields.length < 3 || fields.length > 4 || fields.some(field => !field)) {
-        warnings.push({ line: lineNumber, message: `unrecognized Runs entry: ${entry[1]}` });
+        warnings.push({ line: lineNumber, message: `unrecognized Runs entry: ${body || '(empty)'}` });
         return;
       }
+      // Count repeats of the same entry, so identical runs stay distinct and inserting another entry shifts no IDs.
+      const occurrence = (occurrences.get(body) ?? 0) + 1;
+      occurrences.set(body, occurrence);
       const [stage, run, outcome, evidence] = fields;
       const [vendor, ...rest] = run.split(/\s+/);
       const setting = rest.join(' ');
       const slash = setting.lastIndexOf('/');
       events.push({
-        ...base('run_recorded', eventId(['run', project, taskId, ordinal, entry[1]]), project, taskId),
+        ...base('run_recorded', eventId(['run', project, taskId, body, occurrence]), project, taskId),
         stage,
         vendor,
         model: known(slash < 0 ? setting : setting.slice(0, slash)),
         effort: known(slash < 0 ? '' : setting.slice(slash + 1)),
         outcome,
-        evidence_ref: known(evidence),
+        evidence_ref: safeEvidence(evidence),
         usage_source: 'none',
       });
       return;
     }
-    const firstPass = line.match(/First pass: verify ([^,\s]+), review ([^\s·]+)/);
+    const firstPass = inPacket && line.startsWith('Usage:') && line.match(/First pass: verify ([^,\s]+), review ([^\s·]+)/);
     if (!firstPass) return;
     const [, verify, review] = firstPass;
     if (!verifyValues.includes(verify) || !reviewValues.includes(review)) {
@@ -97,8 +111,8 @@ export function appendEvents(logFile, events) {
 }
 
 function checked(options, name, required) {
-  const value = options[name];
-  if (value === undefined || value === '') {
+  const value = options[name]?.trim();
+  if (!value) {
     if (required) throw new Error(`Missing --${name}`);
     return undefined;
   }
@@ -136,19 +150,33 @@ function repositoryRoot(directory) {
   return execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: directory, encoding: 'utf8' }).trim();
 }
 
-function importTasks(files, logFile) {
+// DEC-2: by default each repository keeps its own log, which must be git-ignored there.
+function defaultLog(root) {
+  const log = join(root, 'telemetry', '.local', 'events.jsonl');
+  try {
+    execFileSync('git', ['check-ignore', '-q', log], { cwd: root, stdio: 'ignore' });
+  } catch {
+    throw new Error(`${log} is not git-ignored in ${root}. Add telemetry/.local/ to its .gitignore or pass --log <file>.`);
+  }
+  return log;
+}
+
+function importTasks(files, explicitLog) {
   let written = 0;
   let warned = 0;
+  const logs = new Set();
   for (const file of files.map(path => resolve(path))) {
     const text = readFileSync(file, 'utf8');
     const root = repositoryRoot(dirname(file));
+    const logFile = explicitLog ?? defaultLog(root);
+    logs.add(logFile);
     const taskId = relative(root, file).split('\\').join('/');
     const { events, warnings } = parseTask(text, taskId, basename(root));
     for (const warning of warnings) console.error(`${file}:${warning.line}: ${warning.message}`);
     warned += warnings.length;
     written += appendEvents(logFile, events);
   }
-  console.log(`Imported ${written} new events from ${files.length} task file(s) into ${logFile} (${warned} warning(s)).`);
+  console.log(`Imported ${written} new events from ${files.length} task file(s) into ${[...logs].join(', ')} (${warned} warning(s)).`);
 }
 
 const usage = `Usage:
@@ -174,11 +202,13 @@ function parseArgs(args) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { positional: [command, ...files], options } = parseArgs(process.argv.slice(2));
-    const logFile = options.log ? resolve(options.log) : defaultLog;
+    const explicitLog = options.log ? resolve(options.log) : undefined;
     if (command === 'import' && files.length) {
-      importTasks(files, logFile);
+      importTasks(files, explicitLog);
     } else if (command === 'finding' && !files.length) {
-      const event = findingEvent(options, readLog(logFile), basename(repositoryRoot(process.cwd())));
+      const root = repositoryRoot(process.cwd());
+      const logFile = explicitLog ?? defaultLog(root);
+      const event = findingEvent(options, readLog(logFile), basename(root));
       appendEvents(logFile, [event]);
       console.log(`Recorded ${event.event_type} for ${event.finding_id} in ${logFile}.`);
     } else {

@@ -20,7 +20,7 @@ One JSON object per line. Every event has `schema_version`, `event_id`, `timesta
 
 ## Where the log lives
 
-By default the log is `telemetry/.local/events.jsonl`, beside this tool. `telemetry/.gitignore` keeps that folder out of Git. Pass `--log <file>` to write somewhere else. Keep any other location out of Git yourself.
+By default each repository keeps its own log at `telemetry/.local/events.jsonl` under its root: the root of the task file's repository for `import`, and of the working directory's for `finding`. The tool refuses to write there unless Git ignores that path, so add `telemetry/.local/` to the repository's `.gitignore` first. This repository ignores it in `telemetry/.gitignore`. Pass `--log <file>` to write somewhere else, and keep that location out of Git yourself.
 
 ## Commands
 
@@ -32,7 +32,9 @@ node telemetry/telemetry.mjs import tasks/<task>.md [more task files] [--log <fi
 
 - The task ID is the file's path from its repository root, and the project is that repository's folder name.
 - Importing the same file again adds nothing.
-- A line that doesn't match the format is reported as `path:line: …` and skipped, and the other lines are still imported.
+- A line that doesn't match the format is reported as `path:line: …` and skipped, and the other lines are still imported. An empty `-` bullet counts as such a line.
+- Only the `First pass:` values on the `Usage:` line inside a `## Packet` section are imported.
+- Evidence links keep only their scheme, host and path. Credentials, query strings and fragments are dropped.
 
 ```sh
 node telemetry/telemetry.mjs finding --task tasks/<task>.md --lane standard --phase review \
@@ -49,7 +51,7 @@ node telemetry/telemetry.mjs finding --id <finding-id> --root-cause "Short cause
 | `--disposition` | `open`, `fixed`, `disputed`, `deferred` |
 | `--root-cause-status` | `hypothesis`, `confirmed` |
 
-- `--problem` and `--root-cause` are limited to 200 characters. Keep them sanitized: no secrets, code or quotes from transcripts.
+- `--problem` and `--root-cause` must not be blank and are limited to 200 characters. Keep them sanitized: no secrets, code or quotes from transcripts.
 - A rejected finding writes nothing.
 - Each later event for a finding is appended to the log, and earlier events are never changed.
 

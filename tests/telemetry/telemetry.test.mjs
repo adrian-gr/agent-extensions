@@ -83,7 +83,7 @@ test('AC-5: Packet first pass becomes one task-level event; Usage is not importe
   assert.equal(firstPass.length, 1);
   assert.deepEqual([firstPass[0].first_pass_verify, firstPass[0].first_pass_review], ['no', 'n/a']);
   assert.equal(parseTask('Runs:\n- review · claude opus/high · completed\n', 't.md', 'demo').events.length, 1);
-  const bad = parseTask('Usage: x · First pass: verify maybe, review yes · Human minutes: 3\n', 't.md', 'demo');
+  const bad = parseTask('## Packet: t — Standard\nUsage: x · First pass: verify maybe, review yes · Human minutes: 3\n', 't.md', 'demo');
   assert.equal(bad.events.length, 0);
   assert.equal(bad.warnings.length, 1);
 });
@@ -152,6 +152,14 @@ test('AC-7: later events append under the same finding ID and keep history', t =
   appendEvents(log, [update]);
   assert.ok(readFileSync(log, 'utf8').startsWith(before));
   assert.equal(lines(log).length, 2);
+  const stored = lines(log)[1];
+  assert.deepEqual([stored.disposition, stored.root_cause, stored.root_cause_status], ['fixed', 'Plan skipped the edge case.', 'confirmed']);
+  const dispositionOnly = findingEvent({ id: created.finding_id, disposition: 'deferred' }, lines(log), 'demo');
+  assert.equal(dispositionOnly.disposition, 'deferred');
+  assert.ok(!('root_cause' in dispositionOnly));
+  const causeOnly = findingEvent({ id: created.finding_id, 'root-cause': 'Hypothesis only.', 'root-cause-status': 'hypothesis' }, lines(log), 'demo');
+  assert.deepEqual([causeOnly.root_cause, causeOnly.root_cause_status], ['Hypothesis only.', 'hypothesis']);
+  assert.ok(!('disposition' in causeOnly));
   assert.throws(() => findingEvent({ id: 'finding-missing', disposition: 'fixed' }, lines(log), 'demo'), /finding-missing/);
   assert.throws(() => findingEvent({ id: created.finding_id }, lines(log), 'demo'), /--disposition/);
 });
@@ -167,4 +175,55 @@ test('CLI finding writes one event, and a rejected one writes nothing', t => {
   assert.equal(good.status, 0, good.stderr);
   assert.match(good.stdout, /finding-[0-9a-f-]{36}/);
   assert.equal(lines(log).length, 1);
+});
+
+// Regression tests for reviews/telemetry-phase-1-baseline-final.md.
+
+test('F-1: a First pass line outside the Packet is not imported', () => {
+  const notes = '## Notes\nExample: Usage: x · First pass: verify yes, review no · Human minutes: 1\n';
+  assert.deepEqual(parseTask(notes, 't.md', 'demo'), { events: [], warnings: [] });
+  const later = `${task}\n## Notes\nUsage: x · First pass: verify yes, review yes · Human minutes: 1\n`;
+  const firstPass = parseTask(later, 't.md', 'demo').events.filter(event => event.event_type === 'first_pass_recorded');
+  assert.deepEqual(firstPass.map(event => event.first_pass_verify), ['no']);
+});
+
+test('F-2: appending to the first of two Runs blocks adds exactly one event', t => {
+  const log = join(scratch(t), 'events.jsonl');
+  const two = 'Runs:\n- review · claude opus/high · completed\n\nLater\n\nRuns:\n- implementation · codex gpt-5/medium · failed\n';
+  appendEvents(log, parseTask(two, 't.md', 'demo').events);
+  const grown = two.replace('completed\n', 'completed\n- recheck · codex gpt-5/high · completed\n');
+  assert.equal(appendEvents(log, parseTask(grown, 't.md', 'demo').events), 1);
+});
+
+test('F-3: an empty bullet is reported and the block keeps going', () => {
+  const text = 'Runs:\n- review · claude opus/high · completed\n-\n- implementation · codex gpt-5/medium · failed\n';
+  const { events, warnings } = parseTask(text, 't.md', 'demo');
+  assert.equal(runs(events).length, 2);
+  assert.deepEqual(warnings.map(warning => warning.line), [3]);
+});
+
+test('F-4: credentials in evidence links are not stored', () => {
+  const text = 'Runs:\n- review · codex gpt-5/high · completed · https://user:pw@ci.example.test/artifacts/9?X-Amz-Signature=abc&token=s#frag\n';
+  const [event] = runs(parseTask(text, 't.md', 'demo').events);
+  assert.equal(event.evidence_ref, 'https://ci.example.test/artifacts/9');
+});
+
+test('F-5: a whitespace-only finding text is rejected', () => {
+  assert.throws(() => findingEvent({ ...finding, problem: '   ' }, [], 'demo'), /--problem/);
+});
+
+test('F-6: the default log is per repository and must be git-ignored there', t => {
+  const repo = scratch(t);
+  execFileSync('git', ['init', '-q', repo]);
+  mkdirSync(join(repo, 'tasks'));
+  writeFileSync(join(repo, 'tasks', 'sample.md'), task);
+  const run = () => spawnSync(process.execPath, [cli, 'import', join(repo, 'tasks', 'sample.md')], { encoding: 'utf8' });
+  const refused = run();
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /--log/);
+  assert.throws(() => readFileSync(join(repo, 'telemetry', '.local', 'events.jsonl')));
+  writeFileSync(join(repo, '.gitignore'), 'telemetry/.local/\n');
+  const accepted = run();
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.equal(lines(join(repo, 'telemetry', '.local', 'events.jsonl')).length, 5);
 });
