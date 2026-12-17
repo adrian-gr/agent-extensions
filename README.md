@@ -74,15 +74,21 @@ plugins/<name>/
 ```
 
 To add a plugin, create `plugins/<name>/` with both manifests and list it in both
-marketplace files.
+marketplace files. A Claude Code–only plugin (such as `codex-collaborator`) has only
+the Claude manifest and marketplace entry.
 
 ## Maintainer checks
 
-Edit the canonical workflow contract in `plugins/task/references/` and copy it to
-codex-collaborator. Run the drift check below, plus `claude plugin validate .`,
-`claude plugin test plugins/codex-collaborator` and `git diff --check` before each
-commit that changes it. The drift check fails if a copy is missing or differs.
+The [43 collaborator evaluation cases](tests/fixtures/plugin-workflows/collaborator-evals.md)
+define the scenarios and expected outcomes for paired host runs in scratch checkouts.
+
+Edit the canonical workflow contract in `plugins/task/references/`. The standalone
+collaborator keeps a generated excerpt at its existing reference path. Generate
+it after policy edits, then run the package check, Claude validation, hook tests
+and `git diff --check`. The package check also verifies both catalogs and packaged
+Markdown links.
 
 ```powershell
-git diff --no-index --exit-code plugins/task/references/workflow-contract.md plugins/codex-collaborator/skills/codex-collaborator/references/workflow-contract.md
+node tests/packaging/check-plugins.mjs --sync-contract
+node tests/packaging/check-plugins.mjs
 ```

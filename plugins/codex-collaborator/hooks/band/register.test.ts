@@ -1,40 +1,37 @@
 import { expect, test } from 'claude-code/testing'
 
-import { bandContext, parseModels, restore, withBand } from './register'
+import { bandContext, bandGap, parseModels, restore } from './register'
 import type { Band } from './types'
 
 const BAND: Band = { on: true, mode: 'auto', model: '', effort: '', models: [] }
 
-test('withBand puts the current model and effort on the flag line', async () => {
-  const prompt = '--fresh --wait --effort low Do X\nbody --model keep'
-  expect(withBand(prompt, { ...BAND, model: 'new', effort: 'high' }))
-    .toBe('--model new --effort high --fresh --wait Do X\nbody --model keep')
-  // A model the prompt names (a recheck's original review model) is not replaced.
-  expect(withBand('--fresh --model a Recheck X', { ...BAND, model: 'b', effort: 'high' }))
-    .toBe('--effort high --fresh --model a Recheck X')
-  // Unset band values leave the prompt's own flags alone.
-  expect(withBand(prompt, BAND)).toBe(prompt)
-  // A higher effort the prompt asks for (a Controlled review) is not lowered by the band.
-  expect(withBand('--fresh --effort high Review X', { ...BAND, effort: 'low' }))
-    .toBe('--fresh --effort high Review X')
+const N = 'node "C:/x/codex/1.0.6/scripts/codex-companion.mjs" task'
+
+test('bandGap asks for the band model and effort on a companion task call', async () => {
+  const b = { ...BAND, model: 'new', effort: 'high' }
+  expect(bandGap(`${N} --fresh --prompt-file p.txt`, b)).toContain('--model new --effort high')
+  expect(bandGap(`${N} --fresh --model new --effort high --prompt-file p.txt`, b)).toBe('')
+  // Unset band values ask for nothing.
+  expect(bandGap(`${N} --fresh --prompt-file p.txt`, BAND)).toBe('')
+  // A model the call names (a recheck's original review model) is kept.
+  expect(bandGap(`${N} --model a --effort high --prompt-file p.txt`, b)).toBe('')
+  // A bare --model is not a model.
+  expect(bandGap(`${N} --model --effort high --prompt-file p.txt`, b)).toContain('--model new')
+  // A higher effort asked (a Controlled review) is not lowered; quoted, inline or upper case; the last one counts.
+  const low = { ...BAND, effort: 'low' }
+  expect(bandGap(`${N} --effort "high" --prompt-file p.txt`, low)).toBe('')
+  expect(bandGap(`${N} --effort=HIGH --prompt-file p.txt`, low)).toBe('')
+  expect(bandGap(`${N} --effort high --effort minimal --prompt-file p.txt`, low)).toContain('--effort low')
 })
 
-test('withBand rewrites only the leading flags, never flags inside the task text', async () => {
-  const prompt = '--fresh Explain why --model x and --effort y fail'
-  expect(withBand(prompt, { ...BAND, model: 'new', effort: 'high' }))
-    .toBe('--model new --effort high --fresh Explain why --model x and --effort y fail')
-  // An effort in the task text is not taken as the asked effort.
-  expect(withBand('Use --effort xhigh here', { ...BAND, effort: 'low' })).toBe('--effort low Use --effort xhigh here')
-  const nb = { ...BAND, model: 'new' }
-  // Quoted, inline and bare values are flags of their own; a named model stays, a bare --model is replaced.
-  expect(withBand('--cwd "C:/My --model Dir" Do X', nb)).toBe('--model new --cwd "C:/My --model Dir" Do X')
-  expect(withBand('--model=old Do X', nb)).toBe('--model=old Do X')
-  expect(withBand('--fresh --model', nb)).toBe('--model new --fresh')
-  // The companion lowercases and takes the last --effort; a higher one is still not lowered.
-  expect(withBand('--effort HIGH Review X', { ...BAND, effort: 'low' })).toBe('--effort HIGH Review X')
-  expect(withBand('--effort low --effort high Review X', { ...BAND, effort: 'medium' })).toBe('--effort low --effort high Review X')
-  // CRLF prompts keep their line ends.
-  expect(withBand('--fresh\r\nDo X\r\nBody', nb)).toBe('--model new --fresh\r\nDo X\r\nBody')
+test('bandGap reads only the companion argument line, and needs --prompt-file', async () => {
+  const b = { ...BAND, model: 'new' }
+  // A prompt in the same command can't pass for flags.
+  expect(bandGap(`cat > p.txt <<'EOF'\nuse --model new\nEOF\n${N} --prompt-file p.txt`, b)).toContain('--model new')
+  expect(bandGap(`${N} --fresh Do X with --model new`, b)).toContain('--prompt-file')
+  // Other subcommands and other commands are not task dispatches.
+  expect(bandGap('node "C:/x/codex-companion.mjs" status', b)).toBe('')
+  expect(bandGap('git status', b)).toBe('')
 })
 
 test('only efforts the companion accepts are offered or restored', async () => {
@@ -46,31 +43,31 @@ test('only efforts the companion accepts are offered or restored', async () => {
   expect(restore({ effort: 'xhigh' }).effort).toBe('xhigh')
 })
 
-test('a rescue spawn gets the band settings; the tool call and other agents pass untouched', async ($, on) => {
+test('restore drops a saved banned model, so the band never asks for it', async () => {
+  expect(restore({ model: 'gpt-astra', effort: 'high' }).model).toBe('')
+  expect(restore({ model: 'gpt-sol' }).model).toBe('gpt-sol')
+})
+
+test('a companion call passes when it carries the band; other Bash passes untouched', async ($, on) => {
   const called: string[] = []
-  const spawned: string[] = []
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('tool.call', (_, e) => {
-    called.push((e as { prompt: string }).prompt)
+    called.push((e as { command: string }).command)
     return { result: {} }
-  })
-  on('agent.spawn', (_, e) => {
-    spawned.push(e.prompt)
-    return { model: 'x' }
   })
   // What the band saved earlier, read at session start.
   on('store.get', () => ({ value: { on: true, mode: 'auto', model: 'm1', effort: 'medium' } }))
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
-  // The tool input auto mode judges is left as sent, so it isn't refused and re-prompted.
-  await $.tool.call({ tool: 'Agent', description: 'd', subagent_type: 'codex:codex-rescue', prompt: '--fresh --wait Do X' })
-  expect(called).toEqual(['--fresh --wait Do X'])
-  await $.agent.spawn({ description: 'd', subagentType: 'codex:codex-rescue', prompt: '--fresh --wait Do X' })
-  await $.agent.spawn({ description: 'd', subagentType: 'Explore', prompt: '--fresh Do Y' })
-  expect(spawned).toEqual(['--model m1 --effort medium --fresh --wait Do X', '--fresh Do Y'])
+  const short = await $.tool.call({ tool: 'Bash', command: `${N} --fresh --prompt-file p.txt` })
+  expect(String((short as { deny?: string }).deny)).toContain('--model m1 --effort medium')
+  // The input auto mode judges is left as sent.
+  await $.tool.call({ tool: 'Bash', command: `${N} --fresh --model m1 --effort medium --prompt-file p.txt` })
+  await $.tool.call({ tool: 'Bash', command: 'git status' })
+  expect(called).toEqual([`${N} --fresh --model m1 --effort medium --prompt-file p.txt`, 'git status'])
 })
 
-test('a rescue dispatch is refused while the band is off', async ($, on) => {
+test('a companion call is refused while the band is off', async ($, on) => {
   let reached = false
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('store.get', () => ({ value: { on: false, mode: 'auto', model: '', effort: '' } }))
@@ -79,28 +76,17 @@ test('a rescue dispatch is refused while the band is off', async ($, on) => {
     return { result: {} }
   })
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  const r = await $.tool.call({ tool: 'Agent', description: 'd', subagent_type: 'codex:codex-rescue', prompt: 'Do X' })
+  const r = await $.tool.call({ tool: 'Bash', command: `${N} --fresh --prompt-file p.txt` })
   expect(reached).toBe(false)
   expect(String((r as { deny?: string }).deny)).toContain('off')
-})
-
-test('a rescue spawn is refused when the band was turned off after the call', async ($, on) => {
-  let started = 0
-  on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('store.get', () => ({ value: { on: false, mode: 'auto', model: '', effort: '' } }))
-  on('agent.spawn', () => (started++, { model: 'x' }))
-  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  // Turned off while the call waited for approval.
-  const off = await $.agent.spawn({ description: 'd', subagentType: 'codex:codex-rescue', prompt: 'Do X' })
-  expect(String(off.deny)).toContain('off')
-  expect(started).toBe(0)
 })
 
 test('bandContext states the band as drawn', async () => {
   expect(bandContext({ ...BAND, mode: 'standard', model: 'gpt-x', effort: 'medium' }))
     .toContain('codex · on · mode standard · model gpt-x · effort medium.')
   expect(bandContext(BAND)).toContain('codex · on · mode auto · model config default · effort default.')
-  expect(bandContext({ ...BAND, on: false })).toBe('codex-collaborator band: codex · off. Do not dispatch to Codex.')
+  expect(bandContext(BAND)).toBe('codex-collaborator band: codex · on · mode auto · model config default · effort default.')
+  expect(bandContext({ ...BAND, on: false })).toBe('codex-collaborator band: codex · off.')
 })
 
 test('each prompt carries the band beside any context already attached', async ($, on) => {
@@ -112,9 +98,9 @@ test('each prompt carries the band beside any context already attached', async (
     return { text: e.text, context: e.context }
   })
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  await $.prompt.submit({ text: 'implement step 2' })
+  await $.prompt.submit({ text: 'Fix a local typo without delegation.' })
   expect(seen).toHaveLength(1)
-  expect(seen[0]?.at(-1)).toContain('codex · on · mode controlled · model m1 · effort high.') // saved 'critical' migrated
+  expect(seen[0]?.at(-1)).toBe('codex-collaborator band: codex · on · mode controlled · model m1 · effort high.')
 })
 
 test('restore migrates critical to controlled and drops unknown modes', async () => {

@@ -8,35 +8,35 @@
     {
       "name": "task",
       "description": "Define tasks, investigate and plan their steps, implement authorized changes, review them, and address verified review findings.",
-      "version": "0.9.0",
+      "version": "0.9.2",
       "source": "./plugins/task",
       "category": "development"
     },
     {
       "name": "milestone-planning",
       "description": "Turn a product requirements file (e.g. PRODUCT_REQUIREMENTS.md) into IMPLEMENTATION_PLAN.md: features, user stories with acceptance criteria, and their assignment to milestones.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "source": "./plugins/milestone-planning",
       "category": "productivity"
     },
     {
       "name": "architecture",
       "description": "Turn PRODUCT_REQUIREMENTS.md and IMPLEMENTATION_PLAN.md into ARCHITECTURE.md plus ADRs: drivers, modules, data and sync, and checkable rules for AI-implemented stories.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "source": "./plugins/architecture",
       "category": "development"
     },
     {
       "name": "docstail",
       "description": "Minimalist senior documentation engineer: create, update, simplify, review or audit README files, guides, architecture and API docs, AGENTS.md and task templates.",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "./plugins/docstail",
       "category": "productivity"
     },
     {
       "name": "visual-design",
       "description": "Create, redesign, refine or critique visual design for UI/UX, websites, apps, dashboards, design systems, logos, brand assets and marketing graphics.",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "./plugins/visual-design",
       "category": "design"
     },
@@ -50,7 +50,7 @@
     {
       "name": "codex-collaborator",
       "description": "Claude-Codex workflow via the official Codex plugin for Claude Code: Claude plans and accepts; Codex investigates, implements, tests and reviews.",
-      "version": "0.7.0",
+      "version": "0.7.2",
       "source": "./plugins/codex-collaborator",
       "category": "development"
     }

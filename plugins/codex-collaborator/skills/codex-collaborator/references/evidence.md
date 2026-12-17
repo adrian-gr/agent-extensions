@@ -45,3 +45,24 @@ against:
 Compare with the saved baseline diff where one exists. These commands are evidence,
 not an attribution mechanism: report uncertainty instead of claiming ownership of
 changes that cannot be attributed.
+
+## Review snapshot
+
+For a committed review, use the resolved Base and Candidate in the
+[Committed review](workflow-contract.md#committed-review) contract. Keep live task-record inputs identified separately.
+
+For explicitly requested work-in-progress review, run
+`node "<skill directory>/scripts/review-snapshot.mjs" "<recorded worktree>"`
+before and after the read-only review. The helper hashes the index, staged patch,
+unstaged patch and non-ignored untracked content independently. It binds them to
+the worktree and HEAD. Keep raw diffs local. Pass exact, approved review-output
+paths as optional arguments only when they cannot affect the reviewed subject or
+its inputs. Keep the same exclusions for every comparison.
+
+Disclose the reviewed scope and record `Reviewed snapshot: <worktree> · <HEAD> · <fingerprint>`.
+The helper measures the checkout, so separately identify which changes belong to
+the request. Coordinate one writer and require matching captures before crediting
+the result. Capture again before relying on it. If capture fails, the scope is
+uncertain, excluded inputs changed, or the fingerprints differ, treat the review
+as unverified or stale. A work-in-progress result cannot satisfy a committed
+Candidate gate.
