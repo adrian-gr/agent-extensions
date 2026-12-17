@@ -5,7 +5,7 @@
 Lane: Controlled   Base: 24790c7   Candidate: 86ff993   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
 Done: closed by the developer without the Controlled recheck, 2026-12-17 ("Close the task without recheck."). State: Candidate at 86ff993; not Ready for human, because the required recheck did not run.
 Next: none by decision. If the task is reopened: the Codex recheck, then the open items below.
-Open (accepted at closure): no recheck of the review fixes; A-4 ruling; F-10 live launcher session; AC-1 developer read; POSIX FS-5 run; Q-7 marketplace.json; scratch folder cleanup
+Open (accepted at closure): no recheck of the review fixes; A-4 ruling; F-10 live launcher session; AC-1 developer read; POSIX FS-5 run; scratch folder cleanup
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -709,6 +709,6 @@ Closed 2026-12-17 by developer decision. These items stay open and unverified:
 - [ ] F-10: a live launcher session on the current contract (healthy case with the main-run line, case 44 replay, case 45), plus the rollback launcher sub-check. Owner: developer.
 - [ ] AC-1: developer reads `telemetry/providers.md`.
 - [ ] POSIX run of the two FS-5 POSIX tests. Owner: developer or CI.
-- [ ] Q-7: reconcile the main checkout's uncommitted `marketplace.json` before merge.
+- [x] Q-7: versions bumped in `d84b2dc` (developer in chat, 2026-12-17: "Bump the versions"): codex-collaborator 0.7.2 → 0.8.0 (new telemetry module), task 0.9.2 → 0.9.3 (contract text), in `plugin.json` and `marketplace.json`. `node tests/packaging/check-plugins.mjs` Passed and both plugins validate at `d84b2dc`. The main checkout's uncommitted `marketplace.json` edit changes only the `requirements-prototype` entry, a separate hunk, so it does not conflict.
 - [ ] Clean up `C:\Users\adria\projects\telemetry-step8\`, `telemetry-step9\` and `telemetry-step9b\` once the developer agrees.
 - Done: DEC-6, DEC-7, DEC-8; steps 0 to 9; final review; review fixes (`8150d7f`, `86ff993`).
