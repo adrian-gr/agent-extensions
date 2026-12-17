@@ -253,3 +253,35 @@ test('F-10: Packet and Runs examples inside code fences are not imported', () =>
   assert.equal(runs(after).length, 4);
   assert.equal(after.filter(event => event.event_type === 'first_pass_recorded').length, 1);
 });
+
+test('Phase 2 A-7: import warnings name the line, never its body', t => {
+  const repo = scratch(t);
+  execFileSync('git', ['init', '-q', repo]);
+  writeFileSync(join(repo, 'secret.md'), 'Runs:\n- broken sk-ant-synthetic-never-a-token\n'
+    + '## Packet: p\nUsage: x · First pass: verify ghp_synthetic, review n/a\n');
+  const result = spawnSync(process.execPath, [cli, 'import', join(repo, 'secret.md'), '--log', join(repo, 'out', 'e.jsonl')], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /secret\.md:2: /);
+  assert.match(result.stderr, /secret\.md:4: /);
+  assert.doesNotMatch(result.stderr, /sk-ant|ghp_|broken/);
+});
+
+test('Phase 2 A-11: usage after import leaves import output alone and links each legacy run once', t => {
+  const repo = scratch(t);
+  execFileSync('git', ['init', '-q', repo]);
+  const file = join(repo, 'sample.md');
+  writeFileSync(file, task);
+  const log = join(repo, 'out', 'events.jsonl');
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args, '--log', log], { encoding: 'utf8' });
+  const imported = run('import', file);
+  assert.equal(imported.stdout.trim(), `Imported 5 new events from 1 task file(s) into ${log} (0 warning(s)).`);
+  const used = run('usage', file, '--sidecars', join(repo, 'none'), '--codex-sessions', join(repo, 'none'));
+  assert.equal(used.status, 0, used.stderr);
+  assert.match(used.stdout, /^Imported 0 new events from 1 task file\(s\)/);
+  const events = lines(log);
+  const links = events.filter(event => event.type === 'usage_link');
+  assert.deepEqual(links.map(link => link.reason), Array(4).fill('no_identifier'));
+  assert.deepEqual(links.map(link => link.run_event_id), runs(events).map(event => event.event_id));
+  assert.equal(events.filter(event => event.type === 'usage_recorded').length, 0);
+  assert.equal(run('import', file).stdout.trim(), `Imported 0 new events from 1 task file(s) into ${log} (0 warning(s)).`);
+});

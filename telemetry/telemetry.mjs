@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -31,6 +32,26 @@ function safeEvidence(value) {
     return null;
   }
 }
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const AGENT = /^[A-Za-z0-9_-]{1,64}$/;
+
+// Field 4 identifiers (workflow-contract.md#runs): `codex thread <uuid>`, `claude session <uuid>`
+// or `claude session <uuid> agent <id>`, `; `-separated, read from the original field before
+// safeEvidence. Any malformed identifier invalidates the whole field, so none of it is kept.
+export function parseIdentifiers(evidence) {
+  const ids = [];
+  for (const segment of (evidence ?? '').split(';').map(part => part.trim())) {
+    if (!/^(codex thread|claude session)(\s|$)/.test(segment)) continue;
+    const codex = segment.match(/^codex thread (\S+)$/);
+    const claude = segment.match(/^claude session (\S+)(?: agent (\S+))?$/);
+    if (codex && UUID.test(codex[1])) ids.push({ key: `codex:${codex[1]}`, agent: null });
+    else if (claude && UUID.test(claude[1]) && (claude[2] === undefined || AGENT.test(claude[2]))) {
+      ids.push({ key: `claude:${claude[1]}`, agent: claude[2] ?? null });
+    } else return { invalid: true, ids: [] };
+  }
+  return { invalid: false, ids };
+}
+
 const eventId = parts => `evt-${createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16)}`;
 
 function base(type, id, project, taskId) {
@@ -38,9 +59,11 @@ function base(type, id, project, taskId) {
 }
 
 // Runs format: workflow-contract.md#runs. Packet format: workflow-contract.md#packet.
-export function parseTask(text, taskId, project) {
+// With { runs: true } it also returns each run's identifiers, for `usage`.
+export function parseTask(text, taskId, project, { runs: withRuns = false } = {}) {
   const events = [];
   const warnings = [];
+  const runs = [];
   let inRuns = false;
   let inPacket = false;
   let fence = null;
@@ -62,7 +85,8 @@ export function parseTask(text, taskId, project) {
       const body = (entry[1] ?? '').trim();
       const fields = body.split(' · ').map(field => field.trim());
       if (fields.length < 3 || fields.length > 4 || fields.some(field => !field)) {
-        warnings.push({ line: lineNumber, message: `unrecognized Runs entry: ${body || '(empty)'}` });
+        // The line number locates it; the body may hold anything, so it is not echoed.
+        warnings.push({ line: lineNumber, message: body ? 'unrecognized Runs entry' : 'empty Runs entry' });
         return;
       }
       // Count repeats of the same entry, so identical runs stay distinct and inserting another entry shifts no IDs.
@@ -72,14 +96,17 @@ export function parseTask(text, taskId, project) {
       const [vendor, ...rest] = run.split(/\s+/);
       const setting = rest.join(' ');
       const slash = setting.lastIndexOf('/');
+      const identifiers = parseIdentifiers(evidence);
+      const id = eventId(['run', project, taskId, body, occurrence]);
+      runs.push({ event_id: id, ...identifiers });
       events.push({
-        ...base('run_recorded', eventId(['run', project, taskId, body, occurrence]), project, taskId),
+        ...base('run_recorded', id, project, taskId),
         stage,
         vendor,
         model: known(slash < 0 ? setting : setting.slice(0, slash)),
         effort: known(slash < 0 ? '' : setting.slice(slash + 1)),
         outcome,
-        evidence_ref: safeEvidence(evidence),
+        evidence_ref: identifiers.invalid ? null : safeEvidence(evidence),
         usage_source: 'none',
       });
       return;
@@ -88,7 +115,7 @@ export function parseTask(text, taskId, project) {
     if (!firstPass) return;
     const [, verify, review] = firstPass;
     if (!verifyValues.includes(verify) || !reviewValues.includes(review)) {
-      warnings.push({ line: lineNumber, message: `unrecognized First pass values: verify ${verify}, review ${review}` });
+      warnings.push({ line: lineNumber, message: 'unrecognized First pass values' });
       return;
     }
     events.push({
@@ -97,7 +124,7 @@ export function parseTask(text, taskId, project) {
       first_pass_review: review,
     });
   });
-  return { events, warnings };
+  return withRuns ? { events, warnings, runs } : { events, warnings };
 }
 
 export function readLog(logFile) {
@@ -114,10 +141,42 @@ export function appendEvents(logFile, events) {
   const seen = new Set(readLog(logFile).map(event => event.event_id));
   const fresh = events.filter(event => !seen.has(event.event_id) && seen.add(event.event_id));
   if (fresh.length) {
-    mkdirSync(dirname(logFile), { recursive: true });
-    appendFileSync(logFile, fresh.map(event => `${JSON.stringify(event)}\n`).join(''));
+    if (!existsSync(dirname(logFile))) makePrivateDir(dirname(logFile));
+    appendFileSync(logFile, fresh.map(event => `${JSON.stringify(event)}\n`).join(''), { mode: 0o600 });
   }
   return fresh.length;
+}
+
+const windows = process.platform === 'win32';
+const system32 = name => join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', name);
+
+// DEC-6, DEC-7: a folder the tool creates is the owner's alone (Windows: no inherited entries,
+// only the user, SYSTEM and Administrators, inherited by everything inside it).
+export function makePrivateDir(dir) {
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  if (!windows) return chmodSync(dir, 0o700);
+  const account = execFileSync(system32('whoami.exe'), ['/user', '/fo', 'csv', '/nh'], { encoding: 'utf8' });
+  const sid = account.match(/S-1-[\d-]+/)?.[0];
+  if (!sid) throw new Error('could not read the current user SID');
+  execFileSync(system32('icacls.exe'), [dir, '/inheritance:r', '/grant:r', `*${sid}:(OI)(CI)F`,
+    '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F'], { stdio: 'ignore' });
+}
+
+// The existing paths among these whose access goes beyond the owner: POSIX group or other bits;
+// Windows allow entries for anyone but the user, SYSTEM and Administrators (read by SID, not by name).
+export function broaderAccess(paths) {
+  const existing = [...new Set(paths)].filter(path => existsSync(path));
+  if (!existing.length) return [];
+  if (!windows) return existing.filter(path => statSync(path).mode & 0o077).map(path => ({ path, reason: 'permissive_mode' }));
+  const script = '$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value; '
+    + "$allowed = @($me, 'S-1-5-18', 'S-1-5-32-544'); "
+    + '$found = @(foreach ($path in ($env:TELEMETRY_PATHS | ConvertFrom-Json)) { '
+    + '$rules = (Get-Acl -LiteralPath $path).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]); '
+    + "if (@($rules | Where-Object { $_.AccessControlType -eq 'Allow' -and $allowed -notcontains $_.IdentityReference.Value }).Count) { $path } }); "
+    + 'ConvertTo-Json -Compress -InputObject $found';
+  const out = execFileSync(system32('WindowsPowerShell\\v1.0\\powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', script],
+    { encoding: 'utf8', env: { ...process.env, TELEMETRY_PATHS: JSON.stringify(existing) } }).trim();
+  return [out ? JSON.parse(out) : []].flat().map(path => ({ path, reason: 'permissive_acl' }));
 }
 
 function checked(options, name, required) {
@@ -189,8 +248,81 @@ function importTasks(files, explicitLog) {
   console.log(`Imported ${written} new events from ${files.length} task file(s) into ${[...logs].join(', ')} (${warned} warning(s)).`);
 }
 
+function usageEvent(type, id, project, fields) {
+  return { schema_version: 1, event_id: id, timestamp: new Date().toISOString(), type, project, ...fields };
+}
+
+// One link per identifier a run names; a run with none, or with an invalid field, gets one unkeyed link.
+function linkEvents(runs, project, taskId) {
+  return runs.flatMap(run => {
+    const targets = run.invalid ? [{ key: null, agent: null, reason: 'invalid_identifier' }]
+      : run.ids.length ? run.ids.map(id => ({ ...id, reason: null }))
+        : [{ key: null, agent: null, reason: 'no_identifier' }];
+    return targets.map(({ key, agent, reason }) => usageEvent('usage_link',
+      eventId(['usage_link', run.event_id, key, agent, reason]), project,
+      { task_id: taskId, run_event_id: run.event_id, key, agent, reason }));
+  });
+}
+
+function usageSources(options) {
+  const home = homedir();
+  const codexHome = resolve(options['codex-home'] ?? process.env.CODEX_HOME ?? join(home, '.codex'));
+  return {
+    sidecars: resolve(options.sidecars ?? join(home, '.claude', 'telemetry', 'sessions')),
+    codexSessions: resolve(options['codex-sessions'] ?? join(codexHome, 'sessions')),
+    codexHome,
+  };
+}
+
+// `usage` (A-11, A-17): imports like `import`, then links each run to the keys it names and
+// appends a snapshot per key when it differs from that key's latest one.
+function usageTasks(files, explicitLog, options) {
+  const sources = usageSources(options);
+  const tasks = files.map(path => {
+    const file = resolve(path);
+    const root = repositoryRoot(dirname(file));
+    const taskId = relative(root, file).split('\\').join('/');
+    return { file, project: basename(root), taskId, log: explicitLog ?? defaultLog(root), text: readFileSync(file, 'utf8') };
+  });
+  const logs = [...new Set(tasks.map(task => task.log))];
+  const access = broaderAccess([...logs.flatMap(log => [log, dirname(log)]), sources.sidecars]);
+  const refused = access.filter(({ path }) => path !== sources.sidecars);
+  if (refused.length) {
+    throw new Error(refused.map(({ path, reason }) => `${path}: refused (${reason}): access is broader than the owner; restrict it or pass another --log`).join('\n'));
+  }
+  for (const { path, reason } of access.filter(({ path }) => path === sources.sidecars)) {
+    console.error(`${path}: warning (${reason}): sidecar folder access is broader than the owner; recreate it with \`enable\``);
+  }
+  let written = 0;
+  let warned = 0;
+  let links = 0;
+  let snapshots = 0;
+  const stats = { duplicates: 0, orphans: 0, invalid: 0 };
+  for (const log of logs) {
+    const keys = new Set();
+    for (const task of tasks.filter(item => item.log === log)) {
+      const { events, warnings, runs } = parseTask(task.text, task.taskId, task.project, { runs: true });
+      for (const warning of warnings) console.error(`${task.file}:${warning.line}: ${warning.message}`);
+      warned += warnings.length;
+      written += appendEvents(log, events);
+      const linked = linkEvents(runs, task.project, task.taskId);
+      links += appendEvents(log, linked);
+      for (const link of linked) if (link.key) keys.add(`${task.project}\n${link.key}`);
+    }
+    snapshots += appendSnapshots(log, [...keys], sources, stats);
+  }
+  console.log(`Imported ${written} new events from ${files.length} task file(s) into ${logs.join(', ')} (${warned} warning(s)).`);
+  console.log(`Usage: ${links} new link(s), ${snapshots} new snapshot(s); ${stats.duplicates} duplicate request record(s), `
+    + `${stats.orphans} orphaned .tmp file(s), ${stats.invalid} invalid request record(s) skipped.`);
+}
+
+// Filled in by the provider adapters (steps 5 and 7).
+function appendSnapshots() { return 0; }
+
 const usage = `Usage:
   node telemetry/telemetry.mjs import <task.md>... [--log <file>]
+  node telemetry/telemetry.mjs usage <task.md>... [--log <file>] [--sidecars <dir>]
+    [--codex-sessions <dir>] [--codex-home <dir>]
   node telemetry/telemetry.mjs finding --task <path> --lane <lane> --phase <phase> --category <category>
     --severity <severity> --problem <text> --disposition <disposition> [--log <file>]
   node telemetry/telemetry.mjs finding --id <finding-id> [--disposition <d>]
@@ -215,6 +347,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const explicitLog = options.log ? resolve(options.log) : undefined;
     if (command === 'import' && files.length) {
       importTasks(files, explicitLog);
+    } else if (command === 'usage' && files.length) {
+      usageTasks(files, explicitLog, options);
     } else if (command === 'finding' && !files.length) {
       const root = repositoryRoot(process.cwd());
       const logFile = explicitLog ?? defaultLog(root);
