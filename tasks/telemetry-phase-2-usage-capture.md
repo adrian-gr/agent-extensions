@@ -3,8 +3,8 @@
 ## Handoff
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: steps 0 to 5; step 6 blocked (DEC-8)
-Next: step 6 per DEC-8 (a), then the Codex FS-7 test adaptation, then step 7
+Done: steps 0 to 6
+Next: step 7 (Claude adapter, accounting, enable, prune, README)
 Open: Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
@@ -555,21 +555,24 @@ Verification (step 5), worktree, 2026-12-17, at `d06177d`:
 - **V-12 · Step 5 · Codex negative tests** · `node --test --test-name-pattern="Codex|cumulative|coverage alone|unreadable" "tests/telemetry/phase2.test.mjs"` · Passed (6: FS-2 cumulative, FS-3 coverage-only, FS-4 id_mismatch, ambiguous, not_found, unreadable).
 - **V-13 · Step 5 · Phase 1 and implementer tests** · `node --test "tests/telemetry/telemetry.test.mjs"` · Passed (23).
 
-### Step 6 — Telemetry module: Blocked (DEC-8)
+### Step 6 — Telemetry module: Implemented (DEC-8 (a))
 
-Base: `10b7622` · Candidate: none (blocked before the code commit). Authorization: developer in chat, 2026-12-17: "Steps 3 to 7".
+Base: `10b7622` · Candidate: `03d17e4` (code), then `57717a1` (Codex test adaptation). Authorization: developer in chat, 2026-12-17: "Steps 3 to 7"; DEC-8 (a), "Approve option (a)".
 
-- Written, uncommitted, in the worktree:
-  - `plugins/codex-collaborator/hooks/telemetry/register.ts`: the module as planned (opt-in by folder, validated identifiers, hashed names, temp then rename, `yield* next(e)`, fixed debug lines, `prompt.submit` context line, no `tool.call` hook).
-  - `plugins/codex-collaborator/hooks/register.ts` and `claude-band.json` pointing at it: an experiment that registers the band and the telemetry module from one entry.
-- **Blocker, two engine rules the plan did not know (engine 2.1.347):**
-  1. `claude plugin validate`: "hooks.json `modules` names one hooks module per plugin; a second entry is refused". Listing `./telemetry/register.ts` beside the band (the plan, and the FS-7 Node test) is refused.
-  2. With one entry registering both: "on("prompt.submit") is registered twice without a matcher; the first is at band/register.tsx:86". The module does not load, so the band's own tests fail too.
-- No workaround was committed. Recorded as DEC-8, pending. Step 7 depends on step 6 and was not started; the run stopped here.
+- First attempt blocked on two engine rules (V-14, V-15): one hooks module per plugin, and `prompt.submit` registered once per plugin. Resolved by DEC-8 (a).
+- `plugins/codex-collaborator/hooks/telemetry/register.ts`: opt-in by the folder `<home>/.claude/telemetry/sessions` existing (home from `USERPROFILE`, then `HOME`); validated session UUID, agent, turn, index, Claude model and effort; only the usage counters projected; file name `sha256(agent\nturnId\nindex)`; temp file with a random suffix, then rename. `turn.step` passes `yield* next(e)` through and returns its result; any failure logs `telemetry: turn.step write_failed` to debug. Exports `telemetryLine($)`, which never throws and logs `telemetry: prompt.submit failed` on failure. No `tool.call` hook.
+- `hooks/register.ts`: the single entry, registering the band and the telemetry module. `claude-band.json` names it.
+- `band/register.tsx`: its one `prompt.submit` hook appends `telemetryLine($)` after the band line when collection is on (3 lines plus the import).
+- Negative tests: the FS-1, FS-2, FS-5 and FS-7 module tests and the FS-7 manifest test · written by Codex (`b71cf6d`), adapted by Codex to DEC-8 (a) and to the test kit (`57717a1`, thread `01a28491-26f8-77d1-a20a-e1384dcedb7f`). The kit answers a fake only with `{ value }`, `$.env.get` only through `mock.env`, and on Windows hands fakes drive paths; Claude found these with throwaway tests, deleted. No assertion was weakened; FS-7 now also pins one entry module, `turn.step` as the telemetry module's only hook, and the band as the only `prompt.submit` registrant.
 
-Verification (step 6), worktree, 2026-12-17, uncommitted tree on `10b7622`:
-- **V-14 · Step 6 · validate, module beside the band** · `claude.exe plugin validate plugins/codex-collaborator` · Failed: one hooks module per plugin.
-- **V-15 · Step 6 · module suite, one entry for both** · `claude.exe plugin test plugins/codex-collaborator` · 6 band tests pass; 3 band tests and all 10 telemetry tests fail on load: `prompt.submit` registered twice.
+Scope deviations (DEC-8 (a), approved): `plugins/codex-collaborator/hooks/register.ts` (new) and `plugins/codex-collaborator/hooks/band/register.tsx` (prompt hook).
+
+Verification (step 6), worktree, 2026-12-17, at `57717a1`:
+- **V-14 · Step 6 · validate, module beside the band** · at `10b7622` plus the uncommitted first attempt · Failed: one hooks module per plugin (kept as the record of the block).
+- **V-15 · Step 6 · module suite, one entry for both** · same tree · Failed on load: `prompt.submit` registered twice (kept).
+- **V-16 · Step 6 · validate** · `claude.exe plugin validate plugins/codex-collaborator` · Passed with warnings; hooks listed: session.start, skill.prompt, prompt.submit, tool.call{Bash}, ui.render{AbovePrompt}, turn.step.
+- **V-17 · Step 6 · module suite** · `claude.exe plugin test plugins/codex-collaborator` · Passed (19: 9 band, 10 telemetry FS-1, FS-2, FS-5, FS-7).
+- **V-18 · Step 6 · FS-7 manifest test** · `node --test --test-name-pattern="FS-7" "tests/telemetry/phase2.test.mjs"` · Passed (1).
 
 ## Remaining work
 
@@ -579,5 +582,6 @@ Verification (step 6), worktree, 2026-12-17, uncommitted tree on `10b7622`:
 - [x] Step 2: negative tests committed (`b71cf6d`).
 - [x] Steps 3 to 5 (`0f001e5`, `bad0583`, `d06177d`).
 - [x] DEC-8: approved (a), 2026-12-17.
-- [ ] Steps 6 to 9, by Claude. Step 4 adds an `import` stderr test (no line bodies).
+- [x] Step 6 (`03d17e4`, tests `57717a1`).
+- [ ] Steps 7 to 9, by Claude.
 - [ ] Q-7: reconcile the main checkout's uncommitted `marketplace.json` before merge.
