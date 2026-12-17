@@ -4,8 +4,8 @@
 
 Lane: Controlled   Base: none   Candidate: none   Worktree: C:\Users\adria\projects\agent-extensions
 Done: none
-Next: fold or waive the open items of plan audit 2 ([audit 2](../reviews/telemetry-phase-2-plan-audit-2.md)): A-1 to A-5, A-7 and A-10 to A-12; then plan audit 3
-Open: plan audit 2 items (3 Blockers, 6 Majors); Q-7; negative-test authorship; developer approval of the audited commit
+Next: Codex plan audit 3 of revision 3 (read-only, `--fresh`)
+Open: plan audit 3; Q-7; negative-test authorship; developer approval of the audited commit
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -27,7 +27,7 @@ These came from field names and counts only, with no message content read. Inves
 - [ ] AC-1. A provider note in `telemetry/` records, for the installed Claude Code and Codex CLI versions, where the session logs live, which usage fields exist, whether each counter is cumulative or per record, which counters overlap (for example cached input within input, reasoning within output), and how long the logs are kept. Each statement says how it was verified, and anything unverified is marked unknown. Check: developer reads the note; adapter tests use synthetic fixtures built from the documented shapes.
 - [ ] AC-2. For a run whose record names a Codex thread ID, import attaches that thread's usage: input, cached input, output and reasoning tokens, and the observed model and effort. Cumulative counters are normalized, so several snapshots of one thread count once and are never summed. Check: automated test on a synthetic thread log with several cumulative snapshots.
 - [ ] AC-3. For a run whose record names a Claude session ID, import attaches the per-request usage the telemetry module recorded for that session, each request once. A session with no module record gets `null` usage with that reason. Check: automated test on synthetic module records, including a session with none. (Reworded 2026-12-17 under DEC-3, approved by the developer: "Approve both".)
-- [ ] AC-4. Nested runs are never double counted. A Claude subagent and a Codex thread launched from a Claude session are linked to their parent run. Each usage event states whether it is exclusive (this run only), inclusive (this run and its children) or unknown. A total built from exclusive events, or from an inclusive parent without its children, matches the sum of the underlying unique records. When coverage cannot be established, the scope is `unknown`. Check: automated test with a parent session, a subagent and a Codex thread.
+- [ ] AC-4. Nested and shared usage is never double counted. Usage is attributed to accounting keys, never to a parent run. A key is a Claude session, with one row per agent (the main loop and each subagent), or a Codex thread. Each request counts in exactly one key and one agent row, and a total over distinct keys equals the sum of the underlying requests. A run links to the keys it names. When several runs name one key, each link is marked shared and the key still counts once. Which run launched a subagent or a Codex thread is not inferred and not recorded in this phase. Check: automated tests with a main loop, a subagent, a Codex thread and two runs sharing a key, asserting each row, each key and the total. (Narrowed 2026-12-17 by the developer: "Narrow AC-4", after plan audit 2 items A-1 and A-2.)
 - [ ] AC-5. Missing data stays explicit. A run with no linkable ID, a log that is missing, expired or unreadable, or a field the provider did not report gives `null` usage values and a stated reason, never `0`. Unknown record types are skipped and counted in the import summary. Check: automated tests for each case.
 - [ ] AC-6. Re-importing an unchanged log adds no events. If a session's log has grown since the last import (for example a resumed run), import appends one new usage event for that run that supersedes the earlier one. The README states that the latest event wins and that superseded events are not summed. Check: automated test.
 - [ ] AC-7. Usage events hold only counters, identifiers, model, effort, timestamps and the documented scope fields. Nothing from prompts, message text, tool input or output, file contents or environment values is copied. Check: automated test with secret-like strings in fixture message content, asserting they are absent from the log.
@@ -73,7 +73,7 @@ Exact files follow from DEC-1 (c), and investigation lists them.
 |---|---|---|---|
 | FS-1 | A hook or capture error blocks or fails a Claude turn or a Codex dispatch. | AC-9 | Force a hook error; the turn or dispatch completes and the gap is reported. |
 | FS-2 | Repeated message records or cumulative snapshots inflate usage. | AC-2, AC-3 | Fixtures with repeats and several snapshots give the true total. |
-| FS-3 | A subagent's or Codex thread's usage is counted in both parent and child. | AC-4 | A nested fixture's total equals the unique-record sum. |
+| FS-3 | A subagent's requests are counted in both the main row and its own row, or a key is counted once per linked run. | AC-4 | A nested fixture's total equals the unique-record sum. |
 | FS-4 | Usage is attributed to the wrong run or task, for example a stale or reused ID. | AC-2, AC-3, AC-8 | An unknown or mismatched ID gives `null` usage with a reason, not another run's usage. |
 | FS-5 | Message content, tool output or secrets reach the log. | AC-7 | Fixture content with secret-like strings is absent from the log. |
 | FS-6 | The changed `Runs` format breaks existing task records or the Phase 1 parser. | AC-8 | Old-form lines still parse; Phase 1 tests pass. |
@@ -160,134 +160,141 @@ Assumptions: listed under Plan.
 | AC-8 | `Runs` evidence is free text. | Contract convention plus a module that injects the session ID. |
 | AC-9 | Band module hooks already fail open on errors (`.catch(($, e, next) => next(e))`), except its deliberate deny on companion calls. | Telemetry module that only observes and never denies. |
 
-### Plan (revision 2, folds plan audit A-1 to A-10)
+### Plan (revision 3: folds plan audit 2; AC-4 narrowed)
 
-- **Accounting model (A-1).**
-  - Usage is stored per *accounting key*, not per run. A key is `claude session <id>` or `codex thread <id>`.
-  - A `usage_recorded` event holds one key's exclusive totals. For Claude, it also holds a breakdown per agent (`main` or the subagent's `agentId`). Each request appears in exactly one key and one agent row.
-  - A `usage_link` event ties a run's `event_id` to a key. Several runs may link to one key, for example DEC-2's shared session or a resumed Codex thread, and each link carries `shared: true` when more than one run names that key.
-  - A total sums distinct keys, never links, so a key can't be counted twice. Every key's scope is `exclusive`. AC-4's `inclusive` is not produced in this phase, and `unknown` is used when a key's records are incomplete (an orphaned temp file or a missing agent row).
-  - The `usage_recorded` event ID hashes the key and its totals. Re-importing an unchanged source adds nothing; a grown source adds one superseding event, and the latest per key wins (AC-6).
-- **Identifiers and linkage (A-2, A-8).**
-  - Syntax, in the Runs evidence field (field 4): `codex thread <id>`, `claude session <id>` or `claude session <id> agent <id>`. Several identifiers are separated by `; `, followed optionally by `; <link or job ID>`. A Codex job's run line carries its own `codex thread <id>` and the launching `claude session <id>`. That gives the informational parent link without any time or cwd matching.
-  - The launcher writes identifiers when it first records a line and never adds them to a line already imported, because Phase 1's run ID hashes the whole entry text (`telemetry/telemetry.mjs:76`). The contract text says so, and a test pins that enriching an old line yields a new run event with no usage link to the old one.
-  - The parser extracts identifiers *before* `safeEvidence` runs on the remainder. Today `safeEvidence` keeps only a URL and would drop them (`telemetry/telemetry.mjs:24`).
+- **Two commands (A-11).**
+  - `import` stays exactly as in Phase 1: run and first-pass events only.
+  - Usage capture is a separate opt-in command, `usage <task.md>...`. It reads the run events and writes `usage_link` and `usage_recorded` events.
+  - A CLI test runs both commands on the same legacy task. `import`'s output and event counts are unchanged, and `usage` adds one `no_identifier` link per run.
+- **Accounting (A-1, AC-4 as narrowed).**
+  - A `usage_recorded` event holds one accounting key: `claude session <id>`, with one row per agent, or `codex thread <id>`.
+  - A Claude agent row sums only the requests whose `turn.step` carried that agent: `main` for steps without `agentId`. The rows partition the session, and the key total is the sum of its rows.
+  - No run owns a key. A `usage_link` ties a run to a key and is marked `shared: true` when more than one run names that key. Totals sum distinct keys, never links.
+  - The snapshot `event_id` hashes the key, every counter, every row, the `(model, effort)` list, `coverage` and every reason. Any change supersedes the previous snapshot, and the latest per key wins (AC-6).
+  - Tests assert:
+    - the main row and the subagent row separately;
+    - the key total equals the sum of its rows;
+    - two runs linked to one key make the total count it once;
+    - a change only in coverage or model gives a new snapshot.
+- **Identifiers (A-2, A-7, A-8).**
+  - Field 4 holds identifiers, then optionally `; <link or job ID>`. The identifiers are `codex thread <uuid>`, `claude session <uuid>` or `claude session <uuid> agent <agent-id>`, separated by `; `.
+  - Identifiers are written once, when the line is first recorded.
   - Where IDs come from:
-    - Claude session ID: context added by the telemetry module on `prompt.submit`.
-    - Subagent ID: the `agentId` in the Agent tool's record, per the engine types; probed in step 1.
-    - Codex thread ID: the job output's `Thread ready (<id>)`.
-  - A run line without identifiers gets `usage_link` reason `no_identifier`. An identifier naming several candidate sources gets `ambiguous` with no usage. In both cases, the link gap is reported.
-- **Writer (A-3, A-4, A-7).**
-  - The telemetry module observes `turn.step` as `const result = await next(e)`, then records inside its own `try`, then `return result`. `next` runs exactly once, and a telemetry error can't change the result.
-  - Each request becomes one file, `<dir>/<session-id>/<agent>-<turnId>-<index>.json`. It is written to `<name>.tmp` with `$.fs.write`, then moved with `$.fs.rename`, which is one step and replaces the file.
-  - So concurrent main and subagent loops never share a file. A repeated request record rewrites the same name with the same content. An interrupted write leaves only a `.tmp`, which the importer ignores and reports.
-  - New files are owner-only (`$.fs` semantics). There is no `$.fs.append`, and the plan uses none.
-  - The record holds exactly `{ session, agent, turnId, index, model, effort, input_tokens, output_tokens, cache_read_input_tokens, cache_creation_input_tokens, ephemeral_5m_input_tokens, ephemeral_1h_input_tokens, answered_model }`, projected field by field from `e` and `result.usage`. Nothing nested is copied whole.
-  - The module registers only `turn.step` and `prompt.submit`. It never hooks `tool.call` and never returns `deny`, so it cannot alter a dispatch, review, verification or approval.
-- **Codex adapter (A-5, A-6).** `codexUsage(threadId)` searches `$CODEX_HOME/sessions` (default `~/.codex/sessions`) for `rollout-*-<threadId>.jsonl`.
-  - Zero files gives `not_found`, and more than one gives `ambiguous`.
-  - A file whose `session_meta.id` differs from the requested ID gives `id_mismatch`.
-  - An unreadable file gives `unreadable`.
-  - `expired` is reported only with evidence: a run line older than the provider note's documented retention. Otherwise it is `not_found`.
-  - It records the last `info.total_token_usage`, with each counter `null` when absent, and the distinct `(model, effort)` pairs from `turn_context` in order, so a change within a thread is visible.
-  - Unknown event types are counted in the import summary.
-- **Provider semantics (A-6).** The provider note states, and the fixtures assert:
-  - Claude: `input_tokens` excludes cached input. `cache_read_input_tokens` and `cache_creation_input_tokens` are separate, and the ephemeral fields are parts of `cache_creation_input_tokens`. The source is the engine's type comments.
-  - Codex: whether `cached_input_tokens` lies within `input_tokens`, and `reasoning_output_tokens` within `output_tokens`, stays `unknown` until verified. The importer stores the raw counters and never sums overlapping ones.
-- **Privacy and retention (A-7).**
-  - Explicit field projection on both outputs. Diagnostics name only paths, IDs and reasons, never record content.
-  - The sidecar folder is `~/.claude/telemetry/sessions/`, owner-only.
-  - Collection default and retention are DEC-5, which blocks enabling the writer.
-- **Clean verification (A-9).**
-  - All work happens in a separate worktree on branch `telemetry-phase-2`, cut from `telemetry-phase-1`, at a path outside this checkout. Your uncommitted manifests, band hook and deleted tests are then not inputs to any check.
-  - Each step's Base and Candidate are recorded with `git status --short -uall`, and with the index and worktree diffs kept separate, per Write preflight.
-  - If the release rule needs a version bump, the `codex-collaborator` version changes in `plugin.json` and `.claude-plugin/marketplace.json` together in the worktree, to satisfy `tests/packaging/check-plugins.mjs:60`. Q-7 covers the later merge with your uncommitted `marketplace.json` edit.
+    - Claude session ID: the module's `prompt.submit` context.
+    - Subagent ID: the Agent tool record's `agentId`.
+    - Codex thread ID: the job's `Thread ready (<id>)` line, which is in the output of background jobs too. This session's Phase 1 and Phase 2 `Runs:` lines already record such IDs from background jobs.
+  - No ownership is inferred.
+  - Validation happens before any use in a path or an output:
+    - session and thread IDs must match `^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`;
+    - agent IDs `^[A-Za-z0-9_-]{1,64}$`;
+    - model and effort `^[A-Za-z0-9._:-]{1,64}$`;
+    - counters must be non-negative integers.
+  - An invalid identifier drops the whole evidence field (`evidence_ref: null`) and gives the link the reason `invalid_identifier`.
+  - Diagnostics, including Phase 1's malformed-line warnings, name the path, line and reason only and no longer echo the line body. The Phase 1 tests assert line numbers, not bodies.
+- **Writer (A-3, A-4).**
+  - `turn.step`: `const result = await next(e)`; then the recording runs inside its own `try`/`catch`; then `return result`. `prompt.submit`: on any error, `return next(e)` with `e` unchanged.
+  - Each request becomes one file, `<dir>/<session>/<agent>-<turnId>-<index>.json`. It is written to a unique temp name per attempt, `<name>.<random>.tmp`, then moved with `$.fs.rename`. Overlapping writes of one request then publish whole files with identical content and never share a temp file.
+  - Owner-only files (`$.fs` semantics). Explicit field projection, with each value validated as above.
+  - On failure, one line goes to the debug log (`$.ui.log(…, { to: 'debug' })`) naming the session, the hook and the error code. Nothing else changes.
+  - A failure that leaves no file cannot be detected afterwards, so every Claude key carries `coverage: 'unverified'`, and the README says so. Orphaned `.tmp` files are counted and reported.
+  - Collection runs only while `~/.claude/telemetry/sessions/` exists (DEC-5, opt-in).
+- **Codex adapter (A-5, A-6).**
+  - Lookup reasons, as in revision 2: `not_found`, `ambiguous`, `id_mismatch`, `unreadable`.
+  - There is no `expired` reason: `Runs:` lines carry no date, so a missing source is always `not_found`, and the provider note gives the retention.
+  - Each counter is either a valid value or `null` with its own reason in `missing: { <counter>: <reason> }`.
+  - It keeps the last cumulative total and the ordered `(model, effort)` pairs. Overlap semantics stay `unknown` until verified.
+- **Privacy (A-7).** The derived usage log is created with mode `0o600`. Windows ignores the mode, so a manual check confirms the inherited ACL grants only the current user, recorded in step 0. The sidecars are owner-only through `$.fs`.
+- **Clean verification (A-9, resolved):** unchanged from revision 2.
+  - All work happens in a separate worktree on branch `telemetry-phase-2`, cut from `telemetry-phase-1`.
+  - Base and Candidate are recorded with separate index and worktree evidence.
+  - Any version bump touches `plugin.json` and `marketplace.json` together.
 - **AC → check:**
 
   | AC | Check |
   |---|---|
-  | AC-1 | Developer read of `telemetry/providers.md`, plus fixtures asserting each stated semantic. |
-  | AC-2 | Codex fixtures assert every counter, the `(model, effort)` list and the no-sum rule. |
+  | AC-1 | Developer read, plus fixtures for each stated semantic. |
+  | AC-2 | Every Codex counter, the `(model, effort)` list, last-snapshot only. |
   | AC-3 | Sidecar fixtures, including a session with none. |
-  | AC-4 | Nested fixture: main, subagent and Codex thread; distinct-key sum equals the per-request sum; incomplete gives `unknown`. |
-  | AC-5 | Fixtures for `no_identifier`, `not_found`, `id_mismatch`, `ambiguous`, `unreadable`, a missing counter, an unknown event type and an orphaned `.tmp`. |
-  | AC-6 | Re-import unchanged, grown and shared-key cases. |
-  | AC-7 | Secret-like values in nested and unexpected fields, absent from sidecar, log and diagnostics. |
-  | AC-8 | Parser tests for every identifier form, old lines and enriched-line identity; launcher eval on a real multi-phase session. |
-  | AC-9 | Module tests and the gate-baseline test (FS-1, FS-7). |
+  | AC-4 | Rows, keys, shared links, total. |
+  | AC-5 | One fixture per reason (`no_identifier`, `invalid_identifier`, `not_found`, `ambiguous`, `id_mismatch`, `unreadable`), a missing counter with its reason, an unknown event type, an orphaned `.tmp`. |
+  | AC-6 | Unchanged, grown, shared-key and coverage-only change. |
+  | AC-7 | Malformed and secret-like values in allowed and nested fields, absent from sidecars, events and diagnostics; file mode or ACL. |
+  | AC-8 | Parser tests; launcher check in step 8. |
+  | AC-9 | Module tests and the step 8 failure run. |
 
-- **First probe (step 1):** a throwaway dev mod in this session's `dev-mods` folder, outside the repository. Three expected results:
-  - `turn.step` gives no `agentId` on main-loop steps and a stable one on subagent steps, equal to the Agent tool record's `agentId` that the launcher sees.
-  - Main-loop `usage` sums equal the transcript's unique-`message.id` sums for the same turns.
-  - A `$.fs.write` plus `$.fs.rename` pair to `~/.claude/telemetry/probe/` succeeds and leaves no `.tmp`. A write forced to fail (a directory at the target name) leaves `turn.step`'s result unchanged.
+- **First probe (step 1),** a throwaway dev mod outside the repository:
+  - (a) `turn.step` gives no `agentId` on main steps, and on subagent steps the same `agentId` the launcher sees in the Agent tool record.
+  - (b) Main-loop `usage` sums equal the transcript's unique-message sums for those turns.
+  - (c) Two overlapping `$.fs.write` calls to distinct temp names, each followed by `$.fs.rename` to one final name, leave one whole file and no `.tmp`.
+  - (d) With the session folder replaced by a regular file, the temp `write` rejects, and `turn.step` and `prompt.submit` still return the engine's results unchanged.
+  - (e) A background companion job's output contains `Thread ready (<id>)`, and the ID matches a rollout file name.
   - Any mismatch stops the task for a plan revision.
 
-### Steps (revision 2)
+### Steps (revision 3)
 
-0. **Prerequisites** (A-9). Create the worktree and branch, confirm `claude plugin validate` and `claude plugin test` run there, and record the outcome in Approval record:
-   - the release-version rule;
-   - DEC-5;
-   - negative-test authorship.
-
-   No source edit. Done when every item is recorded or the task is `Blocked` with its missing prerequisite.
-1. **Runtime probe** (A-2, A-3; Q-2, Q-3). As above, outside the repository. Done when all three expected results are observed and recorded.
-2. **Negative tests by Codex** (Controlled gate, A-9). A Codex write job in the worktree writes the FS-1 to FS-7 tests from the table below, against stub modules, and they fail red. Alternatively the developer approves them as written. Recorded as `Negative test: <test> · written by Codex` or `approved by developer`. Depends on steps 0 and 1.
-3. **Provider note** (AC-1, A-6). Depends on step 1.
-4. **Parser identifiers** (AC-8 parser part, A-8). Extract identifiers before `safeEvidence`; `usage_link` events; old and enriched-line tests. Phase 1 tests unchanged and green.
-5. **Codex adapter** (AC-2, AC-5, AC-6, AC-7 for Codex). Depends on step 4.
-6. **Telemetry module** (AC-8 Claude part, AC-9; A-3, A-4, A-7). Writer as above, enabled per DEC-5, and listed in `claude-band.json`. Depends on steps 0, 1 and DEC-5.
-7. **Claude adapter and accounting** (AC-3, AC-4; A-1). Distinct-key totals, agent rows, shared links, `unknown` on incomplete keys. Depends on steps 4 to 6.
-8. **Contract, evals and launcher check** (AC-8; A-2). Runs section with the identifier syntax and the write-once rule; `--sync-contract`; eval cases. Then one real multi-phase session (an investigation, a Claude subagent and a background Codex job) whose `Runs:` lines and imported links are inspected. Depends on steps 4 to 7.
-9. **Rollback check** (A-10). In a scratch clone of the Candidate:
+0. **Prerequisites** (A-9, A-12). Create the worktree and branch, confirm `claude plugin validate` and `claude plugin test` run there, and record the version-bump rule and the Windows ACL check for `~/.claude/telemetry/`. Synthetic work (steps 1 to 5 and 7) needs only these. Enabling collection (step 6) also needs DEC-5, approved as opt-in. No source edit.
+1. **Runtime probe** (a) to (e). Outside the repository. Needs the developer to turn on session mods.
+2. **Negative tests by Codex** (A-12). A Codex write job in the worktree writes the FS-1 to FS-7 tests:
+   - FS-1 to FS-5 and FS-7 must fail on Base (red), because the behavior doesn't exist yet.
+   - FS-6 compatibility checks must pass on Base (green), because Phase 1 behavior is kept.
+   - Alternatively the developer approves them as written. Each test is recorded with its author or approval.
+3. **Provider note** (AC-1).
+4. **Parser and `usage` entry point** (AC-8 parser part, A-7, A-8, A-11). Identifier extraction and validation, `usage_link` events, warnings without line bodies, and the two-command CLI test. Phase 1 tests stay green.
+5. **Codex adapter** (AC-2, AC-5 to AC-7 for Codex). Depends on step 4.
+6. **Telemetry module** (AC-8 Claude part, AC-9; A-3, A-4). Opt-in writer, listed in `claude-band.json`. Depends on steps 0 and 1.
+7. **Claude adapter and accounting** (AC-3, AC-4; A-1). Depends on steps 4 to 6.
+8. **Contract, evals and launcher check** (AC-8, AC-9; A-2, A-4). Runs section with the identifier syntax and write-once rule, `--sync-contract`, eval cases. Then two real multi-phase sessions, each with an investigation phase, a Claude subagent and a background Codex review. The first runs with collection on, and the second with `~/.claude/telemetry/sessions` replaced by a regular file so every write fails. Expected:
+   - Both complete with the same phase outcomes: the dispatch ran, and the review returned a verdict with the same finding count on the same subject.
+   - Their `Runs:` lines carry the expected key identifiers.
+   - `usage` imports links for both, and usage only for the first.
+   - The second's debug log shows the write failures.
+9. **Rollback check** (A-10), in a scratch clone under a parent folder whose child is named `agent-extensions`, so the project identity matches.
    - **Integration rollback:** revert the step 6 and step 8 commits. Expect:
      - `claude-band.json` lists only the band module;
-     - `claude plugin validate plugins/codex-collaborator` reports only the band's hooks;
-     - the generated contract matches the canonical one and `node tests/packaging/check-plugins.mjs` passes;
+     - `claude plugin validate` reports only the band's hooks;
+     - `check-plugins.mjs` passes;
      - Phase 1 tests pass;
-     - a task with every new Codex and Claude identifier form still imports through the Phase 1 path as runs.
-   - **Full rollback:** also revert steps 4, 5 and 7. Delete the log, re-import the retained task files, and compare run events with a Phase 1 import of the same files.
+     - one launcher run (a read-only `/task:review` of a fixture task) records a Phase 1-form `Runs:` line.
+   - **Full rollback:** revert every Phase 2 commit (steps 2 to 8). Phase 1 tests pass. Delete the log and re-import the retained task files. Compare run events with a Phase 1 import on stable fields only, excluding `timestamp`.
 
-### Failure scenarios → negative checks (revision 2)
+### Failure scenarios → negative checks (revision 3)
 
-| FS | Negative check | Step |
-|---|---|---|
-| FS-1 | `$.fs.write` rejects, `$.fs.rename` rejects, and `$.session.id()` rejects, each after one record has already landed. In each case `turn.step` returns the engine's result unchanged, `next` was called exactly once, no `deny` is returned, and the gap is reported on the next import. | 6 |
-| FS-2 | A rollout with 3 cumulative snapshots gives the last total, never the sum. A request written twice gives one file. Main and subagent writes in the same turn give separate files, and none is lost. | 5, 6 |
-| FS-3 | Nested fixture: the distinct-key sum equals the per-request sum. Two runs linked to one key count it once. | 7 |
-| FS-4 | Fixtures for `id_mismatch` (a file whose meta ID differs), `ambiguous` (two files with one ID), `not_found` and `no_identifier` all give `null` usage with that reason, and no other run's usage. A cwd-only or time-only match is never attempted. | 5, 7 |
-| FS-5 | Secret-like strings in message text, nested `usage` extras, unknown fields and malformed IDs are absent from sidecars, the log and every diagnostic line. | 5, 6 |
-| FS-6 | Phase 1 tests unchanged and green. Old-form lines import with identical event IDs. An enriched line is a new run with no link to the old one. | 4 |
-| FS-7 | Gate baseline: with the module loaded and every telemetry write failing, the module's hook list has no `tool.call`. A companion dispatch that the band denies is still denied with the same text, and one it allows is still allowed. The review, verification and approval records of a fixture task are byte-identical before and after an import that fails. | 6, 9 |
+| FS | Negative check | Base | Step |
+|---|---|---|---|
+| FS-1 | Each of these, injected after one record has landed: temp `write` rejects, `rename` rejects, `$.session.id()` rejects in `turn.step`, and in `prompt.submit`. Then `next` is called once, the engine result is returned unchanged, no `deny`, the prompt reaches `next` unchanged and a debug line is written. | red | 6 |
+| FS-2 | 3 cumulative Codex snapshots give the last total. Overlapping writes of one request, and an interrupted write followed by a retry, give one whole file. Main and subagent writes give separate files. | red | 5, 6 |
+| FS-3 | Main row and subagent row partition the session. Two runs sharing a key count it once. | red | 7 |
+| FS-4 | `id_mismatch`, `ambiguous`, `not_found`, `no_identifier` and `invalid_identifier` each give `null` usage with that reason and no other run's usage. | red | 4, 5, 7 |
+| FS-5 | Malformed IDs, secret-like strings in allowed and nested fields, and malformed `Runs` bodies are absent from sidecars, events and diagnostics. | red | 4 to 6 |
+| FS-6 | Phase 1 tests and `import` output unchanged. Old-form lines keep their event IDs. An enriched line is a new run. | green | 4 |
+| FS-7 | With every telemetry write failing, the band's `tool.call` decisions on a denied and an allowed companion command are identical to the band alone, the module registers no `tool.call` hook, and the step 8 failure session matches the success session's outcomes. | red (module absent) | 6, 8 |
 
-### Files and tests (revision 2)
+### Files and tests (revision 3)
 
 - New:
   - `telemetry/providers.md`
-  - `plugins/codex-collaborator/hooks/telemetry/register.ts` and its `register.test.ts`
-  - synthetic fixtures under `tests/telemetry/fixtures/`
+  - `plugins/codex-collaborator/hooks/telemetry/register.ts` and `register.test.ts`
+  - fixtures under `tests/telemetry/fixtures/`
 - Changed:
   - `telemetry/telemetry.mjs`, `telemetry/README.md`, `tests/telemetry/telemetry.test.mjs`
   - `plugins/codex-collaborator/hooks/claude-band.json`
   - `plugins/task/references/workflow-contract.md` and its generated excerpt
   - `tests/fixtures/plugin-workflows/collaborator-evals.md`
-  - if the version rule requires it, `plugins/codex-collaborator/.claude-plugin/plugin.json` with `.claude-plugin/marketplace.json`
-- Automated, all in the clean worktree:
+  - if the version rule requires it, `plugin.json` with `marketplace.json`
+- Automated, in the worktree:
   - `node --test "tests/telemetry/*.test.mjs"`
   - `node tests/packaging/check-plugins.mjs`
   - `claude plugin validate plugins/codex-collaborator`
   - `claude plugin test plugins/codex-collaborator`
-- Manual: the step 1 probe (developer turns on session mods), the step 8 launcher check and the developer's read of the provider note.
+- Manual: the step 1 probe, the Windows ACL check (step 0), the step 8 sessions, the step 9 launcher run, and the developer's read of the provider note.
 
 ### Risks / Decisions
 
-- **DEC-3 Claude usage source** (approved 2026-12-17, developer in chat: "Approve both": option (b), with the AC-3 rewording applied).
-- **DEC-4 Sidecar location** (approved 2026-12-17, developer in chat: "Approve both": option (a), a per-user folder outside any repository). Refined by A-3 to one file per request under `~/.claude/telemetry/sessions/<session-id>/`.
-- **DEC-5 Collection default and retention** (approved 2026-12-17, developer in chat: "Approve DEC-5 opt-in": option (a); recorded after plan audit 2, which ran on `6e0602e` with DEC-5 still pending).
-  - (a) Opt-in: the module writes only while `~/.claude/telemetry/sessions/` exists, so the developer creates it once. Retention is manual, with `telemetry prune --older-than <days>` added to step 7.
-  - (b) On by default when the plugin is installed, with a fixed retention.
-  - Recommendation: (a). Nothing is collected without a deliberate act, which fits the design's "local by default, unobtrusive".
-- **Q-7 Plugin version bump and the dirty `marketplace.json`.** The bump, if required, lands in the worktree. Your uncommitted `marketplace.json` edit must be committed or reconciled before merging the branch. Owner: developer.
-- **Risk:** the step 1 probe may disprove an API claim. That stops the task for a plan revision before step 2.
+- **DEC-3** (approved): Claude usage from the module's per-request `turn.step` records. AC-3 reworded.
+- **DEC-4** (approved): sidecars under `~/.claude/telemetry/sessions/<session-id>/`, one file per request.
+- **DEC-5** (approved 2026-12-17, developer in chat: "Approve DEC-5 opt-in"): collection only while `~/.claude/telemetry/sessions/` exists; manual `prune --older-than <days>` added to step 7. Default-on is not approved, so design §9's default-collection acceptance checks are not triggered.
+- **Q-7:** any version bump lands in the worktree. The developer reconciles their uncommitted `marketplace.json` edit before merge.
+- **Risk:** the step 1 probe may disprove an API claim, which stops the task for a plan revision. The step 8 sessions cost real Claude and Codex usage, about two short multi-phase runs.
 
 ### Approval record
 
@@ -309,6 +316,18 @@ Assumptions: listed under Plan.
   - Not resolved: A-1, A-2, A-3 (Blockers); A-4, A-5, A-7, A-10 (Majors).
   - New: A-11, A-12 (Majors).
   - Each open item needs a fold or a developer waiver.
+  - Folded into revision 3:
+    - A-1: Accounting; AC-4 narrowed by the developer.
+    - A-2: Identifiers; AC-4 narrowed; probe (a) and (e); step 8.
+    - A-3: Writer; probe (c) and (d); FS-2.
+    - A-4: Writer; FS-1, FS-7; step 8 failure session.
+    - A-5: Codex adapter.
+    - A-7: Identifiers; Privacy; FS-5.
+    - A-10: step 9.
+    - A-11: Two commands.
+    - A-12: steps 0 and 2; Base column.
+  - No item is waived.
+- Plan audit 3: pending, on the revision 3 commit.
 - Negative tests: pending (step 2, written by Codex).
 - Developer approval of the audited task-file commit: pending. No source edit before it. Before step 2, compare the current steps with the approved commit, excluding statuses and the Files and Tests fields.
 
