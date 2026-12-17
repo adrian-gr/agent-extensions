@@ -3,8 +3,8 @@
 ## Handoff
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: steps 0 to 6
-Next: step 7 (Claude adapter, accounting, enable, prune, README)
+Done: steps 0 to 7
+Next: step 8 (needs the developer for real sessions)
 Open: Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
@@ -574,6 +574,24 @@ Verification (step 6), worktree, 2026-12-17, at `57717a1`:
 - **V-17 · Step 6 · module suite** · `claude.exe plugin test plugins/codex-collaborator` · Passed (19: 9 band, 10 telemetry FS-1, FS-2, FS-5, FS-7).
 - **V-18 · Step 6 · FS-7 manifest test** · `node --test --test-name-pattern="FS-7" "tests/telemetry/phase2.test.mjs"` · Passed (1).
 
+### Step 7 — Claude adapter, accounting and prune: Implemented
+
+Base: `655a349` · Candidate: `e215dc6`. Authorization: developer in chat, 2026-12-17: "Steps 3 to 7".
+
+- `claudeSnapshot`: reads `<sidecars>/<session>/*.json`; one request per `(agent, turnId, index)` (A-1), later copies counted as duplicates; invalid records and orphaned `.tmp` files skipped and counted; one row per agent with `requests` and `requests_without_usage` (A-14: a request without usage adds no tokens); a counter nobody reported is `null` with `not_reported`; models and efforts as for Codex; `coverage: 'unverified'`. No folder or no valid record gives `not_found`; a read error gives `unreadable`.
+- `summarize(events)`: the latest snapshot per key, `shared` derived from distinct links naming the key, totals over distinct keys (A-13).
+- `enable` (owner-only folder through `makePrivateDir`, DEC-7 (a)), `disable` (removes the folder), `prune --older-than <days>` (removes only old `.json` and `.tmp` files, refuses any link before removing anything; A-15). All three refuse a link at the folder and take `--dir`.
+- README: `usage`, the snapshot rule ("the latest snapshot per key wins", superseded snapshots excluded from totals), opt-in, retention, coverage, and the updated "Not yet covered". Implementer test A-20 checks the snapshot rule is stated.
+- Negative tests: FS-3 rows and shared keys, grown session; FS-4 restore, defaults, settings; FS-5 importer privacy, Windows `enable`, `prune`, prune link refusal · written by Codex (`b71cf6d`).
+- Review triggers (self-review over `24790c7..e215dc6`): security and privacy (ACLs, owner-only folders, link refusal, projection of counters only), new hooks in a shared plugin, new CLI that deletes files. Controlled lane: the final review is required anyway.
+
+Verification (step 7), worktree, 2026-12-17, at `e215dc6`:
+- **V-19 · Step 7 · all Node telemetry tests** · `node --test "tests/telemetry/*.test.mjs"` · Passed (45), skipped 2 (FS-5 POSIX-only, Windows host).
+- **V-20 · Step 7 · module suite** · `claude.exe plugin test plugins/codex-collaborator` · Passed (19).
+- **V-21 · Step 7 · validate** · `claude.exe plugin validate plugins/codex-collaborator` · Passed with warnings.
+- **V-22 · Step 7 · packaging** · `node tests/packaging/check-plugins.mjs` · Passed.
+- Not run: the two POSIX FS-5 tests (need a POSIX host); real sessions (step 8).
+
 ## Remaining work
 
 - [x] DEC-6: approved (a), 2026-12-17.
@@ -583,5 +601,9 @@ Verification (step 6), worktree, 2026-12-17, at `57717a1`:
 - [x] Steps 3 to 5 (`0f001e5`, `bad0583`, `d06177d`).
 - [x] DEC-8: approved (a), 2026-12-17.
 - [x] Step 6 (`03d17e4`, tests `57717a1`).
-- [ ] Steps 7 to 9, by Claude.
+- [x] Step 7 (`e215dc6`).
+- [ ] Step 8: contract, evals and the two real sessions with the developer (needs the developer to run `enable` and the sessions).
+- [ ] Step 9: rollback check in a scratch clone.
+- [ ] POSIX run of the two FS-5 POSIX tests, owner: developer or CI.
+- [ ] Final review: `/task:review tasks/telemetry-phase-2-usage-capture.md final`, Codex, high effort, fresh context; then fixes and a recheck if it has findings.
 - [ ] Q-7: reconcile the main checkout's uncommitted `marketplace.json` before merge.
