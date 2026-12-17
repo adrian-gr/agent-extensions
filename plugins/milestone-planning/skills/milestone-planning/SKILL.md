@@ -23,7 +23,7 @@ You are acting as a senior tech lead and product planner. Turn the requirements 
 5. **No forward dependencies.** A story may only depend on stories in the same milestone or an earlier one.
 6. **Every milestone is demoable.** It ends with a runnable app and has exit criteria that a non-developer can check by using the app.
 7. **Tackle risk early.** Unknowns (new tech, integrations, platform-specific behaviour) get a `Spike` in the earliest milestone that needs them.
-8. **Foundation first.** The first milestone is usually a walking skeleton: project scaffold and folder structure per the architecture, lint/format/CI, routing, theming, state-management setup, test harness, and one real screen running end to end.
+8. **Foundation first.** The first milestone is usually a walking skeleton: project scaffold and folder structure per the architecture, lint/format/CI, routing, theming, state-management setup, test harness, and one real screen running end to end. Its acceptance criteria include one documented verify command (a fast form and the full one CI runs) and a way to start the app locally with seed data and readable logs, so every later story's agent can check its own work.
 9. **Stay framework-neutral until the stack is decided.** If the framework is undecided:
    - Write stories in terms of user-visible behaviour, never framework APIs, languages or packages.
    - Make the first story of the first milestone a decision `Spike`. It compares the candidates against the decision drivers (see Pass 1), the team's experience, and how mature each ecosystem is for the SDKs the requirements need. It also builds a small time-boxed prototype of the riskiest requirement in each candidate. It ends with a written decision record (ADR).
@@ -58,14 +58,14 @@ Stop and wait for the user to approve or change the outline. If no one is there 
 As a registered user, I want to log in with email and password so that I can reach my data.
 
 **Acceptance criteria**
-- Given valid credentials, when I submit, then I land on Home.
-- Given a wrong password, when I submit, then I see an error and stay on Login.
-- Given no network, when I submit, then I see an offline message and can retry.
+- AC-1: Given valid credentials, when I submit, then I land on Home.
+- AC-2: Given a wrong password, when I submit, then I see an error and stay on Login.
+- AC-3: Given no network, when I submit, then I see an offline message and can retry.
 
 **Notes:** Password reset is out of scope (S-009).
 ```
 
-Where relevant, acceptance criteria must include at least one error or edge case, because these become the tests.
+Where relevant, acceptance criteria must include at least one error or edge case, because these become the tests. Number them `AC-1`, `AC-2`, … and keep the numbers stable, so tasks and tests can cite `S-007/AC-2`.
 
 ## Structure of IMPLEMENTATION_PLAN.md
 
@@ -85,7 +85,7 @@ Make the first line `Requirements: <path of the requirements file, from the repo
 - The first line is `Requirements: <path>`, relative to the repository root, and names the file you planned from; an updated plan that already had a `Requirements:` line keeps that source unless the request changed it.
 - Every requirement is in the traceability matrix with at least one story, or is listed under Deferred.
 - Every story references a requirement or is labelled `Enabler`/`Spike`.
-- No story depends on a story in a later milestone.
+- No story depends on a story in a later milestone, there are no dependency cycles, and within a milestone every story comes after the stories it depends on.
 - There are no `L` stories and no vague acceptance criteria ("works correctly", "handles errors").
 - Every milestone has exit criteria that can be checked by using the app.
 - All Must-have requirements are in the MVP milestone or earlier.

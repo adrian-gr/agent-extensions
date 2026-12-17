@@ -49,7 +49,7 @@ export function settingsText(b: Band): string {
     `Codex model: ${b.model || 'config default (leave --model unset)'}.`,
     `Codex effort: ${b.effort || 'per-stage default (references/models.md)'}.`,
   ]
-  return `\n\n## Band settings\n\nSet by the developer in the band; a model or effort named here is an explicit choice (references/models.md rule 4), passed as \`--model\` / \`--effort\` on every rescue dispatch, except a recheck, which passes its original review's model (rule 3). Rule 1 still applies.\n\n${lines.join('\n')}`
+  return `\n\n## Band settings\n\nSet by the developer in the band; a model or effort named here is an explicit choice (references/models.md rule 4), passed as \`--model\` / \`--effort\` on every rescue dispatch, except where the prompt names a higher effort or a \`--model\` (a recheck passes its original review's model, rule 3). Rule 1 still applies.\n\n${lines.join('\n')}`
 }
 
 // What the model reads beside each prompt: the band as drawn, and what "on" asks of it.

@@ -70,6 +70,22 @@ impose a preferred style.
   question. Do not manufacture certainty or quietly turn an assumption into a
   requirement.
 
+## Agent instruction files
+
+When the document is read by coding agents (`AGENTS.md`, `CLAUDE.md`, skill or
+workflow files), also:
+
+- Keep one source. If both `AGENTS.md` and `CLAUDE.md` exist, `CLAUDE.md` should
+  import `AGENTS.md` and add only Claude-specific notes.
+- Test each line: would the agent find this by reading the code, and would it
+  look? If yes, cut it. Keep exact commands, misleading code, decisions not
+  visible in code, and risk paths.
+- For each hard rule (`must`, `never`), say what enforces it (test, lint, CI,
+  hook) or that it is review-only. When a check already enforces a rule, a short
+  pointer to that check is enough.
+- Respect a size budget the repository's workflow states; it is a requirement,
+  not an arbitrary target.
+
 ## Finish the connected change
 
 - Check affected references, links, paths, command examples, anchors, and

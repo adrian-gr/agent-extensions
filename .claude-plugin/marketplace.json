@@ -15,7 +15,7 @@
     {
       "name": "milestone-planning",
       "description": "Turn a product requirements file (e.g. PRODUCT_REQUIREMENTS.md) into IMPLEMENTATION_PLAN.md: features, user stories with acceptance criteria, and their assignment to milestones.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "source": "./plugins/milestone-planning",
       "category": "productivity"
     },
@@ -29,7 +29,7 @@
     {
       "name": "docstail",
       "description": "Minimalist senior documentation engineer: create, update, simplify, review or audit README files, guides, architecture and API docs, AGENTS.md and task templates.",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "./plugins/docstail",
       "category": "productivity"
     },

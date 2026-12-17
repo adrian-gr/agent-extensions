@@ -53,6 +53,8 @@ Don't edit `IMPLEMENTATION_PLAN.md` or the other docs yourself. The user approve
 
 ## Structure of ARCHITECTURE.md
 
+Keep every section number. If a section doesn't apply to this product (no offline use, one platform), write `N/A: <reason>` under its heading.
+
 0. **How to use this document**: a table with columns `If your task is about… | Read sections`.
 1. **Context & drivers**: a system context diagram (the app, backend, third-party services), then a table with columns `Driver | Source (R-/S- IDs) | Architectural consequence`.
 2. **Stack**: a table with columns `Concern | Choice | Status (Decided/Provisional) | ADR`. Don't include versions; those belong in the package manifest.
@@ -68,7 +70,7 @@ Don't edit `IMPLEMENTATION_PLAN.md` or the other docs yourself. The user approve
 12. **Platform differences**: iOS, Android and web, and where platform-specific code lives.
 13. **Testing architecture**: which kind of test belongs at which layer, the fakes, and test data. Link to `TESTING.md` for practices.
 14. **Evolution**: what later releases add, and which seams are already in place for them.
-15. **Architecture rules**: numbered rules (`AR-01`, …), one line each, that reviewers and agents can cite in PRs.
+15. **Architecture rules**: numbered rules (`AR-01`, …), one line each, that reviewers and agents can cite in PRs. Each rule names what enforces it (a lint rule, test or CI check), or says `review only`. Then list the **risk paths**: folders or files where a mistake costs most (auth, payments, personal data, migrations, the CI and workflow config), as candidates for the repository's risk-path list or CODEOWNERS.
 16. **Decision log**: an ADR index.
 17. **Open questions**: a table with columns `# | Question | Assumption used | Affects`.
 
@@ -102,7 +104,7 @@ If an ADR already exists for a decision, don't write a new one. Reference it, or
 - Every external service has an identified access boundary and verification approach. New abstractions have a specific justification.
 - Every library choice has an ADR or a one-line justification in §2.
 - There are no components for features outside the plan, except marked seams that ground rule 1 justifies.
-- Every rule in §15 can be checked by a reviewer or a linter.
+- Every rule in §15 can be checked by a reviewer or a linter, and names its enforcement or says `review only`.
 - The first milestone's foundation stories can be implemented using only this document and the plan.
 - Nothing contradicts the stated context, existing ADRs or the plan's assumptions, or any contradiction is listed under Open Questions.
 - `ARCHITECTURE.md` is under the word budget, and every section makes sense on its own.

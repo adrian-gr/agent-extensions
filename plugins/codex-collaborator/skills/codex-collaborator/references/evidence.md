@@ -45,3 +45,20 @@ against:
 Compare with the saved baseline diff where one exists. These commands are evidence,
 not an attribution mechanism: report uncertainty instead of claiming ownership of
 changes that cannot be attributed.
+
+## Review snapshot
+
+A review of uncommitted work has no commit to pin, and HEAD stays the same when a file
+changes. Right before each review and recheck job, and again right after it, record
+HEAD and a fingerprint of the uncommitted delta (Git Bash):
+
+```text
+git rev-parse HEAD
+{ git diff HEAD --binary; git ls-files -o --exclude-standard | while IFS= read -r f; do echo "$f"; git hash-object -- "$f"; done; } | git hash-object --stdin
+```
+
+The fingerprint covers staged, unstaged and untracked content; a clean tree gives
+`e69de29…`. Record `Reviewed: <HEAD> + <fingerprint>` with the review result. If the
+pair after the job differs from the pair before it, the review is invalid: something
+wrote during a read-only review. If the pair now differs from the one a review or recheck
+recorded, that result is stale: recheck the changed files before claiming readiness.

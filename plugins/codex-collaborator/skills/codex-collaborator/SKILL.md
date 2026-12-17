@@ -75,9 +75,11 @@ State phase, mode (with its reason) and lead in one line. Model limits, includin
 developer ban, are in `references/models.md`. Otherwise honor explicit developer
 choices of agent, model and phase. A `Band settings` section at the end of this skill
 holds such choices (mode, Codex model, effort) when the developer set them; Auto means
-choose the mode as above. A band or task mode is a floor, not a ceiling: if the
-consequence calls for a higher mode, say so before starting and work at the higher
-one. Work at a lower mode only after the developer records the reason.
+choose the mode as above. The band hook rewrites each rescue dispatch's leading
+flags: its model, unless the prompt names a `--model`; the higher of its effort and the
+prompt's. Record those effective values in `Runs:`, not the flags you wrote. A band or
+task mode is a floor, not a ceiling: if the consequence calls for a higher mode, say
+so before starting and work at the higher one. Work at a lower mode only after the developer records the reason.
 
 ## 2. Ownership and usage
 
@@ -214,7 +216,8 @@ duplicate work to reach a ratio.
    nothing; the main session saves findings in the repository's review location when
    authorized, otherwise keeps them in its report. Record review coverage as
    requested, completed or unavailable, the reviewer's vendor, effective model
-   (`references/models.md` rule 3) and effort, and record when nothing material was found.
+   (`references/models.md` rule 3) and effort, the reviewed snapshot
+   (`references/evidence.md`, Review snapshot), and record when nothing material was found.
    The launching session updates Handoff, appends each review and recheck run to
    `Runs:`, and records the result for the Packet's `Review:` and `Usage:` after the
    review and after the recheck.
@@ -230,7 +233,8 @@ duplicate work to reach a ratio.
    final SHA, in a fresh context. The developer decides only disputes that stay open
    and consequential after the recheck, accepted trade-offs and a second full round.
 5. Limit: one review and one correction pass, then developer judgment. Do not claim
-   readiness while blocking findings remain open.
+   readiness while blocking findings remain open, or when the current snapshot differs
+   from the one the last review or recheck recorded.
 6. Controlled closure needs, in the result: who wrote or approved the negative tests
    (the vendor that didn't implement, or the developer), the cross-vendor review at
    high effort, the rollback evidence, and the named domain owner's approval or the
