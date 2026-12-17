@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -316,8 +316,97 @@ function usageTasks(files, explicitLog, options) {
     + `${stats.orphans} orphaned .tmp file(s), ${stats.invalid} invalid request record(s) skipped.`);
 }
 
-// Filled in by the provider adapters (steps 5 and 7).
-function appendSnapshots() { return 0; }
+// Semantics of each counter: telemetry/providers.md.
+const CODEX_COUNTERS = ['input_tokens', 'cached_input_tokens', 'cache_write_input_tokens',
+  'output_tokens', 'reasoning_output_tokens', 'total_tokens'];
+const CODEX_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'];
+const count = value => (Number.isSafeInteger(value) && value >= 0 ? value : null);
+const fill = (fields, value) => Object.fromEntries(fields.map(field => [field, value]));
+
+function unavailable(provider, fields, reason) {
+  return { provider, rows: provider === 'claude' ? {} : null, totals: fill(fields, null), models: [],
+    coverage: provider === 'claude' ? 'unverified' : 'unknown', missing: fill(fields, reason), reason };
+}
+
+// Distinct (model, effort) pairs in order of appearance; a value outside the recognized set is null with a reason.
+function settings(pairs, validModel, validEffort, missing) {
+  const seen = new Map();
+  for (const [model, effort] of pairs) {
+    const pair = { model: validModel(model) ? model : null, effort: validEffort(effort) ? effort : null };
+    if (pair.model === null) missing.model = 'unrecognized_value';
+    if (pair.effort === null) missing.effort = 'invalid_value';
+    seen.set(JSON.stringify(pair), pair);
+  }
+  return [...seen.values()];
+}
+
+function codexModels(codexHome) {
+  try {
+    return new Set(JSON.parse(readFileSync(join(codexHome, 'models_cache.json'), 'utf8')).models
+      .map(model => model?.slug).filter(slug => typeof slug === 'string'));
+  } catch { return new Set(); }
+}
+
+// A thread's rollout: its last cumulative token_count is the total; turn_context gives the settings.
+function codexSnapshot(thread, { codexSessions, codexHome }) {
+  const failed = reason => unavailable('codex', CODEX_COUNTERS, reason);
+  let files;
+  try {
+    files = existsSync(codexSessions) ? readdirSync(codexSessions, { recursive: true })
+      .filter(name => /^rollout-.*\.jsonl$/.test(basename(name)) && basename(name).endsWith(`-${thread}.jsonl`)) : [];
+  } catch { return failed('unreadable'); }
+  if (!files.length) return failed('not_found');
+  if (files.length > 1) return failed('ambiguous');
+  let text;
+  try { text = readFileSync(join(codexSessions, files[0]), 'utf8'); } catch { return failed('unreadable'); }
+  let id = null;
+  let last = null;
+  const pairs = [];
+  for (const line of text.split(/\r?\n/)) {
+    let record;
+    try { record = JSON.parse(line); } catch { continue; }
+    const payload = record?.payload;
+    if (record?.type === 'session_meta') id = payload?.id;
+    else if (record?.type === 'turn_context') pairs.push([payload?.model, payload?.effort]);
+    else if (record?.type === 'event_msg' && payload?.type === 'token_count' && payload.info?.total_token_usage) {
+      last = payload.info.total_token_usage;
+    }
+  }
+  if (id !== thread) return failed('id_mismatch');
+  const missing = {};
+  const totals = Object.fromEntries(CODEX_COUNTERS.map(field => [field, count(last?.[field])]));
+  for (const field of CODEX_COUNTERS) if (totals[field] === null) missing[field] = 'not_reported';
+  const slugs = codexModels(codexHome);
+  const models = settings(pairs, model => slugs.has(model), effort => CODEX_EFFORTS.includes(effort), missing);
+  return { provider: 'codex', rows: null, totals, models, coverage: 'unknown', missing, reason: null };
+}
+
+// Key order does not matter when comparing snapshots.
+const canon = value => JSON.stringify(value, (_, item) => (item && typeof item === 'object' && !Array.isArray(item)
+  ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item));
+const snapshotContent = ({ event_id, previous_event_id, timestamp, ...content }) => canon(content);
+
+const snapshotOf = { codex: codexSnapshot };
+
+// A key gets a new snapshot only when it differs from that key's latest one (A-13). The new one is
+// chained to it, so a state that returns to an earlier value becomes current again.
+function appendSnapshots(log, entries, sources, stats) {
+  const events = readLog(log);
+  const fresh = [];
+  for (const entry of entries) {
+    const [project, key] = entry.split('\n');
+    const [provider, id] = key.split(':');
+    const content = snapshotOf[provider]?.(id, sources, stats);
+    if (!content) continue;
+    const latest = events.filter(event => event.type === 'usage_recorded' && event.key === key).at(-1);
+    const body = { key, ...content };
+    if (latest && snapshotContent(latest) === canon({ schema_version: 1, type: 'usage_recorded', project, ...body })) continue;
+    const previous = latest?.event_id ?? null;
+    fresh.push(usageEvent('usage_recorded', eventId(['usage', key, canon(body), previous]), project,
+      { previous_event_id: previous, ...body }));
+  }
+  return appendEvents(log, fresh);
+}
 
 const usage = `Usage:
   node telemetry/telemetry.mjs import <task.md>... [--log <file>]
