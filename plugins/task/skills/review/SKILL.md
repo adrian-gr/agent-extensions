@@ -24,7 +24,7 @@ This is the review phase of the task workflow: `/task:definition` → `/task:inv
 - Read `AGENTS.md` (scope and approval, task records, final review and reporting), `CODE_GUIDELINES.md`, the sections of `TESTING.md` that the changed code's checks use, and the `ARCHITECTURE.md` sections and `AR-xx` rules that the task cites, if that file exists. Read the PRD sections, `FEATURE_IMPLEMENTATION.md` or `BACKEND_CONTRACTS.md` only when the changes touch them.
 - If `AGENTS.md` or the project workflow names a review skill, apply its checks too. Where it and this skill disagree, the project's skill wins.
 - Authorization: running this skill authorizes reading the repository and running read-only checks. Nothing else. The review writes no file, so it can run in a read-only sandbox.
-- **Where project docs are.** Find each doc named here at the path `AGENTS.md` gives for it, else at the repository root, else in `docs/`. If both hold a copy, ask which one counts. When you need the PRD, it is the file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root; only without that line is it found like the other docs (default `PRODUCT_REQUIREMENTS.md`).
+- [Where project docs are](../../references/workflow-contract.md#project-docs).
 
 ## Ground rules
 
@@ -164,11 +164,6 @@ A short summary, then the full review document in one fenced `markdown` block, s
 
 ## Self-check before reporting (fix problems, don't just report them)
 
-- Every finding has a concrete case that you confirmed in the code, and a location with path, line and symbol.
-- Every finding names what it is checked against and has a severity from this skill, a smallest fix and a scope.
-- Nothing recorded as approved, authorized, out of scope or a documented workaround is reported without a new concrete case.
-- No finding asks for work that no criterion, rule or documented requirement needs.
-- Problems in code the task didn't change are marked `Outside task scope`, or left out.
 - Every check listed under Checks run was run by you, with its command, working directory and result. Unrun and manual checks are under Not checked.
 - The base and candidate commits, the expected load, the lane, the trigger, the author and reviewer, and the reviewer's independence are stated. For a required review, a verdict of `Ready` or `Ready to close` comes only from an independent review (rule 10).
 - In `final` mode, every acceptance criterion and every Definition of Done item was checked against the evidence.

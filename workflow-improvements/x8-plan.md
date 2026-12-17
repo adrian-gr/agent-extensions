@@ -2,10 +2,10 @@
 
 ## Handoff
 
-Status: Plan · revision 2, audited (Codex plan audit of revision 1: `ISSUES`, 10 findings; all folded except the prototype fixture and rollback probe in 7b, see Review record)
-Next: developer approval of revision 2 (commit it first) → slice 1
+Status: Slice 1 verified and committed
+Next: developer sees slice 1 → slice 2 (definition, investigation, review-fixes, task README)
 Read first: this file; `AGENT_EXTENSIONS_SKILL_SHORTENING_AND_SPLITTING.md` §§2, 4–6
-Open: DEC-5 (paired evals) needs the developer's choice
+Open: DEC-5 (paired evals) needs the developer's choice; `claude plugin validate .` and `claude plugin test plugins/codex-collaborator` not run (no `claude` CLI on PATH here)
 
 Lane: Controlled · changes the agent workflow (task, codex-collaborator and requirements-prototype skills). Confirmed by the developer, 2026-12-17.
 Baseline: branch `workflow-verify-usage`, HEAD `02768c4`, untracked `AGENT_EXTENSIONS_SKILL_SHORTENING_AND_SPLITTING.md`, `AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md` and this file. The CRLF ending on `definition/SKILL.md:22` in the worktree is line-ending normalization, not an edit.
@@ -65,7 +65,7 @@ First probe: `n/a: prose change; the removal map and negative checks are the pro
 
 After the change, each still holds, in the named file or the contract it points to:
 
-1. Task implementation: dirty-worktree overlap stop; exact approved-revision comparison; local commit authority with no push, amend, history rewrite or PR without permission; `all` stops on a failed due check and resumes at the existing Candidate without a new code commit; test-first rule for business logic; third-failure `Blocked`.
+1. Task implementation: dirty-worktree overlap stop; exact approved-revision comparison; local commit authority with no push, amend, history rewrite or PR without permission; `all` stops on a failed due check and resumes at the existing Candidate without a new code commit; third-failure `Blocked`. (Revision 2 also listed a test-first rule for business logic; no plugin ever stated one, so it is not a check. Corrected at slice 1.)
 2. Task review: reviewer writes nothing; independence rule (fresh context, sandbox-enforced read-only, other vendor, Controlled at high effort); verdict cannot be `Ready` when independence is missing; recheck uses original vendor and model.
 3. Task review-fixes: untrusted review input; confirmed blocker never deferred; regression test per behavior fix; protected definition and review files untouched; record-only fix behavior; commits follow implementation's Commits section.
 4. Task definition: one material question may be asked; Controlled failure cases and rollback; recorded authorization.
@@ -113,8 +113,13 @@ Codex plan audit of revision 1 (2026-12-17, verdict `ISSUES`):
 
 ## Approval record
 
-(empty until the developer approves revision 2)
+2026-12-17 · developer: "Approve and start" · revision 2 at commit `ad2eb86` · checkout `C:/Users/adria/projects/agent-extensions`, branch `workflow-verify-usage`, HEAD `ad2eb86`, untracked `AGENT_EXTENSIONS_SKILL_SHORTENING_AND_SPLITTING.md` and `AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md` (pre-existing, not part of this task). Commits per slice authorized by the plan's slice-per-commit rollback.
 
 Runs:
 - 2026-12-17 · Codex investigation draft · gpt-6.2-sol, effort medium (config) · done
 - 2026-12-17 · Codex plan audit, revision 1 · gpt-6.2-sol, effort medium (config) · done, ISSUES
+- 2026-12-17 · Codex slice 1 implementation · gpt-6.2-sol, effort low · partial (CLI checks not runnable); first verify: no Candidate
+
+## Slice results
+
+**Slice 1.** Codex changed the contract (+`Project docs`), its copy, `implementation`, `review` and the task versions; removal map of 17 rows, each checked by Claude against the surviving text. Claude's verifier edits: removed a business-logic test-first sentence Codex added (a new rule, out of scope), and made rule 8's cleanup happen "before the code commit". Checks: drift check exit 0; `git diff --check` exit 0; link check (repo and isolated `plugins/task` copy) 0 bad, proven on a broken-link probe; frontmatter unchanged; task 0.9.2 in all three manifests; negative checks 1, 2, 9 hold. Not run: `claude plugin validate .`, `claude plugin test plugins/codex-collaborator` (CLI not on PATH).

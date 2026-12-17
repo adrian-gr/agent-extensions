@@ -2,6 +2,10 @@
 
 The task plugin ships the canonical copy. Copy it into codex-collaborator after an edit.
 
+## Project docs
+
+Find each doc named here at the path `AGENTS.md` gives for it, else at the repository root, else in `docs/`. If both hold a copy, ask which one counts. When you need the PRD, it is the file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root; only without that line is it found like the other docs (default `PRODUCT_REQUIREMENTS.md`).
+
 ## Plan
 
 Record this core in the task before implementation. Use the plugin's template mapping.
