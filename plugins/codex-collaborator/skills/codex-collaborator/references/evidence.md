@@ -48,17 +48,21 @@ changes that cannot be attributed.
 
 ## Review snapshot
 
-A review of uncommitted work has no commit to pin, and HEAD stays the same when a file
-changes. Right before each review and recheck job, and again right after it, record
-HEAD and a fingerprint of the uncommitted delta (Git Bash):
+For a committed review, use the resolved Base and Candidate in the
+[Committed review](workflow-contract.md#committed-review) contract. Keep live task-record inputs identified separately.
 
-```text
-git rev-parse HEAD
-{ git diff HEAD --binary; git ls-files -o --exclude-standard | while IFS= read -r f; do echo "$f"; git hash-object -- "$f"; done; } | git hash-object --stdin
-```
+For explicitly requested work-in-progress review, run
+`node "<skill directory>/scripts/review-snapshot.mjs" "<recorded worktree>"`
+before and after the read-only review. The helper hashes the index, staged patch,
+unstaged patch and non-ignored untracked content independently. It binds them to
+the worktree and HEAD. Keep raw diffs local. Pass exact, approved review-output
+paths as optional arguments only when they cannot affect the reviewed subject or
+its inputs. Keep the same exclusions for every comparison.
 
-The fingerprint covers staged, unstaged and untracked content; a clean tree gives
-`e69de29…`. Record `Reviewed: <HEAD> + <fingerprint>` with the review result. If the
-pair after the job differs from the pair before it, the review is invalid: something
-wrote during a read-only review. If the pair now differs from the one a review or recheck
-recorded, that result is stale: recheck the changed files before claiming readiness.
+Disclose the reviewed scope and record `Reviewed snapshot: <worktree> · <HEAD> · <fingerprint>`.
+The helper measures the checkout, so separately identify which changes belong to
+the request. Coordinate one writer and require matching captures before crediting
+the result. Capture again before relying on it. If capture fails, the scope is
+uncertain, excluded inputs changed, or the fingerprints differ, treat the review
+as unverified or stale. A work-in-progress result cannot satisfy a committed
+Candidate gate.

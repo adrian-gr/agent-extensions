@@ -2,6 +2,8 @@
 
 Claude–Codex workflow through the official Codex plugin for Claude Code. Claude plans and accepts; Codex investigates, implements, tests and reviews. The workflow lives in `skills/codex-collaborator/SKILL.md`. Its [workflow contract](skills/codex-collaborator/references/workflow-contract.md) defines the plan, Handoff, closure Packet and retry budget.
 
+For a recorded task, collaborator launches the requested phase and uses the same [task lifecycle](skills/codex-collaborator/references/workflow-contract.md#task-phases) and review document as the task plugin. The bundled contract also supports standalone installs. An explicit work-in-progress review carries its own snapshot identity. The launching session owns run entries.
+
 ## Band
 
 In Claude Code (terminal or the Desktop Code tab) the plugin adds a band above the prompt. It shares that slot with other bands such as Ponytail's.

@@ -85,10 +85,11 @@ Only cancel an authorized job.
 
 ## Reviews by Codex
 
-When Claude wrote the code, a required review (Controlled, or a Standard trigger)
-uses the read-only "Codex — independent review of Claude-written code" template in
-`prompts.md`, run as a fresh `task` call. Only that route carries the acceptance
-criteria and the record's Base and Candidate.
+When Claude wrote the code, use the Review insert from `prompts.md` and a fresh
+read-only `task` call. Pass the committed review identity and compatible document
+requirements for task reviews. Explicit work-in-progress review uses the distinct
+snapshot route in `evidence.md`. If the installed route cannot enforce read-only
+access or return required evidence, report the review as outstanding.
 
 The stock commands are optional extras, never the required review:
 

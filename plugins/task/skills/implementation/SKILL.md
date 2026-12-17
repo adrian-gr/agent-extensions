@@ -41,14 +41,14 @@ Read prior attempts in Step Results and apply the [Retry budget](../../reference
 1. Read the task file and the docs listed under Inputs.
 2. Check that the step can start:
    - The authorization covers this step as described under Inputs.
-   - For Standard, Risks / Decisions has `Familiar code:`. If it is `no` or missing, Approval Record needs a completed `Plan audit` by the other vendor. No `Plan audit` is pending or has unresolved `ISSUES` or `NEEDS_CLARIFICATION` items.
+   - Apply the [Standard plan audit gate](../../references/workflow-contract.md#lane-and-approval) when `Familiar code:` is no or missing. Unresolved audit items block the step.
    - The step isn't `Blocked`, unless its only block is a required check that failed or couldn't run at its committed Candidate (a verification-only block, see All steps). No pending `DEC-x` blocks it.
    - The lane is recorded and confirmed by the developer (not marked `(proposed)`), and Risks / Decisions has no pending `Reclassify`. Otherwise stop and ask; don't assume a lane. A Lightweight task is authorized only as `one cycle`.
-   - **Controlled gate:** Approval Record shows a plan audit by the vendor that did not write the plan, with its result; every `ISSUES` or `NEEDS_CLARIFICATION` item is folded into the plan or waived by the developer; and the developer explicitly approved a named plan revision: the task-file commit that records the audit's result and every fold or waiver, made after them even when the audit changed no plan text. Compare the steps' content (everything but status), Files and Tests with that revision, using `git show <revision>:<task file>`. If the gate is missing, or that content changed after approval, stop and report what's missing. Authorization of a step doesn't replace this approval.
+   - Apply the [Controlled gate](../../references/workflow-contract.md#lane-and-approval) before source edits. Stop if the gate or approval comparison fails.
    - Every step it depends on is `Implemented` or `Verified`, as the verification cadence allows.
    - The code still matches what investigation traced: the planned paths and symbols exist.
-   - Capture `git status --short` and inspect existing changes that overlap the step. Preserve unrelated work. If overlapping edits prevent safe attribution or implementation, identify the exact conflict.
-   - Note the step's **Base**: `git rev-parse --short HEAD`. Earlier steps are committed, so the Base holds their work. If a file this step will touch has uncommitted changes, stop and ask, because they would end up in this step's commit. The task file is the exception: its uncommitted changes, such as a new plan from investigation, go into the record commit.
+   - Apply [Write preflight and resume](../../references/workflow-contract.md#write-preflight-and-resume) for this start state.
+   - Record the step's Base from that preflight. Use the prior Base when resuming its attributable uncommitted work.
    - The branch meets the branch rule under Commits.
 3. Run the step's automated checks once to get a baseline, so that you can tell new failures from existing ones.
 
@@ -67,7 +67,7 @@ Read prior attempts in Step Results and apply the [Retry budget](../../reference
 9. Update the task record as described below. Run the self-check against the record you are about to commit, fix anything that fails, and make the record commit. Then confirm with `git status` that nothing from the step is left over.
 10. Continue or stop as described under All steps.
 
-**Blocked before the code commit:** record the state in the task file, leave the code changes uncommitted, and make the record commit. **Blocked after it** (a required check fails and the fix is outside the scope): keep the commit as the Candidate, record the failing result at it, and make the record commit. The next run of this step resumes from that Candidate, and its uncommitted-changes guard applies only to edits made after it. After a block before the code commit, the next authorized run of the step resumes the uncommitted changes that the record describes as its own; the guard applies only to changes the record doesn't describe.
+**Blocked:** keep existing edits. Record the state and ownership evidence using [Write preflight and resume](../../references/workflow-contract.md#write-preflight-and-resume). Commit the task record only when authorized. Preserve a committed Candidate and record its failing or unavailable checks separately.
 
 ## All steps
 
@@ -104,10 +104,10 @@ Each finished step ends in two commits on the task branch. Running this skill au
 - **Paths:** name the paths explicitly: `git add -- <new files>`, then `git commit -m "<message>" -- <paths>`. This commits only those paths, even when other files are staged. Never use `git add -A` or `git add .`.
 - **Check:** after each commit, confirm with `git show --stat HEAD` that it holds only what it should.
 
-1. **Code commit:** the step's code and tests, nothing else, with a message like `<task-slug>: step N — <outcome>`. Run the available required checks described in ground rule 6 at that commit. If another uncommitted change could affect a check's result, name it in that check's entry. If you fix a failure, commit again and re-run every required check at the new commit. The last code commit is the **Candidate**, and every check names the commit it ran at.
+1. **Code commit:** the step's code and tests, nothing else, with a message like `<task-slug>: step N — <outcome>`. Run the available required checks described in ground rule 6 at that commit. If another uncommitted change could affect a check's result, name it in that check's entry. Capture the first required result before fixing or rerunning, per [Verify](../../references/workflow-contract.md#verify) and [Runs](../../references/workflow-contract.md#runs). If you fix a failure, commit again and re-run every required check at the new commit. The last code commit is the **Candidate**, and every check names the commit it ran at.
 2. **Record commit:** only the task file, with `<task-slug>: step N record`.
 
-A commit that changes only the task file or the review folder leaves the Candidate's code unchanged, so evidence at the Candidate stays valid across it.
+Keep Candidate on the last code commit across record-only changes. Confirm evidence is still applicable under [Verify](../../references/workflow-contract.md#verify).
 
 On the last step (or a one-cycle task), run every required automated check of the task at the final Candidate, not only this step's, so the final review finds current evidence for each criterion. Run them as [Verify](../../references/workflow-contract.md#verify) assigns them: the full form is CI's where CI is healthy for this change; link its result at the Candidate, or record it as pending.
 
@@ -116,15 +116,7 @@ The final review is a separate phase, and the lane decides it. No review runs af
 - **Standard:** after the last step, make your self-review over the task's whole diff, from the first step's Base to the final Candidate. It covers the scope and diff checks from `AGENTS.md` and the Definition of Done, and the review triggers below. Record the result in the last step's Step Results as `Review triggers: <trigger · evidence>; … | none`. If any trigger fired, add `/task:review tasks/<task>.md final` to Remaining Work, run by the vendor that did not write the code, in a fresh context. The task can't close until it returns `Ready to close`, after `/task:review-fixes` and a `recheck` if it had findings. If none fired, your self-review is the review, and the task can close once its required checks pass.
 - **Controlled:** required before the task closes. Add to Remaining Work `/task:review tasks/<task>.md final`, run at high effort by the vendor that did not write the code, in a fresh context. You can't run it yourself. If it has findings, `/task:review-fixes`, then a `recheck` by an independent reviewer, are required too.
 
-**Review triggers** (v2 §4.0), each with the evidence to record:
-- The developer flagged a review: `Review flagged` in Risks / Decisions.
-- The diff changes an internal contract (an API, schema, event or exported interface that other modules of this repository use) or a dependency manifest: the paths. A public contract, used outside the repository, is a reclassification instead (below).
-- A test was weakened, skipped or deleted, or an assertion loosened: the test-file hunks.
-- Changed behavior has no test exercising it, where the repository can measure this (a coverage report or a test mapping): the uncovered lines. If it can't, record `not measurable`; that alone doesn't fire.
-- More than about 400 changed lines, excluding generated and mechanical changes: the `git diff --stat` count.
-- The task hit the [Retry budget](../../references/workflow-contract.md#retry-budget) at any point. Evidence: the failing runs in Verification Results or Step Results.
-
-Evidence you can't obtain counts as fired: say so. A change to auth, money, data, a public contract, CI or the workflow, or a path on the repository's risk-path list or CODEOWNERS, isn't a trigger: it's a higher consequence, so rule 10's reclassification stop applies.
+Use the shared [Review triggers](../../references/workflow-contract.md#review-triggers) on the final task delta.
 
 ## Verification Results format
 

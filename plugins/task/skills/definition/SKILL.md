@@ -38,13 +38,7 @@ This is the first phase of the task workflow: `/task:definition` → `/task:inve
 
 ## Lanes
 
-Classify by consequence, not size: ask who or what breaks if this change is wrong. A one-line change to a shared price calculation is Controlled. A 600-line generated client update can be Lightweight. Watch for changes that look small but aren't: a flag that changes auth or retention, a major-version bump with no code changes, deleting a test or validation "because it failed".
-
-| Lane | Typical | Definition |
-|---|---|---|
-| Lightweight | Typo, copy, lint fix, local rename, dev-tool patch bump | Light or one-cycle template. A one-line goal and the check that proves it are enough |
-| Standard | Feature, bug fix, bounded refactor, minor dependency update | Full template, as this skill describes |
-| Controlled | Auth or permissions, money, data migration, public contract, CI, gates, hooks or the agent workflow itself | Full template, plus failure scenarios (what goes wrong, for whom, how it's detected) and a rollback (how to undo it, and what can't be undone). At least one acceptance criterion covers a denied, invalid or failure case |
+Classify using [Lane and approval](../../references/workflow-contract.md#lane-and-approval). Use the one-cycle template for Lightweight work and the full template for Standard or Controlled work. For Controlled work, record failure scenarios, rollback, and at least one denied, invalid or failure criterion.
 
 Record the lane as the first line of Execution Approach, or in the template's lane field if it has one: `Lane: Controlled · changes invoice totals (proposed)`. Drop `(proposed)` once the developer confirms it. When unsure between two lanes, propose the higher one and say why. Put failure scenarios and rollback in the template's risk or constraints field. If it has neither, add a `Failure scenarios and rollback` heading after Out of Scope. This is the one exception to omitting sections the template lacks.
 

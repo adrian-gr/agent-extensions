@@ -4,7 +4,7 @@ Load when writing a stage prompt; read the envelope and the one template you nee
 Adapt paths and section names to the repository. In a Codex template the first line is
 the `task` command's flags (`codex-integration.md`, Invocation; add `--cwd` and
 `--prompt-file`); the rest is the prompt file: `<house prefix>` (omit if none), then the
-task, then the envelope. Fill every check placeholder (`<fast verify command | focused
+task, then the envelope. Supply the applicable shared sections when the executor cannot read the packaged contract. Fill every check placeholder (`<fast verify command | focused
 tests>`, `<required checks>`, `<affected checks>`) from
 [Verify](workflow-contract.md#verify) before sending, in Lightweight work too, as
 SKILL.md §4.4 says; never leave the choice to the agent. Codex cannot read this skill, so always paste the envelope. In
@@ -26,7 +26,7 @@ Reads: start from the listed entry points; expand only for a concrete reason
 (callers, failing build, scoped rules) and name it in the report. Use rg and ranged
 reads; skip temp, cache and build directories. Filter test output to failures and
 summary.
-End with this report and nothing longer:
+End with this report. For review attach the compatible review document described in the review insert:
 Outcome: done | partial | blocked
 <phase fields>
 Checks: <command> -> exit <code>, <pass/fail counts> | skipped: <reason> | none
@@ -40,9 +40,9 @@ Leave the task record's `Runs:` list alone; the launcher writes it.
 |---|---|
 | Investigation | `Findings: <fact> - <path:line>` · `Risks / unknowns: <items>` |
 | Plan audit | `Verdict: APPROVED \| ISSUES \| NEEDS_CLARIFICATION` · `Findings: <severity> <path:line> - <evidence> - <fix>` |
-| Implementation | `Files changed: <path> - <one-line intent>` · `First verify: pass \| fail \| pending CI at <sha> \| no Candidate` (the first required verify at the first Candidate, before any fix) |
-| Correction | `Files changed: <path> - <intent>` · `Dispositions: <id> - fixed \| disputed: <evidence> \| deferred: <owner>` |
-| Review | `Verdict: <ready \| not ready> \| partial: <what wasn't covered>` · `Findings: <severity> <path:line> - <evidence> - <impact> - <fix> \| none material` · `Coverage: <commits, staged, unstaged, untracked reviewed>` |
+| Implementation | `Files changed: <path> - <one-line intent>` · `First verify: pass \| fail \| pending CI \| unknown at <actual sha> · <check/evidence> \| no Candidate` (the first required verify at the first Candidate, before any fix) |
+| Correction | `Files changed: <path> - <intent>` · `Reviewed: <sha> · Candidate: <sha>` · `Dispositions: <each finding ID, canonical disposition and evidence or next action>` |
+| Review | `Reviewed subject: <commits or snapshot>` · `Reviewer: <vendor, model/effort, context, access>` · `Coverage: <complete or partial + gaps>` · `Verdict: <mode-specific verdict>` · Attach the compatible review document with findings and evidence. |
 | Recovery | `Root cause: <fact or labelled hypothesis> - <evidence>` · `Smallest fix: <change>` · `Regression test: <test>` |
 
 ## Codex — investigation draft (read-only)
@@ -89,9 +89,8 @@ No praise.
 Implement slice <n> of the plan in tasks/<task>.md (authorized <date>: <approval or
 request>, revision <rev>, baseline <HEAD>). Mode: <mode> - <reason>. If the work turns out to
 affect auth, money, data, a public contract, CI or the agent workflow beyond what
-that mode assumes, or a path on the repository's risk-path list or CODEOWNERS that an
-approved Controlled scope doesn't cover, stop and report before editing further. Validate the plan by targeted inspection, then
-implement the simplest correct solution within scope, reusing existing patterns.
+that mode assumes, or a designated risk path that the approved scope doesn't cover, stop and report before editing further. Validate the plan by targeted inspection, then
+implement within scope using the task phase's field and write rules. Capture and preserve the first required verify observation before a fix or retry.
 Preserve existing changes. Write or update the tests in the acceptance -> check map.
 Retry budget: <rule from contract>
 Prior attempts: <plan record entries for the same failure | none>
@@ -105,72 +104,24 @@ links and confirm scope and approval from the record.
 <envelope: Implementation>
 ```
 
-## Claude — independent review of Codex-written code (fresh context)
+## Review insert — either vendor
 
-Prompt for an `Agent` subagent without edit tools (for example `Plan`, per SKILL.md
-§6.1, with `git status` captured before and after; `model: "sonnet"` for Standard,
-`"opus"` for Controlled), or a new session:
+Supply the relevant [Committed review](workflow-contract.md#committed-review) rules and output schema. If available, use the repository's task review entrypoint in the selected read-only executor. Substitute the task path, requested mode, review inputs and resolved Base and Candidate. State the task-record snapshot. Read code at the pinned revision and Handoff and Packet last. Report the task and mode, subject, date, provenance, coverage, verdict and structured findings with stable IDs, evidence and checks. A task review returns the compatible document even when the task plugin is unavailable.
 
-Review the task delta for `tasks/<task>.md` against baseline `<HEAD>` recorded in
-`<baseline record>`: committed, staged, unstaged and untracked changes, excluding the
-pre-existing developer edits listed there. Judge against requirements and repository
-evidence, not only the plan; challenge wrong plan assumptions. Focus on correctness,
-regressions, edge cases, security, architecture violations and missing tests. Report
-findings only: severity, `path:line`, evidence, impact, proposed correction. End with
-`Verdict: ready | not ready | partial: <what wasn't covered>` and the coverage you
-reviewed. Do not modify files. <review priority>
+For a separate work-in-progress request, substitute the worktree, baseline, captured dirty snapshot and attributed paths. Report staged, unstaged and untracked coverage explicitly. Use the snapshot identity in place of Candidate. Missing scope or enforced access keeps any required review outstanding.
 
-## Codex — independent review of Claude-written code (read-only)
+For Codex use `--fresh` without `--write` and append the Review envelope. For Claude pass the insert to the verified read-only fresh context. Pass no implementation conversation.
 
-```text
---fresh [--model <approved>] [--effort <approved>]
-<house prefix>
-Read-only: do not modify any files. Review the task delta for tasks/<task>.md:
-commits in <baseline-HEAD>..HEAD, staged and unstaged changes, and untracked files
-<paths>. Exclude pre-existing developer edits listed in <baseline evidence path>.
-Judge against the requirements, not only the plan. No praise. <review priority>
-Take Base, Candidate and Worktree from the record. Read Handoff and Packet last,
-after the spec, diff and evidence, as author claims to verify.
-<envelope: Review>
-```
+## Recheck of corrections
 
-`<review priority>` (both review templates and the recheck): Priority: (1) wrong
-behavior or a missed acceptance criterion, (2) security, data integrity, compatibility,
-(3) tests that don't fail when the behavior breaks, or weakened tests, (4) violations
-of the project's guidelines and architecture: misplaced responsibility, needless
-abstraction, avoidable complexity, scope creep. Skip formatting. Report only findings
-with a credible failure scenario (inputs -> wrong result).
-
-## Recheck of corrections (read-only, the original reviewer's vendor)
-
-Use the original review's model, passed explicitly. For Codex, with the flags below
-(`--model` set); for Claude, the same text in a fresh-context `Agent` subagent launched
-as in the Claude review template (no edit tools, `model` set, `git status` before and
-after).
-
-```text
---fresh --model <original review's model> [--effort <approved>]
-<house prefix>
-Read-only: do not modify any files. Take Base, Candidate and Worktree from the record.
-Recheck the corrections for <review path> in
-tasks/<task>.md: <reviewed SHA>..<final SHA>, plus the uncommitted correction files
-<paths> when the corrections aren't committed. For each finding, check its disposition:
-fixed is resolved, and for a behavior fix its test would fail without it (a
-record-only fix: recompute the record); disputed evidence holds;
-deferred has an owner and is not a confirmed blocker. Then review the corrected hunks,
-their callers and tests for new defects. Read Handoff and the refreshed Packet last,
-after the spec, diff and evidence, as author claims to verify. Nothing else. <review priority>
-<envelope: Review>
-```
+Use the same review insert with the original review document, exact Reviewed and Candidate from the fixes entry, and the original reviewer's vendor/model passed explicitly. Provide the [Finding dispositions](workflow-contract.md#finding-dispositions) rules. Check each outcome and the changed hunks, callers and tests. When the commits match, verify the record correction and dispositions. Do not broaden to a new full review without authorization.
 
 ## Codex — correction of confirmed findings
 
 ```text
 --fresh --write [--model <approved>] [--effort <approved>]
 <house prefix>
-Evaluate every finding in <review path> against the code and tasks/<task>.md. Answer
-each as fixed, disputed: <evidence> or deferred: <owner>; a confirmed blocker is never
-deferred. Fix within the task's scope.
+Evaluate every finding in <review path> against the code and task record. Use all six canonical dispositions supplied by the launcher. Keep the Reviewed and Candidate pair, preserve ownership and use the shared finding and write rules. A valid out-of-scope Blocker stays Blocked with an owner.
 Run <fast verify command | focused tests> while fixing and rerun <affected checks>. No unrelated refactoring.
 Retry budget: <rule from contract>
 Prior attempts: <plan record entries for the same failure | none>
