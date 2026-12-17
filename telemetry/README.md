@@ -1,0 +1,106 @@
+# Workflow telemetry (Phases 1 and 2)
+
+A local, offline tool that turns task records into a machine-readable event log. It covers Phases 1 and 2 of the [telemetry design](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md). Task files stay the human-readable source. The log is derived from them, and you never edit it by hand.
+
+## What it records
+
+One JSON object per line. Every event has `schema_version`, `event_id`, `timestamp`, `event_type`, `project` and `task_id`. Usage events (Phase 2) name their kind in `type` instead of `event_type`, and a `usage_recorded` event has no `task_id`, because one session or thread can serve several tasks.
+
+| Event | Source | Extra fields |
+|---|---|---|
+| `run_recorded` | Each line of a `Runs:` block ([format](../plugins/task/references/workflow-contract.md#runs)) | `stage`, `vendor`, `model`, `effort`, `outcome`, `evidence_ref`, `usage_source` (always `none` in Phase 1) |
+| `first_pass_recorded` | The Packet `First pass:` values ([format](../plugins/task/references/workflow-contract.md#packet)) | `first_pass_verify`, `first_pass_review` |
+| `finding_recorded` | The `finding` command | `finding_id`, `lane`, `phase`, `category`, `severity`, `problem`, `disposition` |
+| `finding_updated` | The `finding --id` command | `finding_id`, and `disposition` or `root_cause` with `root_cause_status` |
+| `usage_link` | The `usage` command: one per identifier a run names | `run_event_id`, `key` (`claude:<session>` or `codex:<thread>`, or `null`), `agent`, `reason` (`no_identifier`, `invalid_identifier` or `null`) |
+| `usage_recorded` | The `usage` command: a snapshot of one key | `key`, `previous_event_id`, `provider`, `rows` (Claude: one per agent), `totals`, `models`, `coverage`, `missing`, `reason` |
+
+- Values that are `unknown` or absent are stored as `null`, never `0`.
+- Token counts come only from the `usage` command, as each provider reports them ([what they mean](providers.md)). No cost figures are recorded.
+- The Packet `Usage:` line is not imported, because it summarizes the same runs as `Runs:`.
+- Nothing else is stored: no prompts, transcripts, code or environment values.
+
+## Where the log lives
+
+By default each repository keeps its own log at `telemetry/.local/events.jsonl` under its root: the root of the task file's repository for `import`, and of the working directory's for `finding`. The tool refuses to write there unless Git ignores that path, so add `telemetry/.local/` to the repository's `.gitignore` first. This repository ignores it in `telemetry/.gitignore`. Pass `--log <file>` to write somewhere else, and keep that location out of Git yourself.
+
+## Commands
+
+Run these from inside a Git repository.
+
+```sh
+node telemetry/telemetry.mjs import tasks/<task>.md [more task files] [--log <file>]
+```
+
+- The task ID is the file's path from its repository root, and the project is that repository's folder name.
+- Importing the same file again adds nothing.
+- A line that doesn't match the format is reported as `path:line: …` and skipped, and the other lines are still imported. An empty `-` bullet counts as such a line.
+- Only the `First pass:` values on the `Usage:` line inside a `## Packet` section are imported.
+- An evidence field that contains a URL, whether bare, a Markdown link or an `<…>` autolink, is stored as that URL's scheme, host and path only. Credentials, query strings, fragments and link text are dropped.
+- Lines inside code fences (```` ``` ```` or `~~~`) are examples, not records, and are never imported.
+
+```sh
+node telemetry/telemetry.mjs finding --task tasks/<task>.md --lane standard --phase review \
+  --category verification --severity major --problem "Short description" --disposition open
+node telemetry/telemetry.mjs finding --id <finding-id> --disposition fixed
+node telemetry/telemetry.mjs finding --id <finding-id> --root-cause "Short cause" --root-cause-status confirmed
+```
+
+| Option | Allowed values |
+|---|---|
+| `--lane` | `lightweight`, `standard`, `controlled` |
+| `--category` | `definition`, `investigation`, `implementation`, `verification`, `architecture-security`, `review`, `context-skills`, `orchestration`, `environment-tooling` |
+| `--severity` | `blocker`, `major`, `minor`, `nit` |
+| `--disposition` | `open`, `fixed`, `disputed`, `deferred` |
+| `--root-cause-status` | `hypothesis`, `confirmed` |
+
+- `--problem` and `--root-cause` must not be blank and are limited to 200 characters. Keep them sanitized: no secrets, code or quotes from transcripts.
+- A rejected finding writes nothing.
+- Each later event for a finding is appended to the log, and earlier events are never changed.
+
+### Usage
+
+```sh
+node telemetry/telemetry.mjs usage tasks/<task>.md [more task files] [--log <file>]
+  [--sidecars <dir>] [--codex-sessions <dir>] [--codex-home <dir>]
+```
+
+`usage` first imports the files as `import` does, so it works on an empty log. Then it reads the identifiers at the start of each `Runs:` evidence field ([format](../plugins/task/references/workflow-contract.md#runs)):
+
+- `codex thread <id>`: the Codex session log `~/.codex/sessions/**/rollout-*-<id>.jsonl` (`$CODEX_HOME` when set).
+- `claude session <id>`, optionally `agent <agent-id>`: the request files the Claude module wrote for that session ([Claude usage](#claude-usage)).
+
+Each run gets one `usage_link` per identifier, or one unkeyed link with a reason. Each named session or thread gets a `usage_recorded` snapshot when it differs from that key's latest one.
+
+- A key is counted once, whatever number of runs or tasks name it. A key named by more than one link is *shared*; that is worked out from every link in the log, not stored.
+- **The latest snapshot per key wins.** Superseded snapshots stay in the log as history and are excluded from totals. A key whose source disappears and comes back becomes current again.
+- A counter nobody reported is `null` with a reason in `missing`, never `0`. A source that can't be used gives all counters `null` and one `reason`: `not_found`, `ambiguous`, `id_mismatch` or `unreadable`. A missing log may have expired: Codex states no retention, so that is `not_found` too.
+- Identifiers are checked before use. One malformed identifier drops the run's whole evidence field, in `import` too.
+- The log and its folder must be the owner's alone. `usage` refuses an existing log or log folder that others can read (`permissive_acl` on Windows, `permissive_mode` elsewhere), and warns about a request folder that others can read. A log folder the tool creates is made owner-only. `import` keeps its Phase 1 behavior and does not refuse.
+- From JavaScript, `summarize(events)` gives the current snapshot per key and the total over distinct keys.
+
+## Claude usage
+
+Collection is off until you turn it on. While it is on, the `codex-collaborator` plugin writes one small file per model request to `~/.claude/telemetry/sessions/<session-id>/`: session, agent, turn, index, model, effort and the request's token counts. It never writes prompts, answers or tool content. It also adds `telemetry: claude session <id>` beside each prompt, so the launcher can write that identifier in `Runs:` lines.
+
+```sh
+node telemetry/telemetry.mjs enable                          # create the folder, owner-only
+node telemetry/telemetry.mjs prune --older-than 30           # remove request files older than 30 days
+node telemetry/telemetry.mjs disable                         # stop collecting and delete all request files
+```
+
+- `enable` makes the folder owner-only, which every file in it inherits. On Windows it removes inherited access and grants only you, SYSTEM and Administrators. Don't create the folder by hand.
+- Nothing is pruned automatically. `prune` removes only request files and their leftover temporary files (`<session>/<hash>.json`, `<hash>.json.<suffix>.tmp`) older than the given days, and nothing else. It stops without removing anything if the folder holds a link.
+- `enable`, `disable` and `prune` refuse a folder that is a link, or that sits under a link inside your home or temp folder.
+- Claude usage is always `coverage: unverified`: a write that failed leaves no file, and nothing afterwards can tell. A failed write never changes the session; it adds one line to the debug log.
+- Pass `--dir <dir>` to any of the three to use another folder.
+
+## Tests
+
+```sh
+node --test "tests/telemetry/*.test.mjs"
+```
+
+## Not yet covered
+
+The following are left for later phases: which run launched a subagent or a Codex thread (usage is per session and per thread, never per run), Codex counter overlap (see [providers](providers.md)), safety for concurrent writers of the derived log, and reports. The design's §9 rollout lists them.

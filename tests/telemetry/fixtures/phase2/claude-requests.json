@@ -1,0 +1,50 @@
+[
+  {
+    "agent": "main",
+    "turnId": "turn_fixture",
+    "index": 0,
+    "model": "claude-opus-4-5",
+    "effort": "high",
+    "usage": {
+      "model": "claude-opus-4-5",
+      "input_tokens": 4,
+      "output_tokens": 8,
+      "cache_read_input_tokens": 20,
+      "cache_creation_input_tokens": 6,
+      "ephemeral_5m_input_tokens": 2,
+      "ephemeral_1h_input_tokens": 4
+    }
+  },
+  {
+    "agent": "agent_fixture",
+    "turnId": "turn_fixture",
+    "index": 0,
+    "model": "claude-haiku-4-5",
+    "effort": 3,
+    "usage": {
+      "model": "claude-haiku-4-5",
+      "input_tokens": 7,
+      "output_tokens": 3,
+      "cache_read_input_tokens": 5,
+      "cache_creation_input_tokens": 4,
+      "ephemeral_5m_input_tokens": 4,
+      "ephemeral_1h_input_tokens": 0
+    }
+  },
+  {
+    "agent": "main",
+    "turnId": "turn_fixture",
+    "index": 1,
+    "model": "claude-opus-4-5",
+    "effort": "high",
+    "usage": null
+  },
+  {
+    "agent": "agent_empty",
+    "turnId": "turn_fixture",
+    "index": 0,
+    "model": "claude-haiku-4-5",
+    "effort": 3,
+    "usage": null
+  }
+]
