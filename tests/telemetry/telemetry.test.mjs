@@ -285,3 +285,9 @@ test('Phase 2 A-11: usage after import leaves import output alone and links each
   assert.equal(events.filter(event => event.type === 'usage_recorded').length, 0);
   assert.equal(run('import', file).stdout.trim(), `Imported 0 new events from 1 task file(s) into ${log} (0 warning(s)).`);
 });
+
+test('Phase 2 A-20: the README states that the latest snapshot per key wins and superseded ones are excluded', () => {
+  const readme = readFileSync(new URL('../../telemetry/README.md', import.meta.url), 'utf8');
+  assert.match(readme, /latest snapshot per key wins/i);
+  assert.match(readme, /superseded snapshots[^.]*excluded from totals/i);
+});

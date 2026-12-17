@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import {
+  appendFileSync, chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -381,12 +383,65 @@ function codexSnapshot(thread, { codexSessions, codexHome }) {
   return { provider: 'codex', rows: null, totals, models, coverage: 'unknown', missing, reason: null };
 }
 
+const CLAUDE_COUNTERS = ['input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens',
+  'ephemeral_5m_input_tokens', 'ephemeral_1h_input_tokens'];
+const CLAUDE_MODEL = /^claude-(opus|sonnet|haiku|fable)(-[0-9]+){1,3}(\[1m\])?$/;
+const CLAUDE_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+function validRequest(record, session) {
+  return record?.v === 1 && record.session === session && AGENT.test(record.agent) && AGENT.test(record.turnId)
+    && Number.isSafeInteger(record.index) && record.index >= 0 && (record.usage === null || typeof record.usage === 'object');
+}
+
+// A session's request files (written by the codex-collaborator telemetry module): one row per agent,
+// each request counted once by (agent, turnId, index); a request without usage adds no tokens (A-14).
+function claudeSnapshot(session, { sidecars }, stats) {
+  const failed = reason => unavailable('claude', CLAUDE_COUNTERS, reason);
+  const dir = join(sidecars, session);
+  let names;
+  try { names = existsSync(dir) ? readdirSync(dir).sort() : null; } catch { return failed('unreadable'); }
+  if (!names) return failed('not_found');
+  const requests = new Map();
+  for (const name of names) {
+    if (name.endsWith('.tmp')) { stats.orphans += 1; continue; }
+    if (!name.endsWith('.json')) continue;
+    let record;
+    try { record = JSON.parse(readFileSync(join(dir, name), 'utf8')); } catch { record = null; }
+    if (!validRequest(record, session)) { stats.invalid += 1; continue; }
+    const id = `${record.agent}\n${record.turnId}\n${record.index}`;
+    if (requests.has(id)) { stats.duplicates += 1; continue; }
+    requests.set(id, record);
+  }
+  if (!requests.size) return failed('not_found');
+  const rows = {};
+  const pairs = [];
+  for (const record of requests.values()) {
+    const row = rows[record.agent] ??= { ...fill(CLAUDE_COUNTERS, null), requests: 0, requests_without_usage: 0 };
+    row.requests += 1;
+    pairs.push([record.model, record.effort]);
+    if (!record.usage) { row.requests_without_usage += 1; continue; }
+    for (const field of CLAUDE_COUNTERS) {
+      const value = count(record.usage[field]);
+      if (value !== null) row[field] = (row[field] ?? 0) + value;
+    }
+  }
+  const missing = {};
+  const totals = Object.fromEntries(CLAUDE_COUNTERS.map(field => {
+    const values = Object.values(rows).map(row => row[field]).filter(value => value !== null);
+    if (!values.length) missing[field] = 'not_reported';
+    return [field, values.length ? values.reduce((sum, value) => sum + value, 0) : null];
+  }));
+  const models = settings(pairs, model => typeof model === 'string' && CLAUDE_MODEL.test(model),
+    effort => CLAUDE_LEVELS.includes(effort) || (typeof effort === 'number' && Number.isFinite(effort) && effort >= 0), missing);
+  return { provider: 'claude', rows, totals, models, coverage: 'unverified', missing, reason: null };
+}
+
 // Key order does not matter when comparing snapshots.
 const canon = value => JSON.stringify(value, (_, item) => (item && typeof item === 'object' && !Array.isArray(item)
   ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item));
 const snapshotContent = ({ event_id, previous_event_id, timestamp, ...content }) => canon(content);
 
-const snapshotOf = { codex: codexSnapshot };
+const snapshotOf = { codex: codexSnapshot, claude: claudeSnapshot };
 
 // A key gets a new snapshot only when it differs from that key's latest one (A-13). The new one is
 // chained to it, so a state that returns to an earlier value becomes current again.
@@ -408,10 +463,60 @@ function appendSnapshots(log, entries, sources, stats) {
   return appendEvents(log, fresh);
 }
 
+// Totals over the latest snapshot per key (AC-4, AC-6). A key named by more than one link is shared,
+// derived across every task imported so far, and still counts once.
+export function summarize(events) {
+  const latest = new Map();
+  const links = new Map();
+  for (const event of events) {
+    if (event.type === 'usage_recorded') latest.set(event.key, event);
+    else if (event.type === 'usage_link' && event.key) links.set(event.key, (links.get(event.key) ?? new Set()).add(event.event_id));
+  }
+  const keys = {};
+  const total = {};
+  for (const [key, event] of latest) {
+    const { provider, totals, rows, models, coverage, missing, reason } = event;
+    keys[key] = { provider, shared: (links.get(key)?.size ?? 0) > 1, totals, rows, models, coverage, missing, reason };
+    for (const [field, value] of Object.entries(totals ?? {})) {
+      total[field] = typeof value === 'number' ? (total[field] ?? 0) + value : (total[field] ?? null);
+    }
+  }
+  return { keys, total };
+}
+
+const defaultSessions = () => join(homedir(), '.claude', 'telemetry', 'sessions');
+
+function refuseLink(path) {
+  if (existsSync(path) && lstatSync(path).isSymbolicLink()) throw new Error(`${path}: refused: a link`);
+}
+
+// DEC-5 retention: removes request files and orphaned temp files older than the given days, under
+// the folder alone. Any link inside it stops the command before anything is removed.
+function prune(dir, days) {
+  if (!/^\d+$/.test(days ?? '')) throw new Error('Give --older-than <whole days>');
+  refuseLink(dir);
+  if (!existsSync(dir)) return 0;
+  const cutoff = Date.now() - Number(days) * 86_400_000;
+  const files = [];
+  const walk = folder => {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const path = join(folder, entry.name);
+      if (entry.isSymbolicLink() || lstatSync(path).isSymbolicLink()) throw new Error(`${path}: refused: a link inside ${dir}`);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.isFile() && /\.(json|tmp)$/.test(entry.name) && statSync(path).mtimeMs < cutoff) files.push(path);
+    }
+  };
+  walk(dir);
+  for (const path of files) rmSync(path);
+  return files.length;
+}
+
 const usage = `Usage:
   node telemetry/telemetry.mjs import <task.md>... [--log <file>]
   node telemetry/telemetry.mjs usage <task.md>... [--log <file>] [--sidecars <dir>]
     [--codex-sessions <dir>] [--codex-home <dir>]
+  node telemetry/telemetry.mjs enable|disable [--dir <dir>]
+  node telemetry/telemetry.mjs prune --older-than <days> [--dir <dir>]
   node telemetry/telemetry.mjs finding --task <path> --lane <lane> --phase <phase> --category <category>
     --severity <severity> --problem <text> --disposition <disposition> [--log <file>]
   node telemetry/telemetry.mjs finding --id <finding-id> [--disposition <d>]
@@ -438,6 +543,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       importTasks(files, explicitLog);
     } else if (command === 'usage' && files.length) {
       usageTasks(files, explicitLog, options);
+    } else if (command === 'enable' && !files.length) {
+      const dir = resolve(options.dir ?? defaultSessions());
+      refuseLink(dir);
+      makePrivateDir(dir);
+      console.log(`Claude usage collection is on: ${dir} (owner-only).`);
+    } else if (command === 'disable' && !files.length) {
+      const dir = resolve(options.dir ?? defaultSessions());
+      refuseLink(dir);
+      rmSync(dir, { recursive: true, force: true });
+      console.log(`Claude usage collection is off: removed ${dir}.`);
+    } else if (command === 'prune' && !files.length) {
+      const dir = resolve(options.dir ?? defaultSessions());
+      console.log(`Removed ${prune(dir, options['older-than'])} file(s) older than ${options['older-than']} day(s) from ${dir}.`);
     } else if (command === 'finding' && !files.length) {
       const root = repositoryRoot(process.cwd());
       const logFile = explicitLog ?? defaultLog(root);
