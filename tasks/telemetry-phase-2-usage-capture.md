@@ -4,7 +4,7 @@
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
 Done: steps 0 to 9 (A-4 ruling and the step 9 launcher sub-check pending)
-Next: developer decides the V-26 contract clarification and the A-4 ruling; then the Controlled final review by Codex
+Next: developer A-4 ruling; then the Controlled final review by Codex
 Open: Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
@@ -628,7 +628,7 @@ Verification (step 9), 2026-12-17:
   - Finding: `claude.exe plugin test` fails the 10 telemetry module tests, because Codex's `hooks/telemetry/register.test.ts` (step 2, `b71cf6d`) stays and imports the removed module. An integration rollback must also remove that file. The band's 9 tests pass.
   - Launcher run · 2026-12-17 · developer, integration clone, Claude Haiku 5.5: `/task:review tasks/fixture-controlled.md final`, then a `Runs:` line · **Failed as specified.** The review stopped (nothing to review) and the launcher wrote `task review final · … · claude session unknown`: not Phase 1 form. The reverted contract says nothing about identifiers; the model copied the fixture's existing identifier lines and filled the gap with `unknown`, as Phase 1 does for settings.
     - Import of that line: the retained Phase 2 importer treats `claude session unknown` as a malformed identifier and stores `evidence_ref: null`; the pinned Phase 1 importer stores the text. The other four events stay identical. This is the A-8 rule (a malformed identifier drops field 4), so "identical to Phase 1" holds only for lines without malformed identifiers.
-    - Proposed fix (not applied): the Phase 2 contract says an identifier you weren't given is left out, never written as `unknown`.
+    - Fix applied in `2c6fb33` (developer in chat, 2026-12-17: "Add the sentence"): the contract's `Runs` section now says an identifier you were not given is never written as `unknown`; excerpt synced; `node tests/packaging/check-plugins.mjs` Passed at `2c6fb33`. Not re-run with a live launcher.
 - **V-27 · Step 9 · full rollback** · `git revert` of every Phase 2 code commit (`25bfda6 e215dc6 57717a1 03d17e4 d06177d bad0583 0f001e5 b71cf6d`) in the full clone: the tree outside `tasks/` equals `24790c7`; Phase 1 tests Passed (21); a fresh log from the retained fixture is identical to the pinned importer's output on every field but `timestamp` · Passed.
 
 ## Remaining work
@@ -644,7 +644,7 @@ Verification (step 9), 2026-12-17:
 - [x] Step 8 contract and evals (`25bfda6`).
 - [x] Step 8 real sessions (V-25).
 - [ ] A-4: developer ruling on the review-record check (gate and finding IDs match, wording not byte-identical).
-- [ ] Step 9 launcher sub-check failed (V-26): developer decides on the contract clarification ("never write `unknown` as an identifier").
+- [x] Step 9 launcher finding: contract clarified (`2c6fb33`).
 - [ ] Integration rollback note: also remove `hooks/telemetry/register.test.ts`.
 - [ ] Clean up `C:\Users\adria\projects\telemetry-step8\` and `telemetry-step9\` once the developer agrees.
 - [ ] Step 9: rollback check in a scratch clone.
