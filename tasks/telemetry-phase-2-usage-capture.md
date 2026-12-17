@@ -3,8 +3,8 @@
 ## Handoff
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: steps 0 to 2 (prerequisites, runtime probe, negative tests: 29 red, 2 green, 2 POSIX-skipped on Base)
-Next: `/task:implementation tasks/telemetry-phase-2-usage-capture.md step 3` (provider note), then steps 4 to 9 by Claude against the step 2 contract
+Done: steps 0 to 3
+Next: step 4 (parser and usage entry point)
 Open: Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
@@ -515,6 +515,14 @@ Verification (step 2):
 - **V-7 · Step 2 · module suite on Base** · 2026-12-17 · at `b71cf6d` · worktree · `claude.exe plugin test plugins/codex-collaborator` · 19 tests: band 9 pass; telemetry 10 fail.
 - **V-8 · Step 2 · Phase 1 tests** · 2026-12-17 · at `b71cf6d` · worktree · `node --test "tests/telemetry/telemetry.test.mjs"` · Passed (21).
 - **V-9 · Step 2 · whitespace** · 2026-12-17 · worktree · `git diff --check` before commit · Clean.
+
+### Step 3 — Provider note: Implemented
+
+Base: `5fcdac1` · Candidate: `0f001e5`. Authorization: developer in chat, 2026-12-17: "Steps 3 to 7".
+
+- `telemetry/providers.md`: Claude counters from the engine's `ModelUsage` and `TurnUsage` comments (uncached `input_tokens`; cache read and creation separate; `ephemeral_5m/1h` are parts of cache creation); Codex rollout records, cumulative `total_token_usage`, unknown overlap, lookup reasons, retention unknown so `not_found` (A-5 ruling); value rules.
+- The fixtures that check each stated semantic are the step 2 tests (FS-2 cumulative total, FS-3 rows and null counters, FS-4 reasons and values); they run from step 5 on.
+- AC-1 stays unchecked until the developer has read the note.
 
 ## Remaining work
 
