@@ -4,8 +4,8 @@
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
 Done: steps 0 to 5; step 6 blocked (DEC-8)
-Next: developer decides DEC-8 (how the telemetry hooks ship beside the band); then step 6 again
-Open: DEC-8 (blocks steps 6 to 9); Q-7 (marketplace.json reconciliation before merge)
+Next: step 6 per DEC-8 (a), then the Codex FS-7 test adaptation, then step 7
+Open: Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -332,12 +332,12 @@ Assumptions: listed under Plan.
   - (c) Accept the inherited ACL for sidecars and keep DEC-6 (a) for the derived log only.
   - Recommendation: (a). Opting in is already a deliberate act (DEC-5), the ACL is set once where it is inherited, and the hook path stays free of process calls.
   - Approved: (a). It amends step 7 (adds `enable` and `disable` with their tests) and the Privacy bullet (sidecar privacy comes from the inherited ACL set by `enable`; the module sets none). Step 2's FS-5 fixtures follow this rule.
-- **DEC-8 (pending, found in step 6):** how the telemetry hooks ship, given that a plugin loads one hooks module and registers `prompt.submit` once. Options:
+- **DEC-8 (approved 2026-12-17, developer in chat: "Approve option (a)"; found in step 6):** how the telemetry hooks ship, given that a plugin loads one hooks module and registers `prompt.submit` once. Options:
   - (a) One entry module, `hooks/register.ts`, registers the band and the telemetry `turn.step` hook. The band's existing `prompt.submit` hook also appends the telemetry session line when collection is on, with the same fail-open rule. Changes: about 10 lines in `band/register.tsx`, the entry file, `claude-band.json` naming it. The FS-7 Node test (which pins the manifest listing and a `prompt.submit` call in the telemetry file) must be adapted; Codex adapts it in a follow-up write job so test authorship stays separate.
   - (b) A separate plugin, `plugins/telemetry-capture`, with its own module and both hooks; the band is untouched. Adds a catalog entry to `marketplace.json` (Q-7: the developer's uncommitted edit), a second install, and moves the module tests; FS-7 paths change.
   - (c) Drop the `prompt.submit` line: the module records only `turn.step`, and the launcher gets its session ID another way. No other way is known, so Claude Runs lines could not carry `claude session <id>` and DEC-1 (c) would not hold.
   - Recommendation: (a). It is the smallest change, keeps one plugin and needs no catalog edit; the band's decisions stay tested by FS-7.
-  - Blocks: steps 6 to 9.
+  - Approved: (a). Amends step 6 and the Files list (adds `hooks/register.ts`, changes `band/register.tsx`), and step 9's integration rollback (`claude-band.json` names the band module again). The adapted FS-7 test is written by Codex.
 - **Q-7:** any version bump lands in the worktree. The developer reconciles their uncommitted `marketplace.json` edit before merge.
 - **Risk:** the step 1 probe may disprove an API claim, which stops the task for a plan revision. The step 8 sessions cost real Claude and Codex usage, about two short multi-phase runs.
 
@@ -430,7 +430,7 @@ Assumptions: listed under Plan.
     - A-19: Claude bound as implementer.
     - A-20: README check in step 7.
 - Negative tests: pending (step 2, written by Codex).
-- Amendments after approval: DEC-6 (a) and DEC-7 (a), both approved by the developer 2026-12-17. The step 2 comparison with `0b3f0f5` accepts these differences only.
+- Amendments after approval: DEC-6 (a), DEC-7 (a) and DEC-8 (a), all approved by the developer 2026-12-17.
 - Developer approval of the audited task-file commit: **approved** 2026-12-17, developer in chat: "Approve 0b3f0f5". Approved commit: `0b3f0f5` (plan revision 5). Before step 2, compare the current steps with the approved commit, excluding statuses and the Files and Tests fields.
 
 ## Step results
@@ -578,6 +578,6 @@ Verification (step 6), worktree, 2026-12-17, uncommitted tree on `10b7622`:
 - [x] DEC-7: approved (a), 2026-12-17.
 - [x] Step 2: negative tests committed (`b71cf6d`).
 - [x] Steps 3 to 5 (`0f001e5`, `bad0583`, `d06177d`).
-- [ ] DEC-8: developer decides how the telemetry hooks ship (step 6 blocked).
+- [x] DEC-8: approved (a), 2026-12-17.
 - [ ] Steps 6 to 9, by Claude. Step 4 adds an `import` stderr test (no line bodies).
 - [ ] Q-7: reconcile the main checkout's uncommitted `marketplace.json` before merge.
