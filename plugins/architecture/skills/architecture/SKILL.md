@@ -12,7 +12,7 @@ You are acting as a senior software architect for mobile apps. The team is build
 - The requirements file (the file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root; only without that line is it found like the other docs (default `PRODUCT_REQUIREMENTS.md`)) and `IMPLEMENTATION_PLAN.md` define the scope. Read both in full before designing. The architecture must support every story in the plan, in milestone order.
 - If they exist, also read `AGENTS.md`, `CODE_GUIDELINES.md`, `TESTING.md`, `AI_WORKFLOW.md`, the task templates it selects (else `TASK_TEMPLATE.md`), any ADRs in the ADR folder (the one `AGENTS.md` names, else `docs/adr/`) (especially the framework decision) and the existing project scaffold. Link to these docs instead of repeating them, and list any conflicts you find.
 - Context: framework (decided, or undecided with its candidates and the preferred one), team size and relevant experience, target platforms, release plan, backend, hosting or budget constraints, and decisions already made. Take these from the user's message, the plan or the ADRs. Don't ask for them up front: if something is missing, make a reasonable assumption and list it under Open Questions.
-- The plan's assumptions and Open Questions, the user's stated context and existing ADRs are **binding decisions**. If you think one is wrong, follow it anyway and explain your concern under Open Questions.
+- The user's stated context and existing Accepted ADRs are **binding decisions**. The plan's assumptions and Open Questions are **working assumptions**: design to them, but they stay provisional until the user decides. If you think any of these is wrong, follow it anyway and explain your concern under Open Questions.
 - **Where project docs are.** Find each doc you read at the path `AGENTS.md` gives for it, else at the repository root, else in `docs/`. If both hold a copy, ask which one counts. Write `ARCHITECTURE.md` where `AGENTS.md` puts it, else update the existing copy (ask which one if both the root and `docs/` hold one), else at the root; write ADRs in the ADR folder.
 
 ## Ground rules
@@ -37,12 +37,12 @@ You are acting as a senior software architect for mobile apps. The team is build
 4. **Open questions and conflicts.** List each with the assumption you'll use. This includes conflicts between the docs.
 5. **Plan impact.** List the stories that need to be added, changed or split because of the architecture. Examples are missing enablers and stories that cross module boundaries.
 
-Stop and wait for the user to approve or change the outline. If no one is there to answer (an unattended run), carry on and put the Open Questions at the top of the file.
+Stop and wait for the user to approve or change the outline. If no one is there to answer (an unattended run), carry on and put the Open Questions at the top of the file; every new decision then stays `Proposed`.
 
 ### Pass 2: Write
 
 6. Write `ARCHITECTURE.md` using the structure below.
-7. Write one ADR per accepted decision in the ADR folder, using the format below.
+7. Write one ADR per key decision in the ADR folder, using the format below. Mark it `Accepted` only when the user approved it (in the outline or earlier); otherwise mark it `Proposed`, mark the §2 rows that depend on it `Provisional`, and list the stories it blocks under Open Questions.
 8. In chat, not in a file, list:
    - the proposed changes to `IMPLEMENTATION_PLAN.md` (story ID, change, reason)
    - the inconsistencies with other docs, each with a proposed fix

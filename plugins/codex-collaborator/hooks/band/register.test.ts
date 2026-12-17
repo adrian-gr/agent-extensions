@@ -17,6 +17,11 @@ test('withBand puts the current model and effort on the flag line', async () => 
   // A higher effort the prompt asks for (a Controlled review) is not lowered by the band.
   expect(withBand('--fresh --effort high Review X', { ...BAND, effort: 'low' }))
     .toBe('--fresh --effort high Review X')
+  // Quoted, spaced or inline, it is still not lowered.
+  expect(withBand('--fresh --effort "high" Review X', { ...BAND, effort: 'low' }))
+    .toBe('--fresh --effort "high" Review X')
+  expect(withBand('--effort="high" Review X', { ...BAND, effort: 'low' }))
+    .toBe('--effort="high" Review X')
 })
 
 test('withBand rewrites only the leading flags, never flags inside the task text', async () => {
@@ -44,6 +49,11 @@ test('only efforts the companion accepts are offered or restored', async () => {
   expect(restore({ effort: 'max' }).effort).toBe('')
   expect(restore({ effort: 'ultra' }).effort).toBe('')
   expect(restore({ effort: 'xhigh' }).effort).toBe('xhigh')
+})
+
+test('restore drops a saved banned model, so withBand never injects it', async () => {
+  expect(restore({ model: 'gpt-astra', effort: 'high' }).model).toBe('')
+  expect(restore({ model: 'gpt-sol' }).model).toBe('gpt-sol')
 })
 
 test('a rescue spawn gets the band settings; the tool call and other agents pass untouched', async ($, on) => {

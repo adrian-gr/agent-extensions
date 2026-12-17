@@ -77,8 +77,8 @@ export function withBand(prompt: string, b: Band): string {
     text = text.slice(m[0].length).trimStart()
   }
   const name = (f: string) => f.match(/^--[^\s=]+/)?.[0]
-  // The companion takes the last --effort and lowercases it.
-  const asked = flags.filter(f => name(f) === '--effort').at(-1)?.replace(/^--effort[=\s]*/, '').toLowerCase()
+  // The companion takes the last --effort, unquoted, and lowercases it.
+  const asked = flags.filter(f => name(f) === '--effort').at(-1)?.replace(/^--effort[=\s]*/, '').replace(/^"(.*)"$/, '$1').toLowerCase()
   const effort = asked && EFFORTS.indexOf(asked) > EFFORTS.indexOf(b.effort) ? '' : b.effort
   const model = flags.some(f => /^--model[=\s]+\S/.test(f)) ? '' : b.model
   if (!effort && !model) return prompt
@@ -88,11 +88,12 @@ export function withBand(prompt: string, b: Band): string {
 }
 
 // Saved settings from an older version: 'critical' became 'controlled'; an unknown mode falls back to
-// auto, and an effort the companion rejects (max, ultra) to the default.
+// auto, an effort the companion rejects (max, ultra) to the default, and a banned model to the default.
 export function restore(saved: Partial<Band>): Partial<Band> {
   const mode = (saved.mode as string) === 'critical' ? 'controlled' : saved.mode
   const effort = saved.effort && EFFORTS.includes(saved.effort) ? saved.effort : DEFAULT
-  return { ...saved, mode: mode && MODES.includes(mode) ? mode : 'auto', effort }
+  const model = saved.model && !BANNED.test(saved.model) ? saved.model : DEFAULT
+  return { ...saved, mode: mode && MODES.includes(mode) ? mode : 'auto', effort, model }
 }
 
 async function start($: EngineInterface) {

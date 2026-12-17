@@ -1,8 +1,7 @@
 # Model and effort
 
 Load before the first Codex dispatch of a session, after a Codex config change, or
-when choosing a model or effort. Model lineups change quickly; the notes below are
-2026 practitioner reports, not benchmarks.
+when choosing a model or effort. Model lineups change quickly.
 
 ## Rules
 
@@ -43,15 +42,5 @@ when choosing a model or effort. Model lineups change quickly; the notes below a
 Start at the default and raise effort only when the quality gain is worth the time
 and tokens; context size and turn count usually cost more than effort.
 
-## Observed strengths (practitioner reports, unverified)
-
-- **Claude:** unclear requirements, design synthesis, UI fidelity, edge cases in
-  review. May leave dead code and stale comments.
-- **Codex (Sol):** precise implementation, backend and schema work, terminal-heavy
-  runs, debugging, spotting under-specified plans and over-engineering. Builds the
-  literal spec, so plan gaps become code gaps; weaker on UI.
-- **Codex Terra:** lower cost per token; weaker visual judgment. Use only as an
-  optional pre-screen or for mechanical slices the developer approves.
-
-Sources: ideius.com "Claude vs GPT for coding", dev.to (rapls, sebastian_chedal),
-kareemf.com part 3, OpenAI Codex best practices and model guides.
+Codex Terra costs less per token but judges visuals less well: use it only as an
+optional pre-screen or for mechanical slices the developer approves.

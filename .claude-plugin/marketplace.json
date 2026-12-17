@@ -8,7 +8,7 @@
     {
       "name": "task",
       "description": "Define tasks, investigate and plan their steps, implement authorized changes, review them, and address verified review findings.",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "source": "./plugins/task",
       "category": "development"
     },
@@ -22,7 +22,7 @@
     {
       "name": "architecture",
       "description": "Turn PRODUCT_REQUIREMENTS.md and IMPLEMENTATION_PLAN.md into ARCHITECTURE.md plus ADRs: drivers, modules, data and sync, and checkable rules for AI-implemented stories.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "source": "./plugins/architecture",
       "category": "development"
     },
@@ -50,7 +50,7 @@
     {
       "name": "codex-collaborator",
       "description": "Claude-Codex workflow via the official Codex plugin for Claude Code: Claude plans and accepts; Codex investigates, implements, tests and reviews.",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "source": "./plugins/codex-collaborator",
       "category": "development"
     }

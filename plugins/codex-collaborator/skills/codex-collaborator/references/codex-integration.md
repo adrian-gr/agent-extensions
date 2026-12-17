@@ -86,19 +86,22 @@ Only cancel an authorized job.
 
 ## Reviews by Codex
 
-When Claude wrote the code, use one review path:
+When Claude wrote the code, a required review (Controlled, or a Standard trigger)
+uses the read-only "Codex — independent review of Claude-written code" template in
+`prompts.md`, run as a fresh rescue job. Only that route carries the acceptance
+criteria and the record's Base and Candidate.
+
+The stock commands are optional extras, never the required review:
 
 ```text
 /codex:review --base <base-ref>
 /codex:adversarial-review --base <base-ref> <specific risk or design question>
 ```
 
-- These are user-invoked and do not implement fixes. Do not run both by default.
-- `--base` selects a branch comparison only (committed changes). Use it when the
-  whole task delta is committed and the base has no pre-existing developer edits.
-- For a mixed delta (commits plus staged, unstaged or untracked changes, or
-  pre-existing edits to exclude), or when Claude must own the result, use the
-  read-only review template in `prompts.md` through the rescue agent instead.
+- They are user-invoked, do not implement fixes and cannot take the acceptance
+  criteria. Do not run both by default.
+- `--base` compares committed changes only. Use it when the whole task delta is
+  committed and the base has no pre-existing developer edits.
 
 ## Usage controls
 

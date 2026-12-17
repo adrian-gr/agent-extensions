@@ -74,7 +74,8 @@ plugins/<name>/
 ```
 
 To add a plugin, create `plugins/<name>/` with both manifests and list it in both
-marketplace files.
+marketplace files. A Claude Code–only plugin (such as `codex-collaborator`) has only
+the Claude manifest and marketplace entry.
 
 ## Maintainer checks
 
