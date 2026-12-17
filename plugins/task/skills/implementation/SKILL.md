@@ -134,6 +134,8 @@ Use the shared [Review triggers](../../references/workflow-contract.md#review-tr
 - **Scope and decisions:** scope deviations, new decisions, and proposed changes to the definition or to later steps.
 - **Next:** after the last step or a one-cycle task, the final review the lane requires (see Commits), with the `Review triggers` result for Standard, or that the task can close. Otherwise the next step, whether its dependencies are satisfied, and the command to authorize it: `/task:implementation tasks/<task>.md step 3` or `all`.
 
+Use the shared [Runs ledger](../../references/workflow-contract.md#runs) for launcher ownership and replay handling. Derive and render [Packet](../../references/workflow-contract.md#packet) from that evidence.
+
 At closure, give one PR-ready rendering of the Packet. If final review or recheck is due, the launching session fills `Review:` and gives the closure report after the review work is complete.
 
 ## Self-check before reporting (fix problems, don't just report them)

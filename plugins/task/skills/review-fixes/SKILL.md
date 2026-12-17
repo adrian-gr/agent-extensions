@@ -95,6 +95,8 @@ This is an optional phase of the task workflow, used when a review has produced 
 - **Needs the developer:** each `Blocked` and `Unclear` finding with the decision or information required, any accepted trade-off, and any proposed change to the definition. `Disputed` findings wait for the recheck first (rule 3).
 - **Next:** after a required review (Controlled, or Standard with a fired review trigger), `/task:review tasks/<task>.md recheck <review document>`, run with the original review's vendor and model (pass the model explicitly), as its header records them, in a fresh context (a vendor other than the one that wrote these fixes), at high effort for Controlled. It is required before closing. Never a new full review: a second full round needs the developer. After a review the developer asked for, the recheck if they want it. If steps remain, `/task:implementation tasks/<task>.md step N` or `all`.
 
+Use the shared [Runs ledger](../../references/workflow-contract.md#runs) for launcher ownership and replay handling. Derive and render [Packet](../../references/workflow-contract.md#packet) from that evidence.
+
 At closure, give one PR-ready rendering of the Packet. When a recheck is due, the launching session gives that report after filling `Review:` from the recheck.
 
 ## Self-check before reporting (fix problems, don't just report them)

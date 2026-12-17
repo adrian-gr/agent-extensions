@@ -25,7 +25,7 @@ A workflow for defining, planning, implementing and reviewing AI-assisted change
 /task:review-fixes tasks/unknown-barcode.md reviews/unknown-barcode-step-1.md
 ```
 
-`/task:definition` also accepts a fuller brief; the template is at the end of its skill.
+`/task:definition` also accepts a fuller brief; see the optional brief below.
 
 ## Lanes
 
@@ -65,3 +65,26 @@ Use the [workflow contract](references/workflow-contract.md) with the selected t
 - **New Candidate after fixes.** Begin with a Packet for the final Candidate. Review fixes produce a new Candidate and update the Packet, linking current evidence and marking stale lines. The read-only recheck reads it. The launcher fills `Review:` and gives one PR-ready rendering at closure.
 - **Docs-only plan.** A plan for a prose change passes with `First probe: n/a: <reason>`.
 - **Controlled gate.** With an approval for a revision before the audit, implementation stays blocked until the developer explicitly approves the audited revision.
+
+## Optional developer brief
+
+
+The developer can start with a single sentence. For a fuller start, they can paste this brief. Any field may be `unknown`. Unknown fields become questions, never guesses.
+
+```markdown
+Task file: tasks/<task-slug>.md (or "propose one")
+Problem or desired outcome:
+Who is affected:
+PRD sections / plan story:
+Platforms:
+Packages likely affected:
+What "done" looks like:
+Constraints / must not change:
+Out of scope:
+Known relevant code:
+Dependencies (reuse / new):
+Testing and smoke devices:
+Known edge cases:
+Decisions made / still open:
+Execution preference and authorization:
+```

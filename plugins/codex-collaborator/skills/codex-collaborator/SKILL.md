@@ -32,8 +32,7 @@ the number of handoffs.
    - `references/models.md` — before the first Codex dispatch of a session, after a
      Codex config change, or when choosing a model or effort.
    - `references/codex-integration.md` — before any Codex dispatch or job handling.
-   - `references/prompts.md` — when writing a stage prompt (the envelope plus the one
-     template needed).
+   - `references/prompts.md` — read the envelope and one stage insert by heading when composing an eligible dispatch.
    - `references/evidence.md` — before write-capable dispatch, at verification, and
      for any review.
    - `references/visual-design.md` — UI work beyond a minor tweak.
@@ -55,15 +54,7 @@ Decide in this order:
    render. Unclear requirements or product trade-offs: Claude plans, Codex audits.
 4. **Repository gates** apply on top of all of the above.
 
-State phase, mode (with its reason) and lead in one line. Model limits, including a
-developer ban, are in `references/models.md`. Otherwise honor explicit developer
-choices of agent, model and phase. A `Band settings` section at the end of this skill
-holds such choices (mode, Codex model, effort) when the developer set them; Auto means
-choose the mode as above. The band hook refuses a companion `task` call that lacks
-its model (unless the call names a `--model`) or its effort (unless the call asks
-higher); add what it names and run again. Record the effective values in `Runs:`. A band or
-task mode is a floor, not a ceiling: if the consequence calls for a higher mode, say
-so before starting and work at the higher one. Work at a lower mode only after the developer records the reason.
+State the phase, lane and lead in one line. Apply [Model and effort](references/models.md) before an eligible dispatch. The band lane is a floor, and current band settings apply to the direct companion route as documented there. A changed setting or denied call requires rechecking route eligibility before a retry.
 
 ## 2. Ownership and usage
 
@@ -104,7 +95,7 @@ duplicate work to reach a ratio.
    `references/prompts.md`. Codex implements one coherent slice, follows
    [Verify](references/workflow-contract.md#verify), updates docs and task records,
    and stops on a checkout mismatch or material plan error. Update Handoff with the
-   result, including on `Blocked`, and log the job per [Runs](references/workflow-contract.md#runs).
+   result, including on `Blocked`, and log the job per [Runs](references/workflow-contract.md#runs) using its stable ID when available. Check for an existing event before handling a replay.
    Before dispatch, resolve the commands from
    [Verify](references/workflow-contract.md#verify), fill the prompt's check placeholders with them, and record
    `Verify: none named` yourself when the repository names none. Pass any prior attempts per §7.

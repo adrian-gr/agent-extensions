@@ -1,6 +1,6 @@
 # Workflow contract
 
-The task plugin ships the canonical copy. Copy it into codex-collaborator after an edit.
+The task plugin ships the canonical policy. Regenerate the collaborator excerpt with `node tests/packaging/check-plugins.mjs --sync-contract` after an edit.
 
 ## Project docs
 
@@ -181,14 +181,9 @@ Where CI exists, use its verify result, risk paths and test integrity output for
 the machine lines. Link to it and report stale CI against its actual SHA.
 After a new Candidate, link evidence that applies to it and mark the rest stale.
 
-Recompute `Usage:` from [Runs](#runs) whenever you write or refresh the Packet.
-First-pass verify is `yes` when the first required verify at the first Candidate
-passed, `pending` while CI has no result for that SHA yet, and `unavailable` when
-CI never ran for it. First-pass review is `yes` when the first review had a
-verdict, full coverage and no Blocker or Major finding (read from its `Runs:`
-line), `no` otherwise, `n/a` with no review. Human minutes are only what the developer states;
-never estimate them. Elapsed time, review wait, rework within 14 days and escaped
-defects come from PR and tracker data, not the Packet.
+Derive `Usage:` from eligible [Runs](#runs) events in their recorded order. Group vendor, effective model and effort and count each event once. Render the closure Packet once from the latest Candidate and applicable evidence. A refresh updates the saved Packet. Preserve existing fields and legacy values.
+
+First-pass verify uses the first required observation attached to the first Candidate, before any rerun. Map pass to `yes`, fail to `no`, pending to `pending`, and missing or unknown to `unavailable`. Resolve a pending event only from its recorded check and SHA. First-pass review uses the first review event, including a step review. Use `yes` only for a verdict with full coverage and zero Blockers and Majors, `no` for other recorded review outcomes, or `n/a` without a review. A recheck cannot replace the first review observation. Human minutes come from the developer, or `not recorded`.
 
 ## Runs
 
@@ -201,12 +196,9 @@ Runs:
 - <stage> · <vendor> <model>/<effort> · <outcome>[ · first verify <pass | fail | pending CI | unknown> at <sha>]
 ```
 
-Only the developer's session writes this list: the session the developer talks
-to, not a subagent or a Codex job. It appends one line per skill invocation it
-runs itself (`all` is one invocation) and one per job or subagent it dispatches,
-when that invocation or job ends, however it ends. A skill running as a job or
-subagent leaves `Runs:` alone and reports its outcome and first verify result
-instead. The list is append-only: never rewrite or drop a line.
+Only the launcher writes Runs. Append one terminal event for each invocation it runs (`all` counts once) and each separately dispatched job or subagent. Failed, cancelled and separately resumed runs count. A worker returns evidence and leaves Runs untouched.
+
+When dispatch returns a stable job identifier, keep it with the phase and checkout in the durable handoff before processing terminal output. Append ` · run <route>:<id>` at the end of the event. Before appending, check that key in Runs. Replayed status, result or notification handling reuses the event. An ambiguous dispatch stays pending until reconciled and is not a terminal event. Without a stable job ID, use a launcher-assigned ID recorded once in Handoff or Step Results when the invocation starts. Retain a true second invocation or dispatch as a separate event. Read legacy lines as recorded. Do not invent IDs for old runs, merge identical-looking entries, rewrite or drop lines.
 
 Model and effort are the effective settings at dispatch: the flags passed, else
 the configured default, else `unknown`. Never guess them.

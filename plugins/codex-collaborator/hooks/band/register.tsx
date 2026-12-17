@@ -1,8 +1,7 @@
 // codex-collaborator band: settings for the Claude–Codex workflow above the prompt.
 // On/off, mode (Auto / Lightweight / Standard / Controlled), Codex model and effort.
-// Each prompt carries them (prompt.submit); the skill reads them when it loads (skill.prompt); each direct codex-companion
-// call is refused while off, or until it carries the current model and effort (tool.call on Bash), so a change mid-chat
-// applies to the next prompt and dispatch.
+// Prompt context carries values only. Skill load adds dispatch guidance.
+// Direct task calls check the active model and effort settings. Off blocks task and review dispatches.
 // Shares the AbovePrompt slot with other bands (Ponytail's).
 
 import { atom, read, update } from 'claude-code'
@@ -47,16 +46,15 @@ export function settingsText(b: Band): string {
   const lines = [
     `Mode: ${b.mode === 'auto' ? 'Auto (choose by consequence, section 1)' : `${cap(b.mode)} (the developer's choice, a floor: raise it when the consequence calls for more, section 1)`}.`,
     `Codex model: ${b.model || 'config default (leave --model unset)'}.`,
-    `Codex effort: ${b.effort || 'per-stage default (references/models.md)'}.`,
+    `Codex effort: ${b.effort || 'configured default, subject to the stage minimum'}.`,
   ]
-  return `\n\n## Band settings\n\nSet by the developer in the band; a model or effort named here is an explicit choice (references/models.md rule 4), passed as \`--model\` / \`--effort\` on every codex-companion \`task\` call, except where the prompt names a higher effort or a \`--model\` (a recheck passes its original review's model, rule 3). Rule 1 still applies.\n\n${lines.join('\n')}`
+  return `\n\n## Band settings\n\nApply these to eligible direct companion tasks using references/models.md.\n\n${lines.join('\n')}`
 }
 
-// What the model reads beside each prompt: the band as drawn, and what "on" asks of it.
+// Live values for sessions that have already loaded the skill.
 export function bandContext(b: Band): string {
-  if (!b.on) return 'codex-collaborator band: codex · off. Do not dispatch to Codex.'
-  return `codex-collaborator band: codex · on · mode ${b.mode} · model ${b.model || 'config default'} · effort ${b.effort || 'default'}. ` +
-    'Load the codex-collaborator skill, and follow its mode, before any Codex dispatch or cross-vendor review, for Standard or Controlled work, or when the developer asks; not for a Lightweight change.'
+  if (!b.on) return 'codex-collaborator band: codex · off.'
+  return `codex-collaborator band: codex · on · mode ${b.mode} · model ${b.model || 'config default'} · effort ${b.effort || 'default'}.`
 }
 
 // A direct companion call: `node <path>/codex-companion.mjs <subcommand> ...` in a Bash command.
@@ -120,7 +118,7 @@ export const register: Register = (on, _options) => {
     return { text: b.on ? r.text + settingsText(b) : settingsText(b) }
   }).catch(($, e, next) => next(e))
 
-  // Every prompt carries the band, so Claude knows it without the skill loaded.
+  // Carry values without routing unrelated prompts through the skill.
   on('prompt.submit', async ($, e, next) => {
     const b = await load($)
     return next({ ...e, context: [...(e.context ?? []), bandContext(b)] })

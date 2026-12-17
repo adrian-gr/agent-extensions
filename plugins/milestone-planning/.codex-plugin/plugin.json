@@ -9,7 +9,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Milestone planning",
-    "shortDescription": "Turn a product requirements file (e",
+    "shortDescription": "Turn product requirements into milestones and testable stories.",
     "developerName": "Adrian Grigorov",
     "category": "Productivity",
     "capabilities": [

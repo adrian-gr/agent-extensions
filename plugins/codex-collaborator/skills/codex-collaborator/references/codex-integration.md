@@ -32,7 +32,7 @@ installed `scripts/codex-companion.mjs` (`handleTask`) after each Codex plugin u
 
    ```text
    node "<installPath>/scripts/codex-companion.mjs" task --fresh|--resume-last [--write]
-     [--model <approved>] [--effort <approved>] --cwd <C:/abs/checkout> --prompt-file <C:/abs/prompt.txt>
+     [--model <resolved>] [--effort <resolved>] --cwd "<C:/abs/checkout>" --prompt-file "<C:/abs/prompt.txt>"
    ```
 
 - `--fresh` starts a new thread; `--resume-last` continues the latest one (not a
@@ -48,6 +48,9 @@ installed `scripts/codex-companion.mjs` (`handleTask`) after each Codex plugin u
 - **Windows paths.** Write every path with forward slashes (`C:/Users/x`) and compare
   checkout identity by normalized path. A single-argument call is re-split with `\`
   as an escape; the flags above always make it several.
+  If the runtime probe fails despite a working Codex CLI, check the installed
+  companion's child shell. In v1.0.6 an inherited PowerShell `SHELL` failed the
+  Windows probe. A one-process test with the default Windows shell succeeded.
 - **Completion path.** The command runs in the foreground and prints Codex's result.
   For a job that may outlast the Bash timeout, set `run_in_background: true` on the
   Bash call; Claude is notified when it exits. Do not pass the companion's own
@@ -60,7 +63,7 @@ installed `scripts/codex-companion.mjs` (`handleTask`) after each Codex plugin u
 ## Job lifecycle
 
 1. Record the task path, checkout, completion owner (Claude or developer), and job or
-   Codex session ID when available. An empty or ambiguous dispatch result is pending:
+   Codex session ID when available. Use a unique job ID for deduplication. A thread or session ID alone can span multiple jobs. Keep a launcher-assigned invocation ID if the route has no unique job ID. An empty or ambiguous dispatch result is pending:
    ask the developer to run `/codex:status` before retrying. Never launch another
    writer while an outcome is uncertain.
 2. The job's outcome arrives as the Bash result (or its background notification). If

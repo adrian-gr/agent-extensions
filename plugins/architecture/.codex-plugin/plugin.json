@@ -9,7 +9,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Architecture",
-    "shortDescription": "Turn PRODUCT_REQUIREMENTS",
+    "shortDescription": "Turn requirements and plans into architecture docs and decision records.",
     "developerName": "Adrian Grigorov",
     "category": "Development",
     "capabilities": [

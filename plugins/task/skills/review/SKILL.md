@@ -109,6 +109,8 @@ the spec, diff and evidence, as author claims to verify.
 
 Whoever launched the review saves the document: the parent session for a subagent or a Codex job, or the developer's session when they ran `/task:review` directly. The default location is `reviews/<task-slug>-step-<N>.md`, `reviews/<task-slug>-final.md` or `reviews/<task-slug>-recheck.md`, unless `AGENTS.md` or the template names another place. If the file already exists, add `-2`, `-3`, … so that earlier reviews stay linkable. In every mode, step reviews included, the developer's session that launched the review also appends the review run to `Runs:` in the task file ([Runs](../../references/workflow-contract.md#runs)): the verdict, the Blocker and Major count, and the effective vendor, model and effort dispatched (the header's when none was dispatched). A session that is itself reviewing never writes it: when the developer runs `/task:review` directly, they append it, or ask their session to after the review.
 
+Use the shared [Runs ledger](../../references/workflow-contract.md#runs) for launcher ownership and replay handling. Derive and render [Packet](../../references/workflow-contract.md#packet) from that evidence.
+
 After `final` or `recheck`, the launching session updates Handoff and fills `Review:` in the Packet from the returned verdict, findings and evidence, and recomputes `Usage:` from `Runs:`. The reviewer writes nothing.
 
 ## Review document format

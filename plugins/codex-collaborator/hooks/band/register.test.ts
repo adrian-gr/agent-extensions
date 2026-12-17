@@ -85,9 +85,8 @@ test('bandContext states the band as drawn', async () => {
   expect(bandContext({ ...BAND, mode: 'standard', model: 'gpt-x', effort: 'medium' }))
     .toContain('codex · on · mode standard · model gpt-x · effort medium.')
   expect(bandContext(BAND)).toContain('codex · on · mode auto · model config default · effort default.')
-  // The skill loads by consequence, not for every change.
-  expect(bandContext(BAND)).toContain('not for a Lightweight change')
-  expect(bandContext({ ...BAND, on: false })).toBe('codex-collaborator band: codex · off. Do not dispatch to Codex.')
+  expect(bandContext(BAND)).toBe('codex-collaborator band: codex · on · mode auto · model config default · effort default.')
+  expect(bandContext({ ...BAND, on: false })).toBe('codex-collaborator band: codex · off.')
 })
 
 test('each prompt carries the band beside any context already attached', async ($, on) => {
@@ -99,9 +98,9 @@ test('each prompt carries the band beside any context already attached', async (
     return { text: e.text, context: e.context }
   })
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  await $.prompt.submit({ text: 'implement step 2' })
+  await $.prompt.submit({ text: 'Fix a local typo without delegation.' })
   expect(seen).toHaveLength(1)
-  expect(seen[0]?.at(-1)).toContain('codex · on · mode controlled · model m1 · effort high.') // saved 'critical' migrated
+  expect(seen[0]?.at(-1)).toBe('codex-collaborator band: codex · on · mode controlled · model m1 · effort high.')
 })
 
 test('restore migrates critical to controlled and drops unknown modes', async () => {
