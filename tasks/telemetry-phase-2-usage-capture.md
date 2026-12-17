@@ -600,6 +600,7 @@ Base: `755f606` · Candidate: `25bfda6`. Authorization: developer in chat, 2026-
 - Eval cases 44 (identifiers on each run: main, subagent, Codex) and 45 (collection off: no Claude identifier, nothing guessed).
 - Real sessions: prepared, to be run by the developer. Setup script and runbook are in the session scratchpad (`step8-setup.ps1`, `step8-runbook.md`). Sessions 1 and 2 use fixed IDs (`--session-id`) so the session 2 fault file can be created in advance, and `--debug-file` captures the write failures.
 - Plan adaptation (DEC-8 (a)): the A-16 session can't use a plugin copy that "omits the telemetry module" in `claude-band.json`, because the session line now rides on the band's hook. It runs with collection off instead (after `disable`), which gives the same condition: no session ID reaches the launcher.
+- Plan amendment (developer in chat, 2026-12-17: "Accept unreadable"): the fault session's Claude key is expected as `null` with reason `unreadable`, not `not_found`. The injected fault is a regular file where the session folder belongs; the importer finds it and cannot list it. `not_found` stays the reason when no folder exists. No code change.
 - Open risk: whether `--plugin-dir` replaces the installed `codex-collaborator` and `task` plugins of the same name is not verified. The runbook's first prompt checks it and stops if both load.
 
 Verification (step 8), worktree, 2026-12-17, at `25bfda6`:
