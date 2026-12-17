@@ -7,6 +7,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
+import { telemetryLine } from '../telemetry/register'
 import type { Band, CodexModel, Mode } from './types'
 
 const MODES: Mode[] = ['auto', 'lightweight', 'standard', 'controlled']
@@ -118,10 +119,12 @@ export const register: Register = (on, _options) => {
     return { text: b.on ? r.text + settingsText(b) : settingsText(b) }
   }).catch(($, e, next) => next(e))
 
-  // Carry values without routing unrelated prompts through the skill.
+  // Carry values without routing unrelated prompts through the skill. The telemetry session line
+  // rides here too: a plugin registers prompt.submit once (DEC-8).
   on('prompt.submit', async ($, e, next) => {
     const b = await load($)
-    return next({ ...e, context: [...(e.context ?? []), bandContext(b)] })
+    const telemetry = await telemetryLine($)
+    return next({ ...e, context: [...(e.context ?? []), bandContext(b), ...(telemetry ? [telemetry] : [])] })
   }).catch(($, e, next) => next(e))
 
   // At dispatch, not skill load: a band change mid-chat reaches the next Codex job.
