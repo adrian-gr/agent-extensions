@@ -3,9 +3,9 @@
 ## Handoff
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: step 0 (prerequisites), with one finding: DEC-6
-Next: developer decides DEC-6 (Windows ACL rule); then turns on session mods for `/task:implementation tasks/telemetry-phase-2-usage-capture.md step 1`
-Open: DEC-6 (blocks the Windows ACL part of step 2's FS-5 fixtures and of steps 4 to 7); step 1 needs session mods; Q-7 (marketplace.json reconciliation before merge)
+Done: step 0 (prerequisites); DEC-6 approved (a)
+Next: developer turns on session mods, then `/task:implementation tasks/telemetry-phase-2-usage-capture.md step 1` (probe (a) to (g))
+Open: step 1 needs session mods; Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -320,12 +320,12 @@ Assumptions: listed under Plan.
 - **Implementation vendor** (A-19; approved 2026-12-17, developer in chat: "Fold, skip audit 5"): Claude implements steps 3 to 9; Codex writes the step 2 negative tests. If the vendors ever coincide for a test, the developer must approve that test as written before it counts.
 - **Skip plan audit 5** (approved 2026-12-17, developer in chat: "Fold, skip audit 5"): audit-4 items are closed by recorded folds, and the gate is the developer's approval of the commit that records them.
 - **A-5 ruling** (approved 2026-12-17, developer in chat: "Approve and fold"): a missing source is reported as `not_found` even when it may have expired, because expiry cannot be established. AC-5's expired case is checked by a `not_found` fixture with unknown retention.
-- **DEC-6 (pending, found in step 0):** what the Windows ACL check accepts, given that this machine's inherited ACLs grant `Shoni\CodexSandboxUsers` read (`~/.claude`, worktree) or modify (main checkout), and two unresolved SIDs modify on the main checkout. Options:
+- **DEC-6 (approved 2026-12-17, developer in chat: "Approve option (a)"; found in step 0):** what the Windows ACL check accepts, given that this machine's inherited ACLs grant `Shoni\CodexSandboxUsers` read (`~/.claude`, worktree) or modify (main checkout), and two unresolved SIDs modify on the main checkout. Options:
   - (a) Owner-only by setting it: on creating `telemetry/.local/` or `~/.claude/telemetry/sessions/`, the tool breaks inheritance and grants only the current user, SYSTEM and Administrators (`icacls /inheritance:r /grant:r`); an existing destination with broader access is still refused with a reason. Step 1 probes what `$.fs` gives a new file on Windows.
   - (b) Allow-list `CodexSandboxUsers` read-only as a known local group; refuse anything else broader.
   - (c) Accept inherited ACLs on Windows and document the exposure; keep the POSIX mode check only.
   - Recommendation: (a). It matches AC-7 without relying on what the parent folder happens to grant. Codex sandboxes then cannot read the derived log, which no Codex job in this plan needs.
-  - Blocks: the Windows ACL fixtures in step 2 (FS-5) and the ACL rule in steps 4 to 7. Step 1 is not blocked.
+  - Approved: (a). It amends the Privacy bullet of revision 5: on Windows the tool sets owner-only ACLs on the folders it creates (`telemetry/.local/`, `~/.claude/telemetry/sessions/<session>/` where `$.fs` does not already), and still refuses an existing destination with broader access. Step 1 probe adds (g): the ACL of a file and folder created through `$.fs` on Windows. Steps 2 and 4 to 7 follow this rule.
 - **Q-7:** any version bump lands in the worktree. The developer reconciles their uncommitted `marketplace.json` edit before merge.
 - **Risk:** the step 1 probe may disprove an API claim, which stops the task for a plan revision. The step 8 sessions cost real Claude and Codex usage, about two short multi-phase runs.
 
@@ -418,6 +418,7 @@ Assumptions: listed under Plan.
     - A-19: Claude bound as implementer.
     - A-20: README check in step 7.
 - Negative tests: pending (step 2, written by Codex).
+- Amendment after approval: DEC-6 (a), approved by the developer 2026-12-17. The step 2 comparison with `0b3f0f5` accepts this one difference.
 - Developer approval of the audited task-file commit: **approved** 2026-12-17, developer in chat: "Approve 0b3f0f5". Approved commit: `0b3f0f5` (plan revision 5). Before step 2, compare the current steps with the approved commit, excluding statuses and the Files and Tests fields.
 
 ## Step results
@@ -456,7 +457,7 @@ Runs:
 
 ## Remaining work
 
-- [ ] DEC-6: developer chooses the Windows ACL rule (see Risks / Decisions).
+- [x] DEC-6: approved (a), 2026-12-17.
 - [ ] Step 1 runtime probe: developer turns on session mods.
 - [ ] Steps 2 to 9.
 - [ ] Q-7: reconcile the main checkout's uncommitted `marketplace.json` before merge.
