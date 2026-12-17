@@ -10,9 +10,10 @@ Checkout: <root, branch, exact HEAD>. Verify all three before proceeding. Stop o
 Subject: <task and section or standalone handoff; planned files or reviewed identity>
 Inputs: <applicable instructions, approved plan/Candidate, relevant policy and evidence>
 Checks: <resolved commands and working directories or none named>
-Result: <done | partial | blocked>; report actual check identity, revision and exit status,
-changed paths or reviewed coverage, evidence, and unresolved blockers. Return first verify
-when due, or reviewer provenance and verdict where applicable. Leave Runs to the launcher.
+State: <applicable workflow state; see workflow-contract.md#states>. Return only the terminal report.
+Evidence: actual checks, revisions and exit statuses; changed paths or review
+coverage; any unresolved decision, failure or missing prerequisite. Leave Runs
+to the launcher.
 ```
 
 For Codex, write the envelope and insert to the prompt file. Use `--fresh` for fresh work and required reviews. Add `--write` only to authorized implementation or corrections. Read-only jobs need enforced access. Never resume a read-only thread for writes.
@@ -27,7 +28,7 @@ Independently compare the named plan revision, acceptance criteria and applicabl
 
 ## Implementation
 
-Implement the named authorized slice, respecting scope, the approved revision and [Write preflight](workflow-contract.md#write-preflight-and-resume). Include the fast and required commands from [Verify](workflow-contract.md#verify), and the applicable retry rules and prior attempts. Stop on changed scope, new risk or approval mismatch. Preserve the first required verify observation before fixing or rerunning. Return the actual SHA and check evidence, including pending CI or unknown. Update only authorized phase fields.
+Implement the named authorized slice, respecting scope, the approved revision and [Write preflight](workflow-contract.md#write-preflight-and-resume). Include the fast and required commands from [Verify](workflow-contract.md#verify), and the applicable retry rules and prior attempts. Stop on changed scope, new risk or approval mismatch. Link first-pass verification evidence under [Runs](workflow-contract.md#runs) when applicable. Return the actual SHA and check evidence, including pending CI or unknown. Update only authorized phase fields.
 
 ### UI handoff
 
@@ -37,9 +38,23 @@ Codex implements the spec, preserves logic, navigation, state and accessibility,
 
 ## Review and recheck
 
-Use [Committed review](workflow-contract.md#committed-review) and its compatible review schema for the task and selected mode. Provide the exact review identity, task-record snapshot and reviewer requirements. Review the pinned evidence, then read Handoff and Packet last. For a requested work-in-progress review give the distinct [snapshot](evidence.md#review-snapshot) and scope. Report reviewer provenance, coverage, verdict and findings separately.
+Read-only. Apply [Committed review](workflow-contract.md#committed-review).
+Read the spec and acceptance criteria, then the pinned Base and Candidate
+(or requested [snapshot](evidence.md#review-snapshot)), machine evidence,
+repository and applicable rules. Read the author's Handoff and Packet last.
 
-For a recheck also provide the original review, its reviewer identity, and the Reviewed and Candidate pair from the fixes entry. Check all dispositions and changed code evidence. An equal pair calls for a record recheck. Keep omitted or unavailable checks visible.
+Judge against the acceptance criteria and callers. Check in order:
+(1) wrong behavior or missed criteria, (2) security, data integrity and
+compatibility, (3) tests that miss regressions or were weakened, (4) code
+guidelines, architecture, needless complexity and scope. Leave formatting to
+the formatter. Report only findings with credible failure scenarios. Give
+each finding an ID, severity, path:line, scenario and fix.
+
+For recheck, supply the original review and reviewer identity and the pinned
+Reviewed and Candidate pair. Verify dispositions, corrected hunks, callers,
+tests and affected evidence. Equal SHAs still require checking record changes.
+Record provenance, passing checks, gaps and the applicable review gate.
+End with `Coverage: <what you read>`. No praise or summary.
 
 ## Corrections
 

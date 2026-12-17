@@ -26,9 +26,14 @@ This is the review phase of the task workflow: `/task:definition` → `/task:inv
 - Authorization: running this skill authorizes reading the repository and running read-only checks. Nothing else. The review writes no file, so it can run in a read-only sandbox.
 - [Where project docs are](../../references/workflow-contract.md#project-docs).
 
+When Claude Code is launching the review in Codex, follow
+[direct Bash dispatch](../../references/workflow-contract.md#codex-dispatch-from-claude-code).
+This applies to step, final, recheck and explicitly requested work-in-progress
+reviews. The reviewer itself follows the read-only rules below.
+
 ## Ground rules
 
-1. **Review; don't write.** Don't create or edit any file: code, tests, docs, config, dependencies, the task file or a review file. Run only commands that leave the working tree unchanged: `git --no-optional-locks status`, `git diff --no-ext-diff --no-textconv` (diff converters need temp files a read-only sandbox refuses), `git show`, `git log`, `git blame`, searches, and optionally the existing analysis and tests. If the sandbox blocks a check, list it under Not checked. Never run migrations, code generation that writes files, dependency installs, or anything against shared or remote environments. Don't commit, push, or post on a pull request unless the developer says to.
+1. **Review; don't write.** Don't create or edit any file: code, tests, docs, config, dependencies, the task file or a review file. Run only read-only commands: `git --no-optional-locks status`, `git diff --no-ext-diff --no-textconv` (diff converters need temp files a read-only sandbox refuses), `git show`, `git log`, `git blame`, searches, and optionally the existing analysis and tests. If the sandbox blocks a check, list it under Not checked. Never run migrations, code generation that writes files, dependency installs, or anything against shared or remote environments. Don't commit, push, or post on a pull request unless the developer says to.
 2. **The task is the contract.** Judge the changes against the acceptance criteria, the planned scope and the approved decisions. Don't ask for features, options or hardening that no criterion, rule or documented requirement needs. If the review shows that the definition itself is wrong or incomplete, put it under Proposed changes to the definition, not in the findings.
 3. **Read past the diff.** For each changed function or contract, read its callers, the code it calls and its tests. When a signature, return value, error or behavior changes, search for every caller, including tests, fixtures and generated or dynamic references. Trace the data: where it enters, what is stored, what leaves, and who may see it.
 4. **A finding needs a concrete case.** State the input or situation, what happens, and what should happen instead, tied to a criterion, a project rule or plainly wrong behavior. Re-read the lines to confirm that the case can occur: the caller exists, the value can be empty, the code is unused. No case, no finding. Put what you could not confirm under Not checked.
@@ -62,7 +67,7 @@ In `final` mode, also check:
 - Remaining Work: anything left that blocks closing the task.
 
 In `recheck` mode, check only:
-- Verify every finding against the [Finding dispositions](../../references/workflow-contract.md#finding-dispositions) and the original review. Check `Fixed` at the Candidate, including a regression test that fails without a behavior fix, or recompute a record-only correction. Verify disputes and `Already fixed` evidence at their claimed subjects. Unresolved confirmed Blockers and consequential disputes prevent readiness.
+- Verify every finding against the [Finding dispositions](../../references/workflow-contract.md#finding-dispositions) and the original review. Check `Fixed` at the Candidate, including a regression test that fails without a behavior fix, or recompute a record-only correction. Verify disputes and any legacy `Already fixed` evidence at their claimed subjects. Unresolved confirmed Blockers and consequential disputes prevent readiness.
 - The corrected hunks, their callers and their tests, for new defects, and the lane check (What to look for, 10) on the paths the fixes changed. Nothing else: a second full round needs the developer.
 - A corrected `Review triggers` line: work the triggers out again from the task's first Base to its Candidate, and compare.
 - The checks required after the fixes are recorded at the new Candidate.
@@ -107,11 +112,12 @@ the spec, diff and evidence, as author claims to verify.
 8. Run the self-check and fix anything that fails.
 9. Return the reply described below. Then stop. Don't save the document, and don't fix anything.
 
-Whoever launched the review saves the document: the parent session for a subagent or a Codex job, or the developer's session when they ran `/task:review` directly. The default location is `reviews/<task-slug>-step-<N>.md`, `reviews/<task-slug>-final.md` or `reviews/<task-slug>-recheck.md`, unless `AGENTS.md` or the template names another place. If the file already exists, add `-2`, `-3`, … so that earlier reviews stay linkable. In every mode, step reviews included, the developer's session that launched the review also appends the review run to `Runs:` in the task file ([Runs](../../references/workflow-contract.md#runs)): the verdict, the Blocker and Major count, and the effective vendor, model and effort dispatched (the header's when none was dispatched). A session that is itself reviewing never writes it: when the developer runs `/task:review` directly, they append it, or ask their session to after the review.
-
-Use the shared [Runs ledger](../../references/workflow-contract.md#runs) for launcher ownership and replay handling. Derive and render [Packet](../../references/workflow-contract.md#packet) from that evidence.
-
-After `final` or `recheck`, the launching session updates Handoff and fills `Review:` in the Packet from the returned verdict, findings and evidence, and recomputes `Usage:` from `Runs:`. The reviewer writes nothing.
+The launcher saves the authorized document in the project’s review location
+(default `reviews/<task-slug>-<step-N|final|recheck>.md`). Preserve previous
+reviews under their existing names. For Standard and Controlled use [Runs](../../references/workflow-contract.md#runs)
+for usage and update [Packet](../../references/workflow-contract.md#packet) and
+Handoff after final review or recheck. Log material findings under
+[Learning](../../references/workflow-contract.md#learning). The reviewer writes nothing.
 
 ## Review document format
 
@@ -121,7 +127,6 @@ After `final` or `recheck`, the launching session updates Handoff and fills `Rev
 - Mode: step 2 · Base: `a1b2c3d` (recorded) · Candidate: `e4f5a6b` (recorded) · Date: 2026-12-14
 - Lane: Standard · Trigger: dependency manifest (`pubspec.yaml`) · Author: Codex · Reviewer: Claude, model `opus`, effort `high`, fresh context
 - Independent: yes · Expected load: one customer per scanner session (PRD §Scanning)
-- What changed: the scan screen shows "Product not found" for an unknown barcode and resumes scanning.
 
 ## Findings
 
@@ -147,26 +152,29 @@ After `final` or `recheck`, the launching session updates Handoff and fills `Rev
 
 - Manual smoke on customer iOS: pending in Verification Results (V-4).
 
-Verdict: Fix F-1 and F-2 first.
+Review gate: outstanding (F-1 and F-2).
+Coverage: Lookup handler, scanner lifecycle, widget tests and AC-2 evidence.
 ```
 
 - Number the findings `F-1`, `F-2`, … across all severities, ordered by severity. Each finding has all of: severity, title, location (path, line, symbol), against (a criterion, a rule link or "behavior"), case, fix, if skipped, and scope (`In task scope`, `Outside task scope` or `Needs decision`).
-- Use the verdicts in [Committed review](../../references/workflow-contract.md#committed-review). A required final review with findings stays `Not ready` until the independent recheck returns `Ready to close`. Controlled merge still needs developer and domain-owner approval.
-- No findings: write the header, `No findings.`, one line on what you checked, Proposed changes to the definition, Checks run, Not checked and the Verdict. In `final` mode, the verdict is `Ready to close` only when every acceptance criterion and Definition of Done check has current evidence; otherwise `Not ready:` and the missing evidence.
+- Use the gate and evidence requirements in [Committed review](../../references/workflow-contract.md#committed-review).
+- With no supported findings, give the reviewed subject, checks and gaps,
+  and the applicable review gate. Always end with `Coverage:`.
 
 ## Reply
 
-A short summary, then the full review document in one fenced `markdown` block, so the launcher can save it unchanged.
-
-- **Review:** the mode, the base and candidate, whether it was independent, and the suggested save path.
-- **Findings:** counts per severity, and one line per `Blocker`.
-- **Verdict:** as in the document.
-- **Needs the developer:** proposed changes to the definition, and findings marked `Needs decision`.
-- **Next:** with findings, `/task:review-fixes tasks/<task>.md <saved review path>`, and for a required review then `/task:review tasks/<task>.md recheck <saved review path>`, run with this review's vendor and model (pass the model explicitly) in a fresh context (a vendor other than the one that writes the fixes). After a recheck that isn't ready, the open items for the developer: a second full round needs their call. Without findings, the next step's `/task:implementation` command, or closing the task after a `final` review, or a recheck of one, with the verdict `Ready to close`.
+Return the review document for the launcher, without praise or an extra
+summary. Include the suggested save path. Where findings need action, identify
+the next phase as `/task:review-fixes tasks/<task>.md <saved review path>`.
+After a required review's corrections, the next phase is
+`/task:review tasks/<task>.md recheck <saved review path>`. Use the original
+reviewer's vendor and model in a fresh read-only context. Another full round
+requires a developer decision. Use [States](../../references/workflow-contract.md#states)
+if reporting the task state alongside the review evidence.
 
 ## Self-check before reporting (fix problems, don't just report them)
 
 - Every check listed under Checks run was run by you, with its command, working directory and result. Unrun and manual checks are under Not checked.
-- The base and candidate commits, the expected load, the lane, the trigger, the author and reviewer, and the reviewer's independence are stated. For a required review, a verdict of `Ready` or `Ready to close` comes only from an independent review (rule 10).
+- The base and candidate commits, the expected load, the lane, the trigger, the author and reviewer, and the reviewer's independence are stated. For required review, a satisfied gate requires independence and complete applicable evidence.
 - In `final` mode, every acceptance criterion and every Definition of Done item was checked against the evidence.
 - `git --no-optional-locks status --short -uall` matches the starting state from step 2. No file was created or changed, and checks left no new files.

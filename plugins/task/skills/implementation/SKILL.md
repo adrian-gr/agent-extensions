@@ -19,6 +19,18 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 - Read only the code this step touches, the existing pattern named in Existing Patterns, and their tests. Don't re-investigate the whole task.
 - [Where project docs are](../../references/workflow-contract.md#project-docs).
 
+## Lightweight one cycle
+
+Follow [Task phases](../../references/workflow-contract.md#task-phases) for
+the one-line spec and result. Confirm one-cycle authorization, lane and scoped
+ownership using [Write preflight](../../references/workflow-contract.md#write-preflight-and-resume).
+Make the scoped change, run the relevant quick checks and self-review the diff.
+Check the changed paths against the repository's risk gates and stop to
+reclassify if consequence rises. Use one scoped commit under the branch and
+path rules below. Name the checked revision in the report if the result lives
+in that commit. Follow required CI gates and use [States](../../references/workflow-contract.md#states)
+for the outcome. The remaining steps apply to Standard and Controlled.
+
 ## Ground rules
 
 1. **Implement only the authorized step.** The step's outcome and bounded scope in the plan are the whole job. No work from later steps, no unrelated refactoring, renaming or reformatting, and no opportunistic fixes. Put anything else you notice in Remaining Work or the report. Before committing, confirm the diff has none of that work.
@@ -30,11 +42,11 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 7. **Keep backends isolated.** Run migrations and backend checks only against the isolated local stack described in `TESTING.md`. Never touch shared or production environments. Never put secrets or trusted operations into client code.
 8. **Leave nothing temporary.** Before the code commit, remove debug output, diagnostics, commented-out code and stray TODOs.
 9. **Keep the task record true.** Update only the parts that implementation owns (see Recording below). Don't edit other developer-authored sections or other steps' rows. Propose those changes in the report.
-10. **Follow the lane; never lower it.** The lane is the first line of Execution Approach, or the template's lane field. A Lightweight task runs as one cycle, and your self-review of the diff is its review. A Controlled task needs the gate in Phase 1 before any edit, and each failure scenario in the definition needs its negative test (denied, invalid or failure case) from the approved plan. Those tests are written by the vendor that didn't implement, or approved by the developer as written: record each in Step Results as `Negative test: <test> · written by <vendor> | approved by developer | approval pending`. If the work shows a higher consequence than the lane (the "local" helper also computes invoice totals), stop: set the step to `Blocked`, add `Reclassify: <lane> · <reason>` with the evidence (path and symbol) to Risks / Decisions as pending, and report. Only the developer lowers a lane, with the reason on record.
+10. **Follow the lane; never lower it.** The lane is the first line of Execution Approach, or the template's lane field. A Controlled task needs the gate in Phase 1 before any edit, and each failure scenario in the definition needs its negative test (denied, invalid or failure case) from the approved plan. Those tests are written by the vendor that didn't implement, or approved by the developer as written: record each in Step Results as `Negative test: <test> · written by <vendor> | approved by developer | approval pending`. If the work shows a higher consequence than the lane (the "local" helper also computes invoice totals), stop: set the step to `Blocked`, add `Reclassify: <lane> · <reason>` with the evidence (path and symbol) to Risks / Decisions as pending, and report. Only the developer lowers a lane, with the reason on record.
 
 ## Process
 
-Read prior attempts in Step Results and apply the [Retry budget](../../references/workflow-contract.md#retry-budget) before every retry: a failed check or attempt in Phase 2, a fix after a Candidate commit, or a resume that reruns a check that failed or couldn't run (verification-only included). Record attempts in Step Results, including on `Blocked`.
+For any lane, read prior attempts and apply the [Retry budget](../../references/workflow-contract.md#retry-budget) before every retry: a failed check or attempt in Phase 2, a fix after a Candidate commit, or a resume that reruns a check that failed or couldn't run (verification-only included). Record attempts in Step Results, including on `Blocked`.
 
 ### Phase 1: Prepare (no code changes)
 
@@ -43,16 +55,16 @@ Read prior attempts in Step Results and apply the [Retry budget](../../reference
    - The authorization covers this step as described under Inputs.
    - Apply the [Standard plan audit gate](../../references/workflow-contract.md#lane-and-approval) when `Familiar code:` is no or missing. Unresolved audit items block the step.
    - The step isn't `Blocked`, unless its only block is a required check that failed or couldn't run at its committed Candidate (a verification-only block, see All steps). No pending `DEC-x` blocks it.
-   - The lane is recorded and confirmed by the developer (not marked `(proposed)`), and Risks / Decisions has no pending `Reclassify`. Otherwise stop and ask; don't assume a lane. A Lightweight task is authorized only as `one cycle`.
+   - The developer confirmed the lane and Risks / Decisions has no pending `Reclassify`.
    - Apply the [Controlled gate](../../references/workflow-contract.md#lane-and-approval) before source edits. Stop if the gate or approval comparison fails.
    - Every step it depends on is `Implemented` or `Verified`, as the verification cadence allows.
    - The code still matches what investigation traced: the planned paths and symbols exist.
    - Apply [Write preflight and resume](../../references/workflow-contract.md#write-preflight-and-resume) for this start state.
    - Record the step's Base from that preflight. Use the prior Base when resuming its attributable uncommitted work.
    - The branch meets the branch rule under Commits.
-3. Run the step's automated checks once to get a baseline, so that you can tell new failures from existing ones.
+3. Run a targeted Base check only when it adds evidence under [Verify](../../references/workflow-contract.md#verify).
 
-**Stop before editing** if a start condition fails. Record baseline failures and missing prerequisites. Continue independent work within the step and report any blocked completion condition.
+**Stop before editing** if a start condition fails. Record the missing prerequisite or failure and what would unblock it.
 
 ### Phase 2: Implement
 
@@ -85,8 +97,8 @@ Read prior attempts in Step Results and apply the [Retry budget](../../reference
   - `Implemented`: the completion condition holds and the required automated checks pass.
   - `Verified`: every check required for Verified has passed, manual checks included.
   - `Blocked`: give the reason.
-- **Step Results:** one `Step N — Outcome` summary, using the template's four fields and starting with `Base: <sha> · Candidate: <sha>`. Check the summary and any attempt history before the record commit. If the outcome changes, update that summary; don't add a second one. When this invocation ends, on `Blocked` too, append one `Runs:` line for it, with `all` once for the whole invocation, unless you run as a job or subagent ([Runs](../../references/workflow-contract.md#runs)).
-  At the final Candidate (last step or one cycle), write the [Packet](../../references/workflow-contract.md#packet) here. Use the record's verification evidence and current review status, and compute `Usage:` from `Runs:`.
+- **Step Results:** one `Step N — Outcome` summary, using the template's four fields and starting with `Base: <sha> · Candidate: <sha>`. Check the summary and any attempt history before the record commit. If the outcome changes, update that summary; don't add a second one. Use tool history for usage. If it lacks run counts, the launcher records one `Runs:` line per invocation, with `all` once for the whole invocation ([Runs](../../references/workflow-contract.md#runs)).
+  At the final Candidate, write the [Packet](../../references/workflow-contract.md#packet) here. Use the record's verification evidence and current review status, and get `Usage:` from tool reports or the Runs fallback.
 - **Handoff:** update the block in the record commit, including on `Blocked`. Link Remaining Work from it. At the retry stop, the implementer records the
   reproducer, expected vs actual and attempts in Handoff Next and Remaining Work.
   The launching session or developer dispatches read-only diagnosis.
@@ -104,16 +116,17 @@ Each finished step ends in two commits on the task branch. Running this skill au
 - **Paths:** name the paths explicitly: `git add -- <new files>`, then `git commit -m "<message>" -- <paths>`. This commits only those paths, even when other files are staged. Never use `git add -A` or `git add .`.
 - **Check:** after each commit, confirm with `git show --stat HEAD` that it holds only what it should.
 
-1. **Code commit:** the step's code and tests, nothing else, with a message like `<task-slug>: step N — <outcome>`. Run the available required checks described in ground rule 6 at that commit. If another uncommitted change could affect a check's result, name it in that check's entry. Capture the first required result before fixing or rerunning, per [Verify](../../references/workflow-contract.md#verify) and [Runs](../../references/workflow-contract.md#runs). If you fix a failure, commit again and re-run every required check at the new commit. The last code commit is the **Candidate**, and every check names the commit it ran at.
+1. **Code commit:** the step's code and tests, nothing else, with a message like `<task-slug>: step N — <outcome>`. Run the available required checks described in ground rule 6 at that commit. If another uncommitted change could affect a check's result, name it in that check's entry. Use [Verify](../../references/workflow-contract.md#verify) after a correction. Keep first-pass evidence as described in [Runs](../../references/workflow-contract.md#runs). The last code commit is the **Candidate**, and every check names the commit it ran at.
 2. **Record commit:** only the task file, with `<task-slug>: step N record`.
 
 Keep Candidate on the last code commit across record-only changes. Confirm evidence is still applicable under [Verify](../../references/workflow-contract.md#verify).
 
-On the last step (or a one-cycle task), run every required automated check of the task at the final Candidate, not only this step's, so the final review finds current evidence for each criterion. Run them as [Verify](../../references/workflow-contract.md#verify) assigns them: the full form is CI's where CI is healthy for this change; link its result at the Candidate, or record it as pending.
+At the final Candidate, confirm current evidence for every criterion and
+Definition of Done check under [Verify](../../references/workflow-contract.md#verify).
+Rerun affected or stale checks and link the required CI run or mark it pending.
 
-The final review is a separate phase, and the lane decides it. No review runs after each step unless the developer asks for `/task:review tasks/<task>.md step N`.
-- **Lightweight:** none. Your self-review (Phase 3, step 7) covers the scope and diff checks from `AGENTS.md` and the Definition of Done. Run `/task:review` only if the developer asks.
-- **Standard:** after the last step, make your self-review over the task's whole diff, from the first step's Base to the final Candidate. It covers the scope and diff checks from `AGENTS.md` and the Definition of Done, and the review triggers below. Record the result in the last step's Step Results as `Review triggers: <trigger · evidence>; … | none`. If any trigger fired, add `/task:review tasks/<task>.md final` to Remaining Work, run by the vendor that did not write the code, in a fresh context. The task can't close until it returns `Ready to close`, after `/task:review-fixes` and a `recheck` if it had findings. If none fired, your self-review is the review, and the task can close once its required checks pass.
+The final review is a separate phase. Run a step review only on request.
+- **Standard:** after the last step, make your self-review over the task's whole diff, from the first step's Base to the final Candidate. It covers the scope and diff checks from `AGENTS.md` and the Definition of Done, and the review triggers below. Record the result in the last step's Step Results as `Review triggers: <trigger · evidence>; … | none`. If any trigger fired, add `/task:review tasks/<task>.md final` to Remaining Work, run by the vendor that did not write the code, in a fresh context. The task can't close until the review gate is satisfied, after `/task:review-fixes` and a `recheck` if it had findings. If none fired, your self-review is the review, and the task can close once its required checks pass.
 - **Controlled:** required before the task closes. Add to Remaining Work `/task:review tasks/<task>.md final`, run at high effort by the vendor that did not write the code, in a fresh context. You can't run it yourself. If it has findings, `/task:review-fixes`, then a `recheck` by an independent reviewer, are required too.
 
 Use the shared [Review triggers](../../references/workflow-contract.md#review-triggers) on the final task delta.
@@ -127,14 +140,13 @@ Use the shared [Review triggers](../../references/workflow-contract.md#review-tr
 
 ## Report (chat, not the file)
 
+- **State:** the task state from [States](../../references/workflow-contract.md#states).
 - **Step:** its number, title and status. With `all`, one entry per step run, and the stop condition if it stopped early.
 - **Changes:** each changed file, with one line on what changed.
 - **Verification:** each check with its result; pending manual checks with their owner and device; any failures that the baseline already had.
 - **Acceptance criteria:** which ones are now checked, and which are only partially covered.
 - **Scope and decisions:** scope deviations, new decisions, and proposed changes to the definition or to later steps.
 - **Next:** after the last step or a one-cycle task, the final review the lane requires (see Commits), with the `Review triggers` result for Standard, or that the task can close. Otherwise the next step, whether its dependencies are satisfied, and the command to authorize it: `/task:implementation tasks/<task>.md step 3` or `all`.
-
-Use the shared [Runs ledger](../../references/workflow-contract.md#runs) for launcher ownership and replay handling. Derive and render [Packet](../../references/workflow-contract.md#packet) from that evidence.
 
 At closure, give one PR-ready rendering of the Packet. If final review or recheck is due, the launching session fills `Review:` and gives the closure report after the review work is complete.
 
@@ -143,7 +155,7 @@ At closure, give one PR-ready rendering of the Packet. If final review or rechec
 - The step’s delta from the captured baseline touches only the task file and files in Expected Scope, the Files subsection or Scope Deviations.
 - No pending decision has been implemented, and no unapproved dependency has been added.
 - Each required check has a recorded post-change outcome or a specific blocker. Identify the command or action, working directory or environment, date, observer and the commit it ran at.
-- Step Results names the Base and the Candidate (or, when blocked before the code commit, the Base and the uncommitted files). Every pass the step relies on was recorded at the Candidate.
+- Step Results names the Base and the Candidate (or, when blocked before the code commit, the Base and the uncommitted files). Each pass ran at the Candidate or has evidence of unchanged check inputs.
 - The code commit holds only this step's code and tests, and the record you are about to commit changes only the task file. Nothing was pushed.
 - No test was weakened, skipped or deleted to make it pass.
 - The work matches the lane: a Controlled step passed the gate, and each failure scenario it covers has its negative test, with its author or approval recorded. A higher consequence found on the way stopped the step as `Reclassify`.

@@ -16,16 +16,19 @@ or debugs it. The approved task artifact is the contract; repository state and t
 output are the evidence. Optimize correct work per unit of combined allowance, not
 the number of handoffs.
 
+**Launch every Codex job from the main Claude session via Bash.** Follow
+[Codex integration](references/codex-integration.md#invocation) before dispatch.
+Use Bash background execution for long jobs.
+
 ## 0. Defer to the repository
 
 1. Read applicable agent instructions (`AGENTS.md`, `CLAUDE.md`, scoped files) and the
    workflow docs they route to. Repository rules on task layout, approvals, scope, Git,
    testing and reporting win. This skill fills gaps; it never grants permissions.
-2. When both `CLAUDE.md` and `AGENTS.md` exist, keep shared rules consistent. Do not
-   add a `CLAUDE.md` when Claude already loads `AGENTS.md`.
+2. Keep shared instructions in `AGENTS.md`. Where needed, `CLAUDE.md` imports it and adds only Claude-specific notes.
 3. Use the repository's task location and section names; without one, agree on a
    minimal handoff file. Use [Task phases](references/workflow-contract.md#task-phases) for ownership and the standalone handoff. If the task phase entrypoint is available, use it for the requested phase in the authorized executor. Otherwise supply the applicable shared sections and template fields to that executor. Do not launch the same phase twice.
-   Follow the [Handoff block](references/workflow-contract.md#handoff-block) read order.
+   Load only the applicable shared sections and follow the [Handoff block](references/workflow-contract.md#handoff-block) read order where it applies.
 4. If developer memory or repository rules require a standing instruction in every
    Codex prompt (e.g. `Use /ponytail`), put it in the `<house prefix>` slot.
 5. Load references when their trigger applies:
@@ -62,11 +65,10 @@ State the phase, lane and lead in one line. Apply [Model and effort](references/
 | Codex | Investigation drafts, plan audit, implementation, tests, failure triage, doc and task-record updates (same job) |
 | Vendor that did not write the code | Independent review, recovery diagnosis |
 
-Aim for roughly even use of both allowances, judged by share of each allowance, not
-raw tokens. Claude cannot see Codex usage; use developer-reported usage as a
-tie-breaker when choosing leads across tasks. Each dispatch also costs Claude tokens
-for its prompt and result, so prefer fewer, coherent Codex jobs. Never
-duplicate work to reach a ratio.
+When either vendor is suitable, shift work toward the allowance with more
+room. Use developer-reported usage when direct data is unavailable. Each
+dispatch costs Claude tokens for the prompt and result, so prefer fewer
+coherent jobs.
 
 ## 3. Plan (Claude, Codex-assisted)
 
@@ -75,7 +77,7 @@ duplicate work to reach a ratio.
 2. For Standard/Controlled work in an unfamiliar or wide area, delegate a read-only
    investigation draft to Codex. Skip it when Claude already has the context or the
    change is narrow.
-3. Record the [Plan](references/workflow-contract.md#plan) using the existing template and [Handoff](references/workflow-contract.md#handoff-block). Preserve developer-owned fields.
+3. Record the [Plan](references/workflow-contract.md#plan) using the lane’s [Task phases](references/workflow-contract.md#task-phases) record. Preserve developer-owned fields.
 4. Keep planning read-only for source and tests.
 5. Apply the audit and decision gates in [Lane and approval](references/workflow-contract.md#lane-and-approval).
 6. Bind the authorization and approved plan revision to the checkout, HEAD, scope and observed existing changes. Recheck that binding before dispatch. Record the developer's instruction and date. A material change requires renewed authorization or approval under the shared policy.
@@ -92,8 +94,7 @@ duplicate work to reach a ratio.
 4. Dispatch per `references/codex-integration.md` using the envelope in
    `references/prompts.md`. Codex implements one coherent slice, follows
    [Verify](references/workflow-contract.md#verify), updates docs and task records,
-   and stops on a checkout mismatch or material plan error. Update Handoff with the
-   result, including on `Blocked`, and log the job per [Runs](references/workflow-contract.md#runs) using its stable ID when available. Check for an existing event before handling a replay.
+   and stops on a checkout mismatch or material plan error. Record the [state](references/workflow-contract.md#states) and evidence. For Standard and Controlled, update Handoff and use [Runs](references/workflow-contract.md#runs) where tool usage history needs a fallback.
    Before dispatch, resolve the commands from
    [Verify](references/workflow-contract.md#verify), fill the prompt's check placeholders with them, and record
    `Verify: none named` yourself when the repository names none. Pass any prior attempts per §7.
@@ -117,21 +118,20 @@ duplicate work to reach a ratio.
    rules. Accept a reported check only when its command and exit status are present
    and consistent; a report without them counts as missing evidence. Rerun focused
    checks, through [Verify](references/workflow-contract.md#verify), when evidence is missing, stale or risk warrants it. For UI acceptance, report render fidelity, observed behavior and any required code-review evidence separately. Mark fidelity unverified when the render cannot be inspected.
-   Mechanical verification may run in an `Agent` subagent with
-   `model: "sonnet"`. Check the final diff's paths, dispatched or not, against the
+   Claude-only mechanical verification may run in an `Agent` subagent with
+   `model: "sonnet"`. It returns its own checks to the main session. Check the final diff's paths, dispatched or not, against the
    repository-designated risk gates in [Lane and approval](references/workflow-contract.md#lane-and-approval) before acceptance.
-3. Give the consolidated result or the Packet before asking for acceptance.
-   Lightweight, and Standard with no §6.2 trigger → developer acceptance. Controlled,
-   and Standard with a fired trigger → §6 first. At closure, write the
-   [Packet](references/workflow-contract.md#packet) from the plan record and give one
-   PR-ready rendering. Where §6 applies, do this after review and any recheck.
-   For blocked work, report the blocker and next action.
+3. Give Lightweight its result line. For Standard and Controlled, give the
+   [Packet](references/workflow-contract.md#packet) before requesting acceptance.
+   Run §6 first when review is required. Report the task's current
+   [state](references/workflow-contract.md#states) with evidence and the next
+   action if it is waiting or blocked.
 
 ## 6. Independent review
 
 1. Route review to the vendor that did not author the reviewed code. Use the Codex read-only route for Claude-written code. For Codex-written code, use a fresh Claude context whose permissions enforce read-only access. A tool list that omits an editor is insufficient if other tools can write. Keep required review outstanding if the host cannot establish provenance, enforce access, or satisfy the model/effort requirements in the [Committed review](references/workflow-contract.md#committed-review) contract.
 2. Use [Review triggers](references/workflow-contract.md#review-triggers) and honor an explicit review request. With no required review, Claude verifies the authorized work under §5. A required review with corrections needs the independent recheck before closure.
-3. For task review, pin the committed subject and use the shared review document. For explicitly requested dirty work, capture and compare its separate [snapshot](references/evidence.md#review-snapshot). Do not apply a dirty review result to a committed Candidate. Independent review receives the necessary artifacts, without the implementation conversation. The launcher saves the authorized document and updates Handoff, Runs and Packet using verified coverage, provenance and verdict.
+3. For task review, pin the committed subject and use the shared review document. For explicitly requested dirty work, capture and compare its separate [snapshot](references/evidence.md#review-snapshot). Do not apply a dirty review result to a committed Candidate. Independent review receives the necessary artifacts, without the implementation conversation. The launcher saves the authorized document and updates Handoff and Packet for Standard and Controlled using verified coverage and gate evidence. Use Runs only as the usage fallback. Record material findings under [Learning](references/workflow-contract.md#learning).
 4. Corrections need write authorization and must satisfy the applicable task gates. Apply [Finding dispositions](references/workflow-contract.md#finding-dispositions) and the shared write, retry and verification rules. Pass the original review and attempt history. For recheck pin Reviewed and Candidate, even when equal for a record-only fix. Use the original reviewer's model explicitly and a fresh context. Check for higher consequence after the correction.
 5. Limit to one review, one correction pass and its recheck before developer judgment. Controlled closure keeps the negative-test, rollback and domain-owner evidence required by the shared contract. A missing gate stays outstanding.
 
@@ -148,8 +148,7 @@ blocker needing a different approach can also go to read-only diagnosis.
    the diagnosis as the next action when the work is `Blocked`.
 2. After approval of the diagnosed fix, start a fresh write-capable job; never resume
    the read-only thread. If the plan is stale or wrong, return the discrepancy to §3.
-3. When an agent repeats the same mistake, propose a one-line rule for `AGENTS.md`
-   (or `CLAUDE.md`) to the developer.
+3. Record repeated corrections under [Learning](references/workflow-contract.md#learning) and propose the first effective prevention in that order.
 
 ## Guardrails
 
@@ -158,8 +157,6 @@ blocker needing a different approach can also go to read-only diagnosis.
   this skill.
 - Preserve existing changes. Do not commit, push, stage, stash, reset, switch branches
   or change plugin settings without authorization.
-- Only the developer's session writes [Runs](references/workflow-contract.md#runs).
-  Tell Codex jobs to leave it alone.
 - Hand off files and paths, not conversations. Write paths with forward slashes. Keep
   secrets out of handoffs and persistent artifacts.
 - Report only checks that actually ran; mark the rest unverified.

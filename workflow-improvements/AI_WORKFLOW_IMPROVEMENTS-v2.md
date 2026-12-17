@@ -40,11 +40,11 @@ An operating model for a small team shipping production code with Claude Code an
 
 ### 1.2 States
 
-Report the current state by name, never a paraphrase. Verification evidence and review results are recorded separately in the packet. The states only say where the change is.
+Report the current state by name, never a paraphrase. Record verification evidence and review results separately in the packet or the Lightweight result line. The states only say where the change is.
 
 - **In progress**: investigation or implementation underway.
 - **Candidate**: implemented, the relevant checks pass, the diff is self-reviewed, evidence recorded for a base and candidate SHA.
-- **Ready for human**: any required AI review is done, findings are resolved per §4.2, and the packet is complete and machine-checked (§5). CI may still be running.
+- **Ready for human**: any required AI review is done, findings are resolved per §4.2, and the PR record is complete and has passed the required completeness check (§5). CI may still be running.
 - **Mergeable**: required CI green on the exact candidate *as merged into the current base* (up-to-date branch rule or merge queue), every required manual check has a passing result or an authorized exception, and required approvals are given.
 - **Decision needed**: work is paused on a question only the developer can answer. The question is in the handoff block.
 - **Blocked**: names the missing permission or failing prerequisite and the next action.
@@ -160,7 +160,7 @@ Routine Standard work with no trigger gets self-review only: a second model run 
 1. Spec and acceptance criteria.
 2. Base SHA and candidate SHA (or an explicit list of uncommitted files).
 3. Machine evidence: the CI/verify result, test-integrity report, risk-path report.
-4. Read-only access to the whole repository, enforced by the sandbox, not just requested. A reviewer that sees only the diff can't check callers. The Codex rescue agent is write-capable by default: confirm the job actually ran without write access.
+4. Read-only access to the whole repository, enforced by the sandbox, not just requested. A reviewer that sees only the diff can't check callers. On the collaborator route, use a fresh companion task without `--write` and confirm enforced read-only access.
 5. The applicable project rules: relevant sections of `CODE_GUIDELINES.md`, `ARCHITECTURE.md`, `TESTING.md`.
 6. The author's summary **last**, so it can't anchor the review.
 
@@ -201,7 +201,7 @@ A bug that survives the retry budget goes to the vendor that didn't write the fa
 
 ## 5. The review packet
 
-The developer reads one screen before the diff. It goes in the PR description.
+The developer reads one screen before the diff. It goes in the PR description for Standard and Controlled. Lightweight uses the result line and the repository's required CI checks.
 
 ```markdown
 ## Packet: <task> — <lane>   Candidate: <sha>   CI: <link, status for this sha>
@@ -240,7 +240,7 @@ Review: self | <vendor, model/effort, trigger>: <n> found → <fixed n, disputed
 
 ### 6.2 The handoff block
 
-Every phase or vendor switch starts from the task record, never from chat history. The record keeps this current:
+Standard and Controlled phase or vendor switches start from the task record. Lightweight carries its one-line spec and result, plus any checkout detail needed to resume. The record keeps this current:
 
 ```markdown
 ## Handoff
@@ -269,7 +269,7 @@ Start at the default. Raise effort after a failure, not in anticipation. Context
 ## 7. Parallel and background work
 
 - **WIP limit = review capacity.** Start at two active tasks per developer. Finished-but-unreviewed changes count against the limit. If packets pile up, lower concurrency before adding agents.
-- **Dispatch recipe.** One task per job: task record link, pinned base, own worktree, one writer, disposable ports/DB, a time and retry budget. The job first confirms root, branch and HEAD, and stops if any differs. Record who owns the result and the job ID. With the Codex plugin, launch a background Claude agent that runs Codex with `--wait`, so Claude receives the result. An empty or ambiguous result means *pending*: check the job's status before launching anything, never a second writer. The job reports only a §1.2 state (`Ready for human`, `Decision needed`, `Blocked`), never progress chatter.
+- **Dispatch recipe.** One task per job: task record link, pinned base, own worktree, one writer, disposable ports/DB, a time and retry budget. The job first confirms root, branch and HEAD, and stops if any differs. Record who owns the result and the job ID. With codex-collaborator, call the companion's `task` command directly via Bash so the band hook can see it. Use Bash background execution for long jobs and collect its completion result. An empty or ambiguous result means *pending*: check the job's status before launching anything, never a second writer. The terminal job report uses the applicable §1.2 state and includes its evidence or blocker. A completed phase may leave the change In progress or Candidate.
 - **Split by outcome, not by file.** Never run two writers on the same contract, migration or router. Worktrees isolate files, not secrets, ports or the database.
 - **Run unattended only where "done" is objective:** dependency bumps with green CI, lint and type debt, test clean-up, mechanical migrations. Risky areas move at the speed of review.
 
@@ -348,8 +348,8 @@ Keep existing approvals until the replacement safeguard is working. This documen
 |---|---|
 | Spec | `/task:definition` |
 | Plan, plan audit | `/task:investigation`; Codex audit via `codex-collaborator` |
-| Build | `/task:implementation` (Claude) or a Codex rescue job (`--fresh --wait`, read-only off) |
-| Cross-vendor review (when triggered) | Claude-written code: a fresh read-only Codex rescue job with the §4.2 prompt (the stock `/codex:review` can't take the acceptance criteria). Codex-written code: a fresh read-only Claude subagent with the same prompt. Either way, the parent session saves the findings |
+| Build | `/task:implementation` (Claude) or a fresh direct companion task with `--write` when authorized |
+| Cross-vendor review (when triggered) | Claude-written code: a fresh read-only direct companion task (omit `--write`) with the §4.2 prompt (the stock `/codex:review` can't take the acceptance criteria). Codex-written code: a fresh read-only Claude subagent with the same prompt. Either way, the parent session saves the findings |
 | Corrections | `/task:review-fixes` |
 
 ---
