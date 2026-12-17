@@ -3,9 +3,9 @@
 ## Handoff
 
 Lane: Controlled   Base: 24790c7   Candidate: 86ff993   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: steps 0 to 9; final review (15 findings); review fixes (13 fixed, F-10 blocked on a live session, F-13 launcher part with it)
-Next: `/task:review tasks/telemetry-phase-2-usage-capture.md recheck reviews/telemetry-phase-2-usage-capture-final.md` by Codex gpt-6.2-sol at high effort, fresh context
-Open: A-4 ruling; F-10 live launcher session (developer); AC-1 developer read of telemetry/providers.md; POSIX run of the two FS-5 tests; Q-7 marketplace.json; scratch folder cleanup
+Done: closed by the developer without the Controlled recheck, 2026-12-17 ("Close the task without recheck."). State: Candidate at 86ff993; not Ready for human, because the required recheck did not run.
+Next: none by decision. If the task is reopened: the Codex recheck, then the open items below.
+Open (accepted at closure): no recheck of the review fixes; A-4 ruling; F-10 live launcher session; AC-1 developer read; POSIX FS-5 run; Q-7 marketplace.json; scratch folder cleanup
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -429,6 +429,7 @@ Assumptions: listed under Plan.
     - A-18: probe (f); projected transcript comparison.
     - A-19: Claude bound as implementer.
     - A-20: README check in step 7.
+- Closure (developer in chat, 2026-12-17: "Close the task without recheck."): the developer closed the task without the Controlled recheck of the review fixes, accepting that the fixes in `86ff993` and the open items in Remaining work are not independently verified. Acceptance criteria stay unchecked where their evidence is incomplete.
 - Negative tests: written by Codex (`b71cf6d`, adapted `57717a1`; review-fix regression tests `8150d7f`). None written by Claude.
 - Amendments after approval: DEC-6 (a), DEC-7 (a) and DEC-8 (a), all approved by the developer 2026-12-17.
 - Developer approval of the audited task-file commit: **approved** 2026-12-17, developer in chat: "Approve 0b3f0f5". Approved commit: `0b3f0f5` (plan revision 5). Before step 2, compare the current steps with the approved commit, excluding statuses and the Files and Tests fields.
@@ -690,7 +691,7 @@ CI: none configured; local checks V-29.
 Risk paths and test integrity: ACL and deletion code (`telemetry.mjs`), shared plugin hooks; no test weakened (V-28, final review scope section).
 Files outside plan: `hooks/register.ts`, `hooks/band/register.tsx` (DEC-8 (a), approved).
 Review triggers: Controlled, always required.
-Review: final review outstanding (15 findings); fixes done; recheck pending.
+Review: final review outstanding (15 findings); fixes done; recheck not run (developer decision at closure).
 Usage: Runs lines in the Step results sections.
 - F-1 to F-9, F-11, F-12, F-14, F-15 → fixed. F-10 → blocked (developer live session). F-13 → fixed, launcher part blocked with F-10.
 
@@ -701,7 +702,9 @@ Usage: Runs lines in the Step results sections.
 
 ## Remaining work
 
-- [ ] Recheck: `/task:review tasks/telemetry-phase-2-usage-capture.md recheck reviews/telemetry-phase-2-usage-capture-final.md`, Codex gpt-6.2-sol, high effort, fresh context.
+Closed 2026-12-17 by developer decision. These items stay open and unverified:
+
+- [ ] Recheck (waived at closure): `/task:review tasks/telemetry-phase-2-usage-capture.md recheck reviews/telemetry-phase-2-usage-capture-final.md`, Codex gpt-6.2-sol, high effort, fresh context.
 - [ ] A-4: developer ruling on the review-record check (gate and finding IDs match, wording not byte-identical).
 - [ ] F-10: a live launcher session on the current contract (healthy case with the main-run line, case 44 replay, case 45), plus the rollback launcher sub-check. Owner: developer.
 - [ ] AC-1: developer reads `telemetry/providers.md`.
