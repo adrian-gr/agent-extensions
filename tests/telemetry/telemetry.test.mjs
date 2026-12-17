@@ -227,3 +227,29 @@ test('F-6: the default log is per repository and must be git-ignored there', t =
   assert.equal(accepted.status, 0, accepted.stderr);
   assert.equal(lines(join(repo, 'telemetry', '.local', 'events.jsonl')).length, 5);
 });
+
+// Regression tests for reviews/telemetry-phase-1-baseline-recheck.md.
+
+test('F-9: credentials in Markdown links and autolinks are not stored', () => {
+  const text = [
+    'Runs:',
+    '- review · codex gpt-5/high · completed · [CI artifact](https://ci.example.test/a?token=synthetic-secret)',
+    '- review · codex gpt-5/high · failed · <https://u:p@ci.example.test/b#sig=synthetic-secret>',
+    '- review · codex gpt-5/high · cancelled · see https://ci.example.test/c?token=synthetic-secret',
+  ].join('\n');
+  const refs = runs(parseTask(text, 't.md', 'demo').events).map(event => event.evidence_ref);
+  assert.deepEqual(refs, ['https://ci.example.test/a', 'https://ci.example.test/b', 'https://ci.example.test/c']);
+  assert.ok(!JSON.stringify(parseTask(text, 't.md', 'demo').events).includes('synthetic-secret'));
+});
+
+test('F-10: Packet and Runs examples inside code fences are not imported', () => {
+  const text = [
+    '## Notes', '```markdown', '## Packet: example — Standard',
+    'Usage: x · First pass: verify yes, review yes · Human minutes: 1',
+    'Runs:', '- review · claude opus/high · completed', '```', '~~~', 'Runs:', '- review · claude opus/high · failed', '~~~',
+  ].join('\n');
+  assert.deepEqual(parseTask(text, 't.md', 'demo'), { events: [], warnings: [] });
+  const after = parseTask(`${text}\n\n${task}`, 't.md', 'demo').events;
+  assert.equal(runs(after).length, 4);
+  assert.equal(after.filter(event => event.event_type === 'first_pass_recorded').length, 1);
+});

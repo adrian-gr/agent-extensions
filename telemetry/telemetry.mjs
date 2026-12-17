@@ -19,11 +19,13 @@ const maxText = 200;
 
 const known = value => (!value || value === 'unknown' ? null : value);
 
-// Keep only scheme, host and path of a URL: credentials, query and fragment may hold secrets.
+// Store only the scheme, host and path of any URL in the field (bare, Markdown link or autolink):
+// credentials, query and fragment may hold secrets, and the surrounding text is dropped.
 function safeEvidence(value) {
-  if (!known(value) || !/^[a-z][a-z+.-]*:\/\//i.test(value)) return known(value);
+  const found = known(value)?.match(/[a-z][a-z+.-]*:\/\/[^\s)>\]]+/i);
+  if (!found) return known(value);
   try {
-    const url = new URL(value);
+    const url = new URL(found[0]);
     return `${url.protocol}//${url.host}${url.pathname}`;
   } catch {
     return null;
@@ -41,9 +43,17 @@ export function parseTask(text, taskId, project) {
   const warnings = [];
   let inRuns = false;
   let inPacket = false;
+  let fence = null;
   const occurrences = new Map();
   text.split(/\r?\n/).forEach((line, index) => {
     const lineNumber = index + 1;
+    // Examples inside code fences are documentation, not records.
+    const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+    if (fence) {
+      if (marker && marker[0] === fence[0] && marker.length >= fence.length) fence = null;
+      return;
+    }
+    if (marker) { fence = marker; inRuns = false; return; }
     if (/^## /.test(line)) inPacket = /^## Packet\b/.test(line);
     if (line.trim() === 'Runs:') { inRuns = true; return; }
     const entry = inRuns && line.match(/^\s*-(?:\s+(.*))?$/);

@@ -34,7 +34,8 @@ node telemetry/telemetry.mjs import tasks/<task>.md [more task files] [--log <fi
 - Importing the same file again adds nothing.
 - A line that doesn't match the format is reported as `path:line: …` and skipped, and the other lines are still imported. An empty `-` bullet counts as such a line.
 - Only the `First pass:` values on the `Usage:` line inside a `## Packet` section are imported.
-- Evidence links keep only their scheme, host and path. Credentials, query strings and fragments are dropped.
+- An evidence field that contains a URL, whether bare, a Markdown link or an `<…>` autolink, is stored as that URL's scheme, host and path only. Credentials, query strings, fragments and link text are dropped.
+- Lines inside code fences (```` ``` ```` or `~~~`) are examples, not records, and are never imported.
 
 ```sh
 node telemetry/telemetry.mjs finding --task tasks/<task>.md --lane standard --phase review \
