@@ -2,10 +2,10 @@
 
 ## Handoff
 
-Lane: Controlled   Base: none   Candidate: none   Worktree: C:\Users\adria\projects\agent-extensions
-Done: none
-Next: `/task:implementation tasks/telemetry-phase-2-usage-capture.md step 0` (prerequisites: worktree, plugin CLI, `icacls` baseline) once authorized
-Open: implementation authorization; step 1 needs the developer to turn on session mods; Q-7 (marketplace.json reconciliation before merge)
+Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
+Done: step 0 (prerequisites), with one finding: DEC-6
+Next: developer decides DEC-6 (Windows ACL rule); then turns on session mods for `/task:implementation tasks/telemetry-phase-2-usage-capture.md step 1`
+Open: DEC-6 (blocks the Windows ACL part of step 2's FS-5 fixtures and of steps 4 to 7); step 1 needs session mods; Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -320,6 +320,12 @@ Assumptions: listed under Plan.
 - **Implementation vendor** (A-19; approved 2026-12-17, developer in chat: "Fold, skip audit 5"): Claude implements steps 3 to 9; Codex writes the step 2 negative tests. If the vendors ever coincide for a test, the developer must approve that test as written before it counts.
 - **Skip plan audit 5** (approved 2026-12-17, developer in chat: "Fold, skip audit 5"): audit-4 items are closed by recorded folds, and the gate is the developer's approval of the commit that records them.
 - **A-5 ruling** (approved 2026-12-17, developer in chat: "Approve and fold"): a missing source is reported as `not_found` even when it may have expired, because expiry cannot be established. AC-5's expired case is checked by a `not_found` fixture with unknown retention.
+- **DEC-6 (pending, found in step 0):** what the Windows ACL check accepts, given that this machine's inherited ACLs grant `Shoni\CodexSandboxUsers` read (`~/.claude`, worktree) or modify (main checkout), and two unresolved SIDs modify on the main checkout. Options:
+  - (a) Owner-only by setting it: on creating `telemetry/.local/` or `~/.claude/telemetry/sessions/`, the tool breaks inheritance and grants only the current user, SYSTEM and Administrators (`icacls /inheritance:r /grant:r`); an existing destination with broader access is still refused with a reason. Step 1 probes what `$.fs` gives a new file on Windows.
+  - (b) Allow-list `CodexSandboxUsers` read-only as a known local group; refuse anything else broader.
+  - (c) Accept inherited ACLs on Windows and document the exposure; keep the POSIX mode check only.
+  - Recommendation: (a). It matches AC-7 without relying on what the parent folder happens to grant. Codex sandboxes then cannot read the derived log, which no Codex job in this plan needs.
+  - Blocks: the Windows ACL fixtures in step 2 (FS-5) and the ACL rule in steps 4 to 7. Step 1 is not blocked.
 - **Q-7:** any version bump lands in the worktree. The developer reconciles their uncommitted `marketplace.json` edit before merge.
 - **Risk:** the step 1 probe may disprove an API claim, which stops the task for a plan revision. The step 8 sessions cost real Claude and Codex usage, about two short multi-phase runs.
 
@@ -416,7 +422,26 @@ Assumptions: listed under Plan.
 
 ## Step results
 
-_Pending._
+### Step 0 — Prerequisites: done, with a pending decision (DEC-6)
+
+Base: `24790c7` · Candidate: none (no code change). Authorization: developer in chat, 2026-12-17: "Run step 0".
+
+- Worktree: `git worktree add -b telemetry-phase-2 C:/Users/adria/projects/worktrees/telemetry-phase-2/agent-extensions telemetry-phase-1` at `24790c7`. The parent folder keeps the child name `agent-extensions`, so the project identity matches the main checkout. Index and worktree clean at creation (0 status lines, `git diff --quiet` and `git diff --cached --quiet` both true). The developer's dirty files in the main checkout are not in this worktree.
+- Claude CLI: not on `PATH`. The desktop app's bundled CLI is used: `C:/Users/adria/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/claude-code/2.1.347/e269f208bade/claude.exe`, version `2.1.347 (Claude Code)`, the same engine as the hooks types the plan cites. The path changes with app updates; later steps resolve it again.
+- Version-bump rule: `tests/packaging/check-plugins.mjs:60` requires a catalog entry's `version` to equal the plugin manifest's, and `:63` requires the Codex and Claude manifests to agree. A bump of codex-collaborator (now 0.7.2) changes `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` and `.claude-plugin/marketplace.json` together (Q-7).
+- `~/.claude/telemetry/` already exists and is empty (0 entries, created 2026-12-17 08:57, origin not established). `sessions/` is absent, so collection is off (DEC-5).
+- **Finding, `icacls` baseline (A-7):** neither location is owner-only.
+  - `~/.claude/telemetry`: inherited `Shoni\CodexSandboxUsers:(RX)`, besides SYSTEM, Administrators and `SHONI\adria`.
+  - Main checkout `telemetry/` (where `.local/` would inherit from): inherited `Shoni\CodexSandboxUsers:(M)` and two unresolved SIDs with `(M)`, besides SYSTEM, Administrators and `SHONI\adria`. `telemetry/.local/` does not exist yet.
+  - Worktree `telemetry/`: inherited `Shoni\CodexSandboxUsers:(RX)`, besides SYSTEM, Administrators and `SHONI\adria`.
+  - The approved revision 5 rule refuses any destination with an entry other than the current user, SYSTEM or Administrators. On this machine it would refuse every write. Recorded as DEC-6, pending. No ACL was changed.
+
+Verification:
+- **V-1 · Step 0 · plugin validate** · 2026-12-17 · at `24790c7` · worktree · `claude.exe plugin validate plugins/codex-collaborator` · Passed with warnings (no icon; README install line advice).
+- **V-2 · Step 0 · plugin test** · 2026-12-17 · at `24790c7` · worktree · `claude.exe plugin test plugins/codex-collaborator` · Passed (9 tests, band module).
+- **V-3 · Step 0 · Phase 1 tests** · 2026-12-17 · at `24790c7` · worktree · `node --test "tests/telemetry/*.test.mjs"` · Passed (21 tests).
+- **V-4 · Step 0 · packaging** · 2026-12-17 · at `24790c7` · worktree · `node tests/packaging/check-plugins.mjs` · Passed. Clean tree, so no developer edits affect it.
+- **V-5 · Step 0 · `icacls` baseline** · 2026-12-17 · user `shoni\adria` · Observed as listed above · Not owner-only; DEC-6.
 
 Runs:
 - investigation · claude claude-opus-5-5/unknown · completed
@@ -431,4 +456,7 @@ Runs:
 
 ## Remaining work
 
-_Pending._
+- [ ] DEC-6: developer chooses the Windows ACL rule (see Risks / Decisions).
+- [ ] Step 1 runtime probe: developer turns on session mods.
+- [ ] Steps 2 to 9.
+- [ ] Q-7: reconcile the main checkout's uncommitted `marketplace.json` before merge.
