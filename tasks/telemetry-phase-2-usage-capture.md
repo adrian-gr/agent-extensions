@@ -4,8 +4,8 @@
 
 Lane: Controlled   Base: none   Candidate: none   Worktree: C:\Users\adria\projects\agent-extensions
 Done: none
-Next: Codex plan audit 3 of revision 3 (read-only, `--fresh`)
-Open: plan audit 3; Q-7; negative-test authorship; developer approval of the audited commit
+Next: developer decides how to proceed with plan audit 3's open Majors ([audit 3](../reviews/telemetry-phase-2-plan-audit-3.md)): fold for audit 4, or waive some
+Open: A-4 to A-8, A-10, A-13 to A-15 (all Major); A-5 needs a developer ruling on `not_found` versus `expired`; Q-7; negative-test authorship; developer approval of the audited commit
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -327,7 +327,12 @@ Assumptions: listed under Plan.
     - A-11: Two commands.
     - A-12: steps 0 and 2; Base column.
   - No item is waived.
-- Plan audit 3: pending, on the revision 3 commit.
+- Plan audit 3: **ISSUES**, 2026-12-17, by Codex gpt-6.2-sol (config default) in a fresh read-only context, on `060ef71`. Saved at [reviews/telemetry-phase-2-plan-audit-3.md](../reviews/telemetry-phase-2-plan-audit-3.md).
+  - Resolved: A-1, A-2, A-3 (all Blockers), A-11, A-12.
+  - Not resolved: A-4, A-5, A-7, A-10.
+  - Regressed in revision 3: A-6, A-8.
+  - New: A-13, A-14, A-15.
+  - All open items are Major. Each needs a fold or a developer waiver.
 - Negative tests: pending (step 2, written by Codex).
 - Developer approval of the audited task-file commit: pending. No source edit before it. Before step 2, compare the current steps with the approved commit, excluding statuses and the Files and Tests fields.
 
@@ -340,6 +345,8 @@ Runs:
 - plan audit · codex gpt-6.2-sol/medium · completed · codex thread 01a2845d-90eb-79f1-ad35-469158757770
 - plan revision 2 · claude claude-opus-5-5/unknown · completed
 - plan audit 2 · codex gpt-6.2-sol/medium · completed · codex thread 01a28462-10ec-77e2-b747-11528e633bc5
+- plan revision 3 · claude claude-opus-5-5/unknown · completed
+- plan audit 3 · codex gpt-6.2-sol/medium · completed · codex thread 01a28466-3cde-7490-a997-c44b968877c8
 
 ## Remaining work
 
