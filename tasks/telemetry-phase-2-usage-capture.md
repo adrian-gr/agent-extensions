@@ -3,8 +3,8 @@
 ## Handoff
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: steps 0 to 4
-Next: step 5 (Codex adapter)
+Done: steps 0 to 5
+Next: step 6 (telemetry module)
 Open: Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
@@ -537,6 +537,17 @@ Base: `e7305fd` · Candidate: `bad0583`. Authorization: developer in chat, 2026-
 Verification (step 4), worktree, 2026-12-17, at `bad0583`:
 - **V-10 · Step 4 · Phase 1 and implementer tests** · `node --test "tests/telemetry/telemetry.test.mjs"` · Passed (23).
 - **V-11 · Step 4 · step 4 negative tests** · `node --test --test-name-pattern="Windows refuses|sidecar directory ACL|FS-6|absent identifiers" "tests/telemetry/phase2.test.mjs"` · Passed (5). The other phase 2 tests belong to steps 5 to 7 and still fail.
+
+### Step 5 — Codex adapter: Implemented
+
+Base: `f956a68` · Candidate: `d06177d`. Authorization: developer in chat, 2026-12-17: "Steps 3 to 7".
+
+- `codexSnapshot`: finds `rollout-*-<thread>.jsonl` under the sessions folder; `not_found`, `ambiguous`, `unreadable`, `id_mismatch` give null counters with that reason. Otherwise the last cumulative `total_token_usage`, each counter valid or `null` with `not_reported`; ordered distinct `(model, effort)` pairs, a model outside `models_cache.json` `unrecognized_value`, an effort outside the companion's levels `invalid_value`; `coverage: 'unknown'`. Only the projected fields are read; message content is never kept.
+- Snapshots (A-13): compared with the key's latest snapshot by canonical content, appended only on a difference, `previous_event_id` chained, `event_id` hashing key, content and previous.
+
+Verification (step 5), worktree, 2026-12-17, at `d06177d`:
+- **V-12 · Step 5 · Codex negative tests** · `node --test --test-name-pattern="Codex|cumulative|coverage alone|unreadable" "tests/telemetry/phase2.test.mjs"` · Passed (6: FS-2 cumulative, FS-3 coverage-only, FS-4 id_mismatch, ambiguous, not_found, unreadable).
+- **V-13 · Step 5 · Phase 1 and implementer tests** · `node --test "tests/telemetry/telemetry.test.mjs"` · Passed (23).
 
 ## Remaining work
 
