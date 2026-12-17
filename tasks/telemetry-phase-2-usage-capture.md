@@ -4,8 +4,8 @@
 
 Lane: Controlled   Base: none   Candidate: none   Worktree: C:\Users\adria\projects\agent-extensions
 Done: none
-Next: developer explicitly approves the task-file commit that records revision 5, the four audits and every fold. No source edit before it. Then step 0.
-Open: developer approval of the revision 5 commit; Q-7 (marketplace.json reconciliation before merge)
+Next: `/task:implementation tasks/telemetry-phase-2-usage-capture.md step 0` (prerequisites: worktree, plugin CLI, `icacls` baseline) once authorized
+Open: implementation authorization; step 1 needs the developer to turn on session mods; Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -412,7 +412,7 @@ Assumptions: listed under Plan.
     - A-19: Claude bound as implementer.
     - A-20: README check in step 7.
 - Negative tests: pending (step 2, written by Codex).
-- Developer approval of the audited task-file commit: pending. No source edit before it. Before step 2, compare the current steps with the approved commit, excluding statuses and the Files and Tests fields.
+- Developer approval of the audited task-file commit: **approved** 2026-12-17, developer in chat: "Approve 0b3f0f5". Approved commit: `0b3f0f5` (plan revision 5). Before step 2, compare the current steps with the approved commit, excluding statuses and the Files and Tests fields.
 
 ## Step results
 
