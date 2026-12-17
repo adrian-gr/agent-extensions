@@ -3,8 +3,8 @@
 ## Handoff
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: steps 0 to 3
-Next: step 4 (parser and usage entry point)
+Done: steps 0 to 4
+Next: step 5 (Codex adapter)
 Open: Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
@@ -523,6 +523,20 @@ Base: `5fcdac1` · Candidate: `0f001e5`. Authorization: developer in chat, 2026-
 - `telemetry/providers.md`: Claude counters from the engine's `ModelUsage` and `TurnUsage` comments (uncached `input_tokens`; cache read and creation separate; `ephemeral_5m/1h` are parts of cache creation); Codex rollout records, cumulative `total_token_usage`, unknown overlap, lookup reasons, retention unknown so `not_found` (A-5 ruling); value rules.
 - The fixtures that check each stated semantic are the step 2 tests (FS-2 cumulative total, FS-3 rows and null counters, FS-4 reasons and values); they run from step 5 on.
 - AC-1 stays unchecked until the developer has read the note.
+
+### Step 4 — Parser and `usage` entry point: Implemented
+
+Base: `e7305fd` · Candidate: `bad0583`. Authorization: developer in chat, 2026-12-17: "Steps 3 to 7".
+
+- `parseIdentifiers`: field 4 identifiers read from the original field (A-8), validated (UUID, agent ID); any invalid one drops the whole evidence field (`evidence_ref: null`) in `import` too.
+- `parseTask` returns run identifiers only when asked (`{ runs: true }`), so its Phase 1 return shape is unchanged (two Phase 1 tests pin it). Warnings name the line and a fixed reason, never the body or values (A-7).
+- `usage` command: imports first (A-17), then one `usage_link` per identifier, or one unkeyed link with `no_identifier` or `invalid_identifier`. Snapshot hook left for steps 5 and 7.
+- Privacy (DEC-6 (a)): a log folder the tool creates is owner-only (`icacls /inheritance:r /grant:r` user, SYSTEM, Administrators; 0o700 on POSIX), and a new log is 0o600. `usage` refuses an existing log or log folder with broader access (`permissive_acl` read by SID through PowerShell `Get-Acl`, or `permissive_mode`) before writing anything, and warns about a broader sidecar folder. `import` keeps Phase 1 behavior and does not refuse: the Phase 1 tests write to `%TEMP%`, which on this machine grants `CodexSandboxUsers` and two unresolved accounts.
+- Implementer tests added to `tests/telemetry/telemetry.test.mjs`: `import` stderr carries no body (A-7); `import` then `usage` on a legacy task keeps `import` output and adds one `no_identifier` link per run (A-11).
+
+Verification (step 4), worktree, 2026-12-17, at `bad0583`:
+- **V-10 · Step 4 · Phase 1 and implementer tests** · `node --test "tests/telemetry/telemetry.test.mjs"` · Passed (23).
+- **V-11 · Step 4 · step 4 negative tests** · `node --test --test-name-pattern="Windows refuses|sidecar directory ACL|FS-6|absent identifiers" "tests/telemetry/phase2.test.mjs"` · Passed (5). The other phase 2 tests belong to steps 5 to 7 and still fail.
 
 ## Remaining work
 
