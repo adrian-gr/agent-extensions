@@ -4,8 +4,8 @@
 
 Lane: Controlled   Base: none   Candidate: none   Worktree: C:\Users\adria\projects\agent-extensions
 Done: none
-Next: read-only Codex plan audit of the committed task file (`--fresh`, no `--write`); result `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`
-Open: Q-7 (marketplace.json is dirty); Controlled gates: plan audit, negative-test authorship, developer approval of the audited commit
+Next: fold or waive audit items A-1 to A-10 ([audit](../reviews/telemetry-phase-2-plan-audit.md)) by revising the plan with `/task:investigation`, then a Codex re-audit of the revised commit
+Open: A-1 to A-10 (3 Blockers, 7 Majors); Q-7 (marketplace.json is dirty); Controlled gates: negative-test authorship, developer approval of the audited commit
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -237,13 +237,20 @@ Rollback check: in a scratch clone, revert the step 4 and step 6 commits. Then `
 
 ### Approval record
 
-- Plan audit (Controlled): pending. A read-only Codex audit of the task-file commit that holds this plan. Expected result: `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`.
+- Plan audit (Controlled): **ISSUES**, 2026-12-17, by Codex gpt-6.2-sol (config default) in a fresh read-only context, on plan revision `29af975`. The audit is saved at [reviews/telemetry-phase-2-plan-audit.md](../reviews/telemetry-phase-2-plan-audit.md).
+  - Blockers: A-1 (shared-session and resumed-thread accounting key), A-2 (subagent ID and Codex-thread parent linkage), A-3 (`$.fs.append` does not exist; concurrent main and subagent writes).
+  - Majors: A-4 to A-10.
+  - Each item needs a fold into the plan or a developer waiver before approval. All are pending. Expected result: `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`.
 - Negative tests: pending. Codex writes them, or the developer approves them as written, per the table above.
 - Developer approval of the audited task-file commit: pending. No source edit before it.
 
 ## Step results
 
 _Pending._
+
+Runs:
+- investigation · claude claude-opus-5-5/unknown · completed
+- plan audit · codex gpt-6.2-sol/medium · completed · codex thread 01a2845d-90eb-79f1-ad35-469158757770
 
 ## Remaining work
 
