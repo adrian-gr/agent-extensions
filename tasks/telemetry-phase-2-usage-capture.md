@@ -3,8 +3,8 @@
 ## Handoff
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: steps 0 to 8 (A-4 ruling pending)
-Next: step 9 rollback check
+Done: steps 0 to 9 (A-4 ruling and the step 9 launcher sub-check pending)
+Next: step 9 launcher sub-check by the developer; then the Controlled final review by Codex
 Open: Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
@@ -614,6 +614,21 @@ Verification (step 8), worktree, 2026-12-17, at `25bfda6`:
   - Session 3 (collection off, after `disable`): one `Runs:` line without an identifier; `usage` gives one link with `no_identifier` (A-16).
   - Runbook fix: the usage log moved to an owner-only folder the tool creates (`usage-log\events.jsonl`), because `usage` correctly refused `telemetry-step8\` (`permissive_acl`).
 
+### Step 9 — Rollback check: Implemented, launcher sub-check pending
+
+Base: `453ce69` · Candidate: none (no code change; scratch clones only). Authorization: developer in chat, 2026-12-17: "Start step 9".
+
+Scratch clones of `453ce69` under `C:\Users\adria\projects\telemetry-step9\{integration,full}\agent-extensions` (project name matches). Retained fixture: session 2's `tasks/fixture-controlled.md` from step 8, with Claude main-loop, Claude subagent and Codex identifier lines. Pinned importer: `git show fcff281:telemetry/telemetry.mjs` (identical to `24790c7`'s).
+
+Verification (step 9), 2026-12-17:
+- **V-26 · Step 9 · integration rollback** · `git revert 25bfda6 57717a1 03d17e4` in the integration clone:
+  - `claude-band.json` names only `./band/register.tsx`; `claude.exe plugin validate` lists only the band's hooks (session.start, skill.prompt, prompt.submit, tool.call{Bash}, ui.render{AbovePrompt}) · Passed.
+  - `node tests/packaging/check-plugins.mjs` · Passed. `node --test tests/telemetry/telemetry.test.mjs` · Passed (24).
+  - `import` of the retained fixture: 4 events, one run event per `Runs:` line, identical to the pinned Phase 1 importer's output on every field but `timestamp` · Passed.
+  - Finding: `claude.exe plugin test` fails the 10 telemetry module tests, because Codex's `hooks/telemetry/register.test.ts` (step 2, `b71cf6d`) stays and imports the removed module. An integration rollback must also remove that file. The band's 9 tests pass.
+  - Launcher run (read-only `/task:review` of the fixture task, Phase 1-form `Runs:` line) · Pending · Owner: developer.
+- **V-27 · Step 9 · full rollback** · `git revert` of every Phase 2 code commit (`25bfda6 e215dc6 57717a1 03d17e4 d06177d bad0583 0f001e5 b71cf6d`) in the full clone: the tree outside `tasks/` equals `24790c7`; Phase 1 tests Passed (21); a fresh log from the retained fixture is identical to the pinned importer's output on every field but `timestamp` · Passed.
+
 ## Remaining work
 
 - [x] DEC-6: approved (a), 2026-12-17.
@@ -627,7 +642,9 @@ Verification (step 8), worktree, 2026-12-17, at `25bfda6`:
 - [x] Step 8 contract and evals (`25bfda6`).
 - [x] Step 8 real sessions (V-25).
 - [ ] A-4: developer ruling on the review-record check (gate and finding IDs match, wording not byte-identical).
-- [ ] Clean up `C:\Users\adria\projects\telemetry-step8\` once the developer agrees.
+- [ ] Step 9 launcher sub-check (V-26), owner: developer.
+- [ ] Integration rollback note: also remove `hooks/telemetry/register.test.ts`.
+- [ ] Clean up `C:\Users\adria\projects\telemetry-step8\` and `telemetry-step9\` once the developer agrees.
 - [ ] Step 9: rollback check in a scratch clone.
 - [ ] POSIX run of the two FS-5 POSIX tests, owner: developer or CI.
 - [ ] Final review: `/task:review tasks/telemetry-phase-2-usage-capture.md final`, Codex, high effort, fresh context; then fixes and a recheck if it has findings.
