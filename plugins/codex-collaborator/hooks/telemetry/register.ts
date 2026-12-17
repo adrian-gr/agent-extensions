@@ -22,6 +22,15 @@ async function sessionsDir($: EngineInterface) {
   return home ? `${home.replaceAll('\\', '/').replace(/\/$/, '')}/.claude/telemetry/sessions` : undefined
 }
 
+// A diagnostic is best-effort: a log call that throws or rejects never reaches the hook (F-4).
+function note($: EngineInterface, text: string) {
+  try {
+    Promise.resolve($.ui.log(text, { to: 'debug' })).catch(() => undefined)
+  } catch {
+    // Nothing else to tell: the hook carries on.
+  }
+}
+
 // The file name is a hash, so no raw identifier reaches a path.
 async function hash(text: string) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
@@ -33,7 +42,8 @@ async function record($: EngineInterface, e: TurnStepInput, result: TurnStepResu
   if (!dir || !(await $.fs.exists(dir))) return
   const session = await $.session.id()
   const agent = e.agentId ?? 'main'
-  if (!UUID.test(session) || !NAME.test(agent) || !NAME.test(e.turnId) || !Number.isSafeInteger(e.index) || e.index < 0) return
+  if (typeof session !== 'string' || !UUID.test(session) || typeof agent !== 'string' || !NAME.test(agent)
+    || typeof e.turnId !== 'string' || !NAME.test(e.turnId) || !Number.isSafeInteger(e.index) || e.index < 0) return
   const reported = result.usage as Record<string, unknown> | null
   const usage = reported && {
     ...Object.fromEntries(COUNTERS.filter(field => count(reported[field])).map(field => [field, reported[field]])),
@@ -55,7 +65,7 @@ export async function telemetryLine($: EngineInterface): Promise<string | undefi
     const session = dir && (await $.fs.exists(dir)) ? await $.session.id() : undefined
     return session && UUID.test(session) ? `telemetry: claude session ${session}` : undefined
   } catch {
-    $.ui.log('telemetry: prompt.submit failed', { to: 'debug' })
+    note($, 'telemetry: prompt.submit failed')
     return undefined
   }
 }
@@ -67,7 +77,7 @@ export const register: Register = on => {
     try {
       await record($, e, result)
     } catch {
-      $.ui.log('telemetry: turn.step write_failed', { to: 'debug' })
+      note($, 'telemetry: turn.step write_failed')
     }
     return result
   })

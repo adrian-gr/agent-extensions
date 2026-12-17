@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import {
   appendFileSync, chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync,
 } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -38,12 +38,13 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const AGENT = /^[A-Za-z0-9_-]{1,64}$/;
 
 // Field 4 identifiers (workflow-contract.md#runs): `codex thread <uuid>`, `claude session <uuid>`
-// or `claude session <uuid> agent <id>`, `; `-separated, read from the original field before
-// safeEvidence. Any malformed identifier invalidates the whole field, so none of it is kept.
+// or `claude session <uuid> agent <id>`, `; `-separated at the start of the original field, read
+// before safeEvidence. Reading stops at the first other segment (the evidence suffix, F-9). Any
+// malformed identifier in that leading sequence invalidates the whole field, so none of it is kept.
 export function parseIdentifiers(evidence) {
   const ids = [];
-  for (const segment of (evidence ?? '').split(';').map(part => part.trim())) {
-    if (!/^(codex thread|claude session)(\s|$)/.test(segment)) continue;
+  for (const segment of (evidence ?? '').split('; ').map(part => part.trim())) {
+    if (!/^(codex thread|claude session)(\s|$)/.test(segment)) break;
     const codex = segment.match(/^codex thread (\S+)$/);
     const claude = segment.match(/^claude session (\S+)(?: agent (\S+))?$/);
     if (codex && UUID.test(codex[1])) ids.push({ key: `codex:${codex[1]}`, agent: null });
@@ -160,8 +161,11 @@ export function makePrivateDir(dir) {
   const account = execFileSync(system32('whoami.exe'), ['/user', '/fo', 'csv', '/nh'], { encoding: 'utf8' });
   const sid = account.match(/S-1-[\d-]+/)?.[0];
   if (!sid) throw new Error('could not read the current user SID');
+  // /reset drops explicit grants an existing folder may hold; the second call removes inheritance.
+  execFileSync(system32('icacls.exe'), [dir, '/reset'], { stdio: 'ignore' });
   execFileSync(system32('icacls.exe'), [dir, '/inheritance:r', '/grant:r', `*${sid}:(OI)(CI)F`,
     '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F'], { stdio: 'ignore' });
+  if (broaderAccess([dir]).length) throw new Error(`${dir}: refused (permissive_acl): access stays broader than the owner`);
 }
 
 // The existing paths among these whose access goes beyond the owner: POSIX group or other bits;
@@ -170,14 +174,21 @@ export function broaderAccess(paths) {
   const existing = [...new Set(paths)].filter(path => existsSync(path));
   if (!existing.length) return [];
   if (!windows) return existing.filter(path => statSync(path).mode & 0o077).map(path => ({ path, reason: 'permissive_mode' }));
-  const script = '$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value; '
+  const script = "$ErrorActionPreference = 'Stop'; "
+    + '$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value; '
     + "$allowed = @($me, 'S-1-5-18', 'S-1-5-32-544'); "
     + '$found = @(foreach ($path in ($env:TELEMETRY_PATHS | ConvertFrom-Json)) { '
     + '$rules = (Get-Acl -LiteralPath $path).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]); '
     + "if (@($rules | Where-Object { $_.AccessControlType -eq 'Allow' -and $allowed -notcontains $_.IdentityReference.Value }).Count) { $path } }); "
     + 'ConvertTo-Json -Compress -InputObject $found';
-  const out = execFileSync(system32('WindowsPowerShell\\v1.0\\powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', script],
-    { encoding: 'utf8', env: { ...process.env, TELEMETRY_PATHS: JSON.stringify(existing) } }).trim();
+  let out;
+  try {
+    out = execFileSync(system32('WindowsPowerShell\\v1.0\\powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', script],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, TELEMETRY_PATHS: JSON.stringify(existing) } }).trim();
+  } catch {
+    // An access check that cannot run refuses, never passes (F-3).
+    throw new Error(`${existing.join(', ')}: refused (acl_unreadable): could not read the access rules`);
+  }
   return [out ? JSON.parse(out) : []].flat().map(path => ({ path, reason: 'permissive_acl' }));
 }
 
@@ -299,7 +310,7 @@ function usageTasks(files, explicitLog, options) {
   let warned = 0;
   let links = 0;
   let snapshots = 0;
-  const stats = { duplicates: 0, orphans: 0, invalid: 0 };
+  const stats = { duplicates: 0, orphans: 0, invalid: 0, unknown: 0 };
   for (const log of logs) {
     const keys = new Set();
     for (const task of tasks.filter(item => item.log === log)) {
@@ -315,7 +326,7 @@ function usageTasks(files, explicitLog, options) {
   }
   console.log(`Imported ${written} new events from ${files.length} task file(s) into ${logs.join(', ')} (${warned} warning(s)).`);
   console.log(`Usage: ${links} new link(s), ${snapshots} new snapshot(s); ${stats.duplicates} duplicate request record(s), `
-    + `${stats.orphans} orphaned .tmp file(s), ${stats.invalid} invalid request record(s) skipped.`);
+    + `${stats.orphans} orphaned .tmp file(s), ${stats.invalid} invalid request record(s), ${stats.unknown} unknown record type(s) skipped.`);
 }
 
 // Semantics of each counter: telemetry/providers.md.
@@ -350,7 +361,10 @@ function codexModels(codexHome) {
 }
 
 // A thread's rollout: its last cumulative token_count is the total; turn_context gives the settings.
-function codexSnapshot(thread, { codexSessions, codexHome }) {
+// Record types a rollout carries that hold no usage; any other type is counted as unknown (AC-5).
+const CODEX_TYPES = new Set(['session_meta', 'turn_context', 'event_msg', 'response_item', 'compacted']);
+
+function codexSnapshot(thread, { codexSessions, codexHome }, stats) {
   const failed = reason => unavailable('codex', CODEX_COUNTERS, reason);
   let files;
   try {
@@ -367,6 +381,7 @@ function codexSnapshot(thread, { codexSessions, codexHome }) {
   for (const line of text.split(/\r?\n/)) {
     let record;
     try { record = JSON.parse(line); } catch { continue; }
+    if (!CODEX_TYPES.has(record?.type)) { stats.unknown += 1; continue; }
     const payload = record?.payload;
     if (record?.type === 'session_meta') id = payload?.id;
     else if (record?.type === 'turn_context') pairs.push([payload?.model, payload?.effort]);
@@ -388,8 +403,10 @@ const CLAUDE_COUNTERS = ['input_tokens', 'output_tokens', 'cache_read_input_toke
 const CLAUDE_MODEL = /^claude-(opus|sonnet|haiku|fable)(-[0-9]+){1,3}(\[1m\])?$/;
 const CLAUDE_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
+const named = value => typeof value === 'string' && AGENT.test(value);
+
 function validRequest(record, session) {
-  return record?.v === 1 && record.session === session && AGENT.test(record.agent) && AGENT.test(record.turnId)
+  return record?.v === 1 && record.session === session && named(record.agent) && named(record.turnId)
     && Number.isSafeInteger(record.index) && record.index >= 0 && (record.usage === null || typeof record.usage === 'object');
 }
 
@@ -405,15 +422,18 @@ function claudeSnapshot(session, { sidecars }, stats) {
   for (const name of names) {
     if (name.endsWith('.tmp')) { stats.orphans += 1; continue; }
     if (!name.endsWith('.json')) continue;
+    let text;
+    try { text = readFileSync(join(dir, name), 'utf8'); } catch { return failed('unreadable'); }
     let record;
-    try { record = JSON.parse(readFileSync(join(dir, name), 'utf8')); } catch { record = null; }
+    try { record = JSON.parse(text); } catch { record = null; }
     if (!validRequest(record, session)) { stats.invalid += 1; continue; }
     const id = `${record.agent}\n${record.turnId}\n${record.index}`;
     if (requests.has(id)) { stats.duplicates += 1; continue; }
     requests.set(id, record);
   }
   if (!requests.size) return failed('not_found');
-  const rows = {};
+  // No prototype: a valid agent such as `constructor` or `__proto__` is a row like any other (F-5).
+  const rows = Object.create(null);
   const pairs = [];
   for (const record of requests.values()) {
     const row = rows[record.agent] ??= { ...fill(CLAUDE_COUNTERS, null), requests: 0, requests_without_usage: 0 };
@@ -463,14 +483,14 @@ function appendSnapshots(log, entries, sources, stats) {
   return appendEvents(log, fresh);
 }
 
-// Totals over the latest snapshot per key (AC-4, AC-6). A key named by more than one link is shared,
+// Totals over the latest snapshot per key (AC-4, AC-6). A key named by more than one run is shared,
 // derived across every task imported so far, and still counts once.
 export function summarize(events) {
   const latest = new Map();
   const links = new Map();
   for (const event of events) {
     if (event.type === 'usage_recorded') latest.set(event.key, event);
-    else if (event.type === 'usage_link' && event.key) links.set(event.key, (links.get(event.key) ?? new Set()).add(event.event_id));
+    else if (event.type === 'usage_link' && event.key) links.set(event.key, (links.get(event.key) ?? new Set()).add(event.run_event_id));
   }
   const keys = {};
   const total = {};
@@ -486,12 +506,24 @@ export function summarize(events) {
 
 const defaultSessions = () => join(homedir(), '.claude', 'telemetry', 'sessions');
 
+// The folder and each ancestor below the home (or temp) folder it sits in must not be a link, a
+// dangling one included, or permissions and deletions could land outside it (F-1).
+// shortcut: ancestors above the home or temp folder are trusted (macOS /var is a link); check them
+// too if --dir is ever used outside both.
 function refuseLink(path) {
-  if (existsSync(path) && lstatSync(path).isSymbolicLink()) throw new Error(`${path}: refused: a link`);
+  const stops = new Set([homedir(), tmpdir()].map(dir => resolve(dir)));
+  for (let current = resolve(path); !stops.has(current); current = dirname(current)) {
+    let stat = null;
+    try { stat = lstatSync(current); } catch { /* not there yet */ }
+    if (stat?.isSymbolicLink()) throw new Error(`${path}: refused: a link at ${current}`);
+    if (dirname(current) === current) break;
+  }
 }
 
-// DEC-5 retention: removes request files and orphaned temp files older than the given days, under
-// the folder alone. Any link inside it stops the command before anything is removed.
+// DEC-5 retention: removes request files and orphaned temp files older than the given days, only
+// where the module writes them (`<session>/<hash>.json[.<suffix>.tmp]`, F-2). Any link inside the
+// folder stops the command before anything is removed.
+const REQUEST_FILE = /^[0-9a-f]{64}\.json(\.[0-9a-z]+\.tmp)?$/;
 function prune(dir, days) {
   if (!/^\d+$/.test(days ?? '')) throw new Error('Give --older-than <whole days>');
   refuseLink(dir);
@@ -503,7 +535,8 @@ function prune(dir, days) {
       const path = join(folder, entry.name);
       if (entry.isSymbolicLink() || lstatSync(path).isSymbolicLink()) throw new Error(`${path}: refused: a link inside ${dir}`);
       if (entry.isDirectory()) walk(path);
-      else if (entry.isFile() && /\.(json|tmp)$/.test(entry.name) && statSync(path).mtimeMs < cutoff) files.push(path);
+      else if (entry.isFile() && REQUEST_FILE.test(entry.name) && UUID.test(basename(folder)) && dirname(folder) === dir
+        && statSync(path).mtimeMs < cutoff) files.push(path);
     }
   };
   walk(dir);

@@ -4,8 +4,9 @@ This note says what the usage counters mean, where they come from and what is
 not known yet. `telemetry.mjs usage` reads these sources. It stores counters
 as the provider reports them and never adds counters that may overlap.
 
-Checked on 2026-12-17 against Claude Code 2.1.347 (its hook types) and the
-Codex CLI session logs of the same day.
+Checked on 2026-12-17 against Claude Code 2.1.347 (its hook types, and the
+request files of real sessions in step 8) and Codex CLI 0.169.0 (`codex
+--version`; its session logs of the same day).
 
 ## Claude Code
 
@@ -15,6 +16,14 @@ per model request from the `turn.step` hook, while collection is on
 A file holds the session, the agent (`main` or the subagent's ID), `turnId`,
 `index`, model, effort and the request's `usage`. It holds no prompt, answer or
 tool content.
+
+Claude Code's own transcript, `~/.claude/projects/<encoded-cwd>/<session-id>.jsonl`
+with subagents under `<session-id>/subagents/`, holds the same counters per
+assistant message. The importer does not read it: it holds message content.
+Step 1 compared the two (counter fields and message IDs only) and they matched.
+
+**Retention.** Request files stay until you run `prune` or `disable` (DEC-5).
+How long Claude Code keeps its own transcripts is **unknown**: not verified.
 
 **Key.** One Claude session (`claude:<session-id>`), the ID the transcript file
 is named after. Its rows are the main loop and each subagent. A subagent's
@@ -33,6 +42,9 @@ requests carry its agent ID and count in its row only.
   reported is `null` with reason `not_reported`, not 0.
 - `coverage` is always `unverified`: a write that failed without leaving a file
   cannot be detected afterwards.
+- A session folder that can't be listed, or a request file in it that can't be
+  read, makes the whole key `unreadable`. A file that reads but isn't a valid
+  request is skipped and counted as invalid.
 - Effort is a level (`low` to `max`) or a number, as the engine allows.
 
 ## Codex CLI
@@ -53,6 +65,9 @@ Counters kept: `input_tokens`, `cached_input_tokens`, `cache_write_input_tokens`
 - **Unknown:** whether `cached_input_tokens` lies inside `input_tokens`, and
   `reasoning_output_tokens` inside `output_tokens`. `coverage` is `unknown`
   until this is verified, and no counters are summed.
+- Any other record type is skipped, never stored, and counted in the import
+  summary as an unknown record type. `response_item` and `compacted` are known
+  and hold no usage.
 - Each lookup ends in usage or one reason: `not_found` (no file), `ambiguous`
   (more than one), `id_mismatch`, `unreadable`.
 - **Retention:** Codex does not state how long session logs are kept. `Runs:`

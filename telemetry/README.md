@@ -90,7 +90,8 @@ node telemetry/telemetry.mjs disable                         # stop collecting a
 ```
 
 - `enable` makes the folder owner-only, which every file in it inherits. On Windows it removes inherited access and grants only you, SYSTEM and Administrators. Don't create the folder by hand.
-- Nothing is pruned automatically. `prune` removes only `.json` and `.tmp` files older than the given days, and stops without removing anything if the folder holds a link.
+- Nothing is pruned automatically. `prune` removes only request files and their leftover temporary files (`<session>/<hash>.json`, `<hash>.json.<suffix>.tmp`) older than the given days, and nothing else. It stops without removing anything if the folder holds a link.
+- `enable`, `disable` and `prune` refuse a folder that is a link, or that sits under a link inside your home or temp folder.
 - Claude usage is always `coverage: unverified`: a write that failed leaves no file, and nothing afterwards can tell. A failed write never changes the session; it adds one line to the debug log.
 - Pass `--dir <dir>` to any of the three to use another folder.
 
