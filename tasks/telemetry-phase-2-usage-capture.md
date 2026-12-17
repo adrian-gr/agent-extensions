@@ -3,9 +3,9 @@
 ## Handoff
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
-Done: step 0 (prerequisites); step 1 (runtime probe); DEC-6 (a) and DEC-7 (a) approved
-Next: `/task:implementation tasks/telemetry-phase-2-usage-capture.md step 2`: a Codex write job in the worktree writes the FS-1 to FS-7 negative tests (red on Base except FS-6), after the approval comparison with `0b3f0f5`
-Open: step 2 authorization; Q-7 (marketplace.json reconciliation before merge)
+Done: steps 0 to 2 (prerequisites, runtime probe, negative tests: 29 red, 2 green, 2 POSIX-skipped on Base)
+Next: `/task:implementation tasks/telemetry-phase-2-usage-capture.md step 3` (provider note), then steps 4 to 9 by Claude against the step 2 contract
+Open: Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -460,6 +460,7 @@ Runs:
 - plan revision 4 · claude claude-opus-5-5/unknown · completed
 - plan audit 4 · codex gpt-6.2-sol/medium · completed · codex thread 01a2846a-a5a6-7c42-8192-792ae4684f12
 - plan revision 5 · claude claude-opus-5-5/unknown · completed
+- step 2 negative tests · codex gpt-6.2-sol/medium · completed · codex thread 01a28477-b26d-7cd3-8bd7-568e0c1367da
 
 ### Step 1 — Runtime probe: done, every probe passed, with one finding (DEC-7)
 
@@ -480,10 +481,46 @@ Base: `4f49816` · Candidate: none (no repository change). Authorization: develo
 
 Verification (step 1): every probe above was observed by Claude in this session on 2026-12-17 against engine 2.1.347; the evidence is the probe outputs quoted above. The probe files were deleted afterwards.
 
+### Step 2 — Negative tests: done (written by Codex)
+
+Base: `40da628` · Candidate: `b71cf6d` (tests and fixtures only). Authorization: developer in chat, 2026-12-17: "Start step 2".
+
+- Approval comparison: the plan sections at `40da628` differ from the approved `0b3f0f5` only by the DEC-6 (a) and DEC-7 (a) entries in Risks / Decisions. Passed.
+- Codex write job: gpt-6.2-sol (config default), fresh context, thread `01a28477-b26d-7cd3-8bd7-568e0c1367da`, `--write` in the worktree, limited to three new paths. Prompt: the step 2 contract below. Codex committed nothing; Claude reviewed and committed the files unchanged.
+- Files: `tests/telemetry/phase2.test.mjs` (23 tests), `plugins/codex-collaborator/hooks/telemetry/register.test.ts` (10 tests), `tests/telemetry/fixtures/phase2/` (4 synthetic fixtures). No real IDs, paths or user names; secret-like strings are synthetic markers only.
+- Contract the tests pin (from the approved plan; Claude implements to it):
+  - CLI: `import` unchanged; `usage <task.md>... --log [--sidecars] [--codex-sessions] [--codex-home]` imports first, then links and snapshots; `enable --dir`, `disable --dir`, `prune --older-than <days> --dir`. Diagnostics `<path>:<line>: <reason>`. Permissive destinations refused with `permissive_acl` or `permissive_mode`.
+  - Export `summarize(events)`: latest snapshot per key, derived `shared`, null-safe distinct-key `total`. This name is the one interface choice not spelled out in the plan.
+  - Events `usage_link` (`key` `claude:<session>` or `codex:<thread>`, `agent`, `reason`) and `usage_recorded` (`previous_event_id`, `rows`, `totals`, `models`, `coverage`, `missing`, `reason`), counter names per provider.
+  - Sidecar `<sessions>/<session>/<sha256(agent, turnId, index)>.json`, `{ v: 1, session, agent, turnId, index, model, effort, usage | null, at }`.
+  - Module: opt-in by folder existence; `turn.step` as `yield* next(e)`; temp-then-rename; fixed debug lines `telemetry: turn.step write_failed`, `telemetry: prompt.submit failed`; context line `telemetry: claude session <id>`; no `tool.call` hook.
+- Points Codex raised, and how they stand:
+  - The plan's writer text predates step 1 (await, error code); the tests follow the step 1 corrections. No change needed.
+  - Rows have no `missing`; an all-null row is checked by null counters, an all-null session by `missing[counter] = 'not_reported'`. Accepted.
+  - Phase 1 `import` diagnostics still echo bodies; FS-5 checks body-free diagnostics through `usage`, and FS-6 pins `import` stdout only. Step 4 adds an implementer test that `import`'s stderr carries no body, as the plan requires (A-7).
+  - Rejected models use `unrecognized_value`, rejected effort `invalid_value`, as the contract says. Accepted.
+  - FS-7 is split: the Node suite checks the manifest and literal registrations; the module suite compares band decisions with collection off and with every write failing.
+
+Negative tests (Controlled):
+- Negative test: FS-1 (4 tests, module suite) · written by Codex · red on Base
+- Negative test: FS-2 (1 Node, 3 module) · written by Codex · red on Base
+- Negative test: FS-3 (3 Node) · written by Codex · red on Base
+- Negative test: FS-4 (8 Node) · written by Codex · red on Base
+- Negative test: FS-5 (9 Node, 2 of them POSIX-only and skipped here; 2 module) · written by Codex · red on Base (Windows ones)
+- Negative test: FS-6 (2 Node) · written by Codex · green on Base, as required for compatibility
+- Negative test: FS-7 (1 Node, 1 module) · written by Codex · red on Base
+
+Verification (step 2):
+- **V-6 · Step 2 · phase 2 Node suite on Base** · 2026-12-17 · at `b71cf6d` (tests only) · worktree · `node --test "tests/telemetry/phase2.test.mjs"` · 23 tests: 19 fail, 2 pass (FS-6), 2 skipped (POSIX). Every failure is an assertion (`ERR_ASSERTION`; 16 of exit status 1 versus 0, 3 of false versus true), none a test error.
+- **V-7 · Step 2 · module suite on Base** · 2026-12-17 · at `b71cf6d` · worktree · `claude.exe plugin test plugins/codex-collaborator` · 19 tests: band 9 pass; telemetry 10 fail.
+- **V-8 · Step 2 · Phase 1 tests** · 2026-12-17 · at `b71cf6d` · worktree · `node --test "tests/telemetry/telemetry.test.mjs"` · Passed (21).
+- **V-9 · Step 2 · whitespace** · 2026-12-17 · worktree · `git diff --check` before commit · Clean.
+
 ## Remaining work
 
 - [x] DEC-6: approved (a), 2026-12-17.
 - [x] Step 1 runtime probe: done 2026-12-17.
 - [x] DEC-7: approved (a), 2026-12-17.
-- [ ] Steps 2 to 9.
+- [x] Step 2: negative tests committed (`b71cf6d`).
+- [ ] Steps 3 to 9, by Claude. Step 4 adds an `import` stderr test (no line bodies).
 - [ ] Q-7: reconcile the main checkout's uncommitted `marketplace.json` before merge.
