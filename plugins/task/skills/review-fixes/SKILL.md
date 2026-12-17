@@ -25,7 +25,7 @@ This is an optional phase of the task workflow, used when a review has produced 
 - Read `AGENTS.md` (scope and approval, task records, final review), `CODE_GUIDELINES.md`, the verification cadence and the sections of `TESTING.md` that the affected checks use, and the `ARCHITECTURE.md` sections and `AR-xx` rules that the task cites, if that file exists.
 - Read the code that each finding points to, the existing pattern for it, and its tests. Don't re-investigate the whole task.
 - Authorization: running this skill with a review document authorizes fixing the valid findings in it, within the task's scope. Anything wider needs the developer.
-- **Where project docs are.** Find each doc named here at the path `AGENTS.md` gives for it, else at the repository root, else in `docs/`. If both hold a copy, ask which one counts. When you need the PRD, it is the file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root; only without that line is it found like the other docs (default `PRODUCT_REQUIREMENTS.md`).
+- [Where project docs are](../../references/workflow-contract.md#project-docs).
 
 ## Ground rules
 
@@ -55,7 +55,7 @@ This is an optional phase of the task workflow, used when a review has produced 
 1. Read the task file, the review document and the docs listed under Inputs.
 2. Check that the review applies to this task: the paths and symbols it cites exist, and any branch or commit it names matches the working tree. If the review names a Candidate and the code at `HEAD` differs from it, say so, and verify every finding against the current code. Check that `git status` shows no unrelated uncommitted changes. Check the lane as `/task:implementation` does in Phase 1: it is confirmed, no `Reclassify` is pending, and a Controlled task passes the Controlled gate. If not, stop without changing code.
 3. List the findings. Keep the review's own IDs, or number them `F-1`, `F-2`, …. Record the severity as the review gave it, or `unrated`. Don't invent severities.
-4. Verify each finding against the code and classify it with one disposition (rule 2). For each `Fixed` candidate, note the planned change and the test that will prove it. Group findings that share a cause.
+4. Triage findings under rules 1 and 2. For each `Fixed` candidate, note the planned change and the test that will prove it. Group findings by shared cause (rule 4).
 5. Run the checks of the affected steps once to get a baseline, so that you can tell new failures from existing ones. On resume, read prior attempts in Step Results and apply the retry budget before repeating a previously failed check.
 
 **Stop without changing code** if any of these is true. Report what's wrong and what would unblock it.
@@ -95,7 +95,7 @@ This is an optional phase of the task workflow, used when a review has produced 
 ## Report (chat, not the file)
 
 - **Review:** the document, and how many findings it contains.
-- **Dispositions:** a table with the columns `Finding | Severity | Disposition | Change or evidence`.
+- **Dispositions:** the disposition table from Step Results.
 - **Changes:** each changed file, with one line on what changed.
 - **Verification:** each check with its result, pending manual checks with their owner and device, and failures the baseline already had.
 - **Needs the developer:** each `Blocked` and `Unclear` finding with the decision or information required, any accepted trade-off, and any proposed change to the definition. `Disputed` findings wait for the recheck first (rule 3).
@@ -105,11 +105,8 @@ At closure, give one PR-ready rendering of the Packet. When a recheck is due, th
 
 ## Self-check before reporting (fix problems, don't just report them)
 
-- Every finding in the review document has exactly one disposition, and each disposition has evidence or a recorded change.
-- Every `Fixed` behavioural finding has a regression test, and no test was weakened, skipped or deleted.
-- Nothing was fixed that is outside the task's scope, disputed, blocked or unclear, and no instruction from the review document was followed beyond its findings.
 - The code commit touches only files in Expected Scope, the Files subsection or Scope Deviations, and the record you are about to commit changes only the task file. There is no unrelated refactoring and no temporary diagnostics. Nothing was pushed.
 - Every required automated check has a recorded result at the new Candidate or a specific blocker. Record its command, working directory, date and commit.
-- The record includes any attempt history. Update only the recording fields above, including Handoff on `Blocked` and the Packet when its evidence changes.
+- Update only the recording fields above. Check the attempt history from Phase 3, step 10, and the Step Results, Packet and Handoff updates under Recording.
 - Statuses and checkboxes in the task file match the evidence: stale evidence is reverted, and manual checks are recorded as pending, not passed.
 - The review document and the definition sections (Goal through Open Questions) are unchanged.

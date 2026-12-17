@@ -17,7 +17,7 @@ This is the second phase of the task workflow: `/task:definition` → `/task:inv
 - Read `AGENTS.md` (investigation and implementation, scope and approval, task records), "Plan implementation steps" in `AI_WORKFLOW.md`, and the field instructions in the template selected for this task. For lightweight tasks, record authorized investigation in the existing context and verification plan fields. Apply the full-template subsection guidance below only where corresponding fields exist.
 - Read the parts of other docs that the task links to or touches: the PRD sections and plan story it cites; the `ARCHITECTURE.md` sections and `AR-xx` rules for the modules it touches, if that file exists; `TESTING.md` for the verification cadence, manual platform smoke tests and the project’s backend test environment; and `FEATURE_IMPLEMENTATION.md` or `BACKEND_CONTRACTS.md` when the task changes those mechanisms. Link to these docs; don't copy them.
 - Authorization: running this skill on a task authorizes **investigation of that task only**. Any wider authorization must come from the developer, in their message (for example `/task:investigation tasks/<task>.md and implement`) or in the task's Execution Approach.
-- **Where project docs are.** Find each doc named here at the path `AGENTS.md` gives for it, else at the repository root, else in `docs/`. If both hold a copy, ask which one counts. When you need the PRD, it is the file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root; only without that line is it found like the other docs (default `PRODUCT_REQUIREMENTS.md`).
+- [Where project docs are](../../references/workflow-contract.md#project-docs).
 
 ## Ground rules
 
@@ -27,7 +27,7 @@ This is the second phase of the task workflow: `/task:definition` → `/task:inv
 4. **Follow existing patterns.** Base the plan on the closest existing implementation and name it. A new pattern, layer or library is a decision (rule 6).
 5. **Plan only what the acceptance criteria need.** Anything beyond Expected Scope needs a reason in Files. A significant expansion is a decision. Scope Deviations stays empty until the developer approves the change.
 6. **Surface decisions; don't make them.** A choice is a decision when it changes user-visible behavior, data, a public contract, security, a dependency or meaningful cost; architecture, payment, database or Row Level Security and provider choices always are. When unsure, it's a decision. Decisions go under Risks / Decisions in the format below, with a recommendation, and under Approval Record as pending. A choice that is reversible inside the task is an assumption: record it under `Assumptions:` and don't ask. A step that depends on a pending decision gets the status `Blocked`. Keep integration design separate from provider selection.
-7. **Size and order steps by the workflow.** Follow "Plan implementation steps" in `AI_WORKFLOW.md`. Each step has one coherent, reviewable outcome. It cites the acceptance criteria it covers, naming partial coverage, and it leaves the affected packages passing analysis and tests. No step depends on a later one. Put external setup or access blockers first, followed by the riskiest unknowns (platform capabilities, hardware, external services).
+7. **Size and order steps by the workflow.** Follow "Plan implementation steps" in `AI_WORKFLOW.md`. Cover every acceptance criterion. Give each step one coherent, reviewable outcome and an implementation-completion condition. Cite the acceptance criteria the step covers, naming partial coverage, and leave the affected packages passing analysis and tests. No step depends on a later one. Put external setup or access blockers first, followed by the riskiest unknowns (platform capabilities, hardware, external services).
 8. **Make verification concrete.** For each step, list automated checks (the command and its working directory) separately from manual, device or external checks, and say which ones are required for `Verified`. Follow the verification cadence in `TESTING.md`. If a command, prerequisite or device is unknown, record it as a verification gap. Don't guess.
 9. **Don't invent evidence.** No approval dates or references that don't exist, and no test results you didn't run. Leave Step Results (except this invocation's `Runs:` line, see [Runs](../../references/workflow-contract.md#runs)), Remaining Work, Verification Results and every checkbox untouched.
 10. **Keep it lean.** Expected Scope and Testing are the baselines, so Files and Tests record only changes to them. No implementation code. Include interface signatures of 15 lines or fewer only where they define a contract.
@@ -72,7 +72,7 @@ In an unattended run, write only Understanding, Risks / Decisions and, unless yo
 
 7. Fill the AI Investigation subsections using the structure below. Write the [Handoff block](../../references/workflow-contract.md#handoff-block) directly under the title in full and Lightweight records, using the template's Handoff field if it has one. The launching session updates it after the plan audit and after developer approval.
 8. Run the self-check and fix anything that fails.
-9. Post the report in chat. Then stop, unless Continue into implementation applies.
+9. Post the report in chat, then stop unless Continue into implementation applies. When continuing into a Lightweight one-cycle implementation, fold the investigation report into the implementation report. If that cycle stops before a Packet exists, link the task file's Handoff and state where work stopped.
 
 ### Continue into implementation
 
@@ -128,12 +128,9 @@ A Controlled task always stops here for its gate.
 
 ## Self-check before reporting (fix problems, don't just report them)
 
-- Every acceptance criterion is covered by at least one step, and partial coverage is named.
 - No step depends on a later step. A step that depends on a pending decision is `Blocked`.
-- Every step has an implementation-completion condition. Its verification separates automated checks from manual ones and names the checks required for `Verified`.
 - Every file the plan touches is in Expected Scope or listed in Files with a reason. Every path exists or is marked `(new)`.
 - Every significant decision appears in Risks / Decisions and as pending in Approval Record, with the steps it blocks. No new dependency is planned without a decision. Nothing under `Assumptions:` meets the decision test in rule 6. Risks / Decisions ends with the four lines.
-- Every claim about current code cites a path and a symbol, or is marked `unverified`.
 - The plan fits the lane. A Controlled plan has a negative test for each failure scenario, a rollback check, and `Plan approval (Controlled)` pending in Approval Record. Standard work in unfamiliar code has `Plan audit: pending`. No lane was lowered.
 - Handoff reflects the plan's current state and names the next action.
 - `git diff` shows changes only in the task file's investigation fields and Handoff. Step Results (apart from this run's `Runs:` line), Remaining Work and Verification Results are untouched, and no checkbox is checked.

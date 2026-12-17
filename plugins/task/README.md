@@ -41,10 +41,10 @@ The skills follow the project's own rules instead of repeating them:
 - `AI_WORKFLOW.md` ("Define a task", "Plan implementation steps")
 - The task templates named by the project workflow
 - `TESTING.md`, `CODE_GUIDELINES.md`
-- A verify entry point, full and fast (for example `verify` and `verify --fast`), named in `AGENTS.md`. Without one, the skills use the commands in `TESTING.md` and record the gap. See [Verify](references/workflow-contract.md#verify)
+- A verify entry point with full and fast forms, named in `AGENTS.md`. See [Verify cadence and fallbacks](references/workflow-contract.md#verify).
 - Optional: `PRODUCT_REQUIREMENTS.md`, `IMPLEMENTATION_PLAN.md`, `ARCHITECTURE.md`, `FEATURE_IMPLEMENTATION.md`, `BACKEND_CONTRACTS.md`
 
-Each doc is found at the path `AGENTS.md` gives for it, else at the root, else in `docs/`; when both hold a copy, the skill asks which one counts. When a skill needs the PRD, it is the file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root; only without that line is it found like the other docs (default `PRODUCT_REQUIREMENTS.md`).
+See [Where project docs are](references/workflow-contract.md#project-docs).
 
 ## Reviews
 

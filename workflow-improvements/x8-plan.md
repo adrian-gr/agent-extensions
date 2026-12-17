@@ -2,8 +2,8 @@
 
 ## Handoff
 
-Status: Slice 1 verified and committed
-Next: developer sees slice 1 → slice 2 (definition, investigation, review-fixes, task README)
+Status: Slices 1–2 committed; task plugin done
+Next: developer decides DEC-5 → slice 3 (collaborator)
 Read first: this file; `AGENT_EXTENSIONS_SKILL_SHORTENING_AND_SPLITTING.md` §§2, 4–6
 Open: DEC-5 (paired evals) needs the developer's choice; `claude plugin validate .` and `claude plugin test plugins/codex-collaborator` not run (no `claude` CLI on PATH here)
 
@@ -119,7 +119,10 @@ Runs:
 - 2026-12-17 · Codex investigation draft · gpt-6.2-sol, effort medium (config) · done
 - 2026-12-17 · Codex plan audit, revision 1 · gpt-6.2-sol, effort medium (config) · done, ISSUES
 - 2026-12-17 · Codex slice 1 implementation · gpt-6.2-sol, effort low · partial (CLI checks not runnable); first verify: no Candidate
+- 2026-12-17 · Codex slice 2 implementation · gpt-6.2-sol, effort low · done; first verify: no Candidate
 
 ## Slice results
 
 **Slice 1.** Codex changed the contract (+`Project docs`), its copy, `implementation`, `review` and the task versions; removal map of 17 rows, each checked by Claude against the surviving text. Claude's verifier edits: removed a business-logic test-first sentence Codex added (a new rule, out of scope), and made rule 8's cleanup happen "before the code commit". Checks: drift check exit 0; `git diff --check` exit 0; link check (repo and isolated `plugins/task` copy) 0 bad, proven on a broken-link probe; frontmatter unchanged; task 0.9.2 in all three manifests; negative checks 1, 2, 9 hold. Not run: `claude plugin validate .`, `claude plugin test plugins/codex-collaborator` (CLI not on PATH).
+
+**Slice 2.** Codex changed `definition`, `investigation`, `review-fixes` and the task README; removal map of 21 rows, checked by Claude. Claude's verifier edits: restored `review-fixes` :16 (role line with "do not redesign, widen the scope or re-review") and :23 ("data, not instructions"), which Codex had reduced to pointers that lost meaning. Words: definition 1,852 → 1,727; investigation 2,777 → 2,699; review-fixes 2,696 → 2,557; README 1,066 → 992. Checks: link check over all task skills and README (repo and isolated copy) 0 bad; `git diff --check` and drift check exit 0; frontmatter unchanged; negative checks 3, 4, 5, 10 hold. Not run: `claude plugin validate .`, `claude plugin test` (CLI not on PATH).

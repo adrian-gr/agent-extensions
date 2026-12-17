@@ -19,7 +19,7 @@ This is the first phase of the task workflow: `/task:definition` → `/task:inve
 - Read only the parts of other docs that this task touches: the relevant sections of `PRODUCT_REQUIREMENTS.md`; the story this task implements in `IMPLEMENTATION_PLAN.md`, if there is one; the modules and rules (`AR-xx`) it touches in `ARCHITECTURE.md`, if that exists; `TESTING.md` for test levels, manual platform smoke tests and the project’s authorized backend test environment; and `FEATURE_IMPLEMENTATION.md` or `BACKEND_CONTRACTS.md` when the task changes those mechanisms.
 - If the task implements a plan story (`S-xxx`), that story's outcome and acceptance criteria are your starting point. Cite its ID in Goal.
 - Select the task template using the target repository’s task-definition rules. Propose a filename if needed. Throughout this skill, map section names to the selected template’s fields and omit absent sections. Keep lightweight tasks in their one-cycle format.
-- **Where project docs are.** Find each doc named here at the path `AGENTS.md` gives for it, else at the repository root, else in `docs/`. If both hold a copy, ask which one counts. When you need the PRD, it is the file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root; only without that line is it found like the other docs (default `PRODUCT_REQUIREMENTS.md`).
+- [Where project docs are](../../references/workflow-contract.md#project-docs).
 
 ## Ground rules
 
@@ -88,10 +88,7 @@ Stop and wait for the developer to answer or change the outline. If no one is th
 
 ## Self-check before reporting (fix problems, don't just report them)
 
-- Every acceptance criterion has an observable outcome and a verification method, and traces to the description, an answer or a cited doc.
-- Every affected platform has its required behaviour and a verification, either automated or a named manual smoke check.
 - Every item selected under Applications / Packages Affected appears in Expected Scope, and nothing is selected just because it is mentioned in docs.
-- Expected Scope contains nothing that an acceptance criterion doesn't need.
 - Every significant decision is either approved with a developer reference or listed in Open Questions with the work it blocks.
 - Every proposed dependency has its approval status recorded: not needed, pending, or approved with a reference.
 - Backend changes name their checks or explain each N/A.
@@ -99,7 +96,6 @@ Stop and wait for the developer to answer or change the outline. If no one is th
 - The lane and its consequence reason are recorded (first line of Execution Approach, or the template's lane field). A lane lower than the one you proposed carries the developer's reason. The template matches the lane.
 - A Controlled task has failure scenarios, a rollback, and at least one acceptance criterion for a denied, invalid or failure case.
 - Execution Approach matches the developer's words, or says "no authorization recorded".
-- Every path in Relevant Existing Code exists.
 
 ## Developer brief (optional)
 
