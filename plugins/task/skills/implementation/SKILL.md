@@ -35,7 +35,7 @@ This is the third phase of the task workflow: `/task:definition` → `/task:inve
 
 ## Process
 
-Read prior attempts in Step Results and apply the [Retry budget](../../references/workflow-contract.md#retry-budget) before retrying in Phase 2, after a Candidate commit, or on a verification-only resume. Record attempts in Step Results, including on `Blocked`.
+Read prior attempts in Step Results and apply the [Retry budget](../../references/workflow-contract.md#retry-budget) before every retry: a failed check or attempt in Phase 2, a fix after a Candidate commit, or a resume that reruns a check that failed or couldn't run (verification-only included). Record attempts in Step Results, including on `Blocked`.
 
 ### Phase 1: Prepare (no code changes)
 
@@ -44,14 +44,14 @@ Read prior attempts in Step Results and apply the [Retry budget](../../reference
    - The authorization names this step, `all`, or the one-cycle implementation.
    - For Standard, Risks / Decisions has `Familiar code:`. If it is `no` or missing, Approval Record needs a completed `Plan audit` by the other vendor. No `Plan audit` is pending or has unresolved `ISSUES` or `NEEDS_CLARIFICATION` items.
    - The step isn't `Blocked`, unless its only block is a required check that failed or couldn't run at its committed Candidate (a verification-only block, see All steps). No pending `DEC-x` blocks it.
-   - The lane is recorded and confirmed by the developer (not marked `(proposed)`), and Risks / Decisions has no pending `Reclassify`. Otherwise stop and ask; don't assume a lane. A Lightweight task is authorized as `one cycle`.
+   - The lane is recorded and confirmed by the developer (not marked `(proposed)`), and Risks / Decisions has no pending `Reclassify`. Otherwise stop and ask; don't assume a lane. A Lightweight task is authorized only as `one cycle`.
    - **Controlled gate:** Approval Record shows a plan audit by the vendor that did not write the plan, with its result; every `ISSUES` or `NEEDS_CLARIFICATION` item is folded into the plan or waived by the developer; and the developer explicitly approved a named plan revision: the task-file commit that records the audit's result and every fold or waiver, made after them even when the audit changed no plan text. Compare the steps' content (everything but status), Files and Tests with that revision, using `git show <revision>:<task file>`. If the gate is missing, or that content changed after approval, stop and report what's missing. Authorization of a step doesn't replace this approval.
    - Every step it depends on is `Implemented` or `Verified`, as the verification cadence allows.
    - The code still matches what investigation traced: the planned paths and symbols exist.
    - Capture `git status --short` and inspect existing changes that overlap the step. Preserve unrelated work. If overlapping edits prevent safe attribution or implementation, identify the exact conflict.
    - Note the step's **Base**: `git rev-parse --short HEAD`. Earlier steps are committed, so the Base holds their work. If a file this step will touch has uncommitted changes, stop and ask, because they would end up in this step's commit. The task file is the exception: its uncommitted changes, such as a new plan from investigation, go into the record commit.
    - The branch meets the branch rule under Commits.
-3. Run the step's automated checks once to get a baseline, so that you can tell new failures from existing ones. On resume, apply the retry budget before repeating a previously failed check.
+3. Run the step's automated checks once to get a baseline, so that you can tell new failures from existing ones.
 
 **Stop before editing** if authorization, dependencies, or an unresolved overlap prevent safe implementation. Record baseline failures and missing prerequisites. Continue independent work within the step and report any blocked completion condition.
 
@@ -59,12 +59,12 @@ Read prior attempts in Step Results and apply the [Retry budget](../../reference
 
 4. If Execution Approach doesn't already record the authorization, record it: the authorized scope, with the developer's instruction and the date as the reference. Set the step's status to `In progress`.
 5. Make the code and test changes in small increments, and run the fast form of [Verify](../../references/workflow-contract.md#verify) as you go.
-6. Apply the retry budget when a focused test or implementation attempt fails. If a blocker appears, complete independent authorized work before reporting the blocker. Examples are a failure you can't fix inside the scope, a new decision, or missing external access. Set the step to `Blocked`, record what would unblock it, and describe the state of your changes. Don't revert them on your own.
+6. If a blocker appears, complete independent authorized work before reporting the blocker. Examples are a failure you can't fix inside the scope, a new decision, or missing external access. Set the step to `Blocked`, record what would unblock it, and describe the state of your changes. Don't revert them on your own.
 
 ### Phase 3: Verify and record
 
 7. Review your own diff for this step, and fix what you find.
-8. Make the code commit (see Commits). Run the available required checks described in ground rule 6 at that commit. If another uncommitted change could affect a check's result, name it in that check's entry. Apply the retry budget before attempting a fix. If you fix a failure, commit again and re-run every required check at the new commit. The last code commit is the Candidate.
+8. Make the code commit (see Commits). Run the available required checks described in ground rule 6 at that commit. If another uncommitted change could affect a check's result, name it in that check's entry. If you fix a failure, commit again and re-run every required check at the new commit. The last code commit is the Candidate.
 9. Update the task record as described below. Run the self-check against the record you are about to commit, fix anything that fails, and make the record commit. Then confirm with `git status` that nothing from the step is left over.
 10. With `all`, go on as All steps describes. Otherwise post the report, then stop.
 
@@ -72,10 +72,10 @@ Read prior attempts in Step Results and apply the [Retry budget](../../reference
 
 ## All steps
 
-`all` runs the remaining steps in order, in this session. It is for Standard tasks, and for Controlled tasks once the Controlled gate passes. A Lightweight task uses `one cycle`.
+`all` runs the remaining steps in order, in this session. It is for Standard tasks, and for Controlled tasks once the Controlled gate passes.
 
 - Start at the first step that isn't `Verified` and either isn't `Implemented` or still has a required check due at it that hasn't passed. Such a check must pass before `all` goes past that step.
-- Run every phase for each step, Phase 1 included, and give each step its own code commit and record commit. A step that needs no code change, `Implemented` with a due check or under a verification-only block, applies the retry budget before rerunning its due checks, through [Verify](../../references/workflow-contract.md#verify), at its current Candidate: the latest one recorded for the step, counting a later `Review fixes` entry that changed its code. It gets only a record commit. A verification-only block clears when the checks pass; if one fails or can't run again, the step stays `Blocked` and `all` stops.
+- Run every phase for each step, Phase 1 included, and give each step its own code commit and record commit. A step that needs no code change, `Implemented` with a due check or under a verification-only block, reruns its due checks through [Verify](../../references/workflow-contract.md#verify), at its current Candidate: the latest one recorded for the step, counting a later `Review fixes` entry that changed its code. It gets only a record commit. A verification-only block clears when the checks pass; if one fails or can't run again, the step stays `Blocked` and `all` stops.
 - Stop at the first step that is `Blocked` (other than a verification-only block whose checks now pass), depends on a pending `DEC-x`, hits a `Reclassify`, has a required check due at this step (automated or manual, as the step's Verification and the cadence in `TESTING.md` schedule it) that fails or can't run, or blocks before its code commit. Checks the cadence schedules for a later point don't stop it. Record it as that step's outcome. Don't skip it to reach a later step.
 - Report once at the end, with one Step entry per step.
 
@@ -141,7 +141,7 @@ Evidence you can't obtain counts as fired: say so. A change to auth, money, data
 - **Verification:** each check with its result; pending manual checks with their owner and device; any failures that the baseline already had.
 - **Acceptance criteria:** which ones are now checked, and which are only partially covered.
 - **Scope and decisions:** scope deviations, new decisions, and proposed changes to the definition or to later steps.
-- **Next:** after the last step or a one-cycle task, the review the lane requires: for Standard, the `Review triggers` result and, if any fired, `/task:review tasks/<task>.md final` by the vendor that did not write the code, or that the task can close; for Controlled, that review at high effort; for Lightweight, none. Otherwise the next step, whether its dependencies are satisfied, and the command to authorize it: `/task:implementation tasks/<task>.md step 3` or `all`.
+- **Next:** after the last step or a one-cycle task, the final review the lane requires (see Commits), with the `Review triggers` result for Standard, or that the task can close. Otherwise the next step, whether its dependencies are satisfied, and the command to authorize it: `/task:implementation tasks/<task>.md step 3` or `all`.
 
 At closure, give one PR-ready rendering of the Packet. If final review or recheck is due, the launching session fills `Review:` and gives the closure report after the review work is complete.
 
