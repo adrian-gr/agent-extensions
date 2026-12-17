@@ -6,8 +6,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const canonical = 'plugins/task/references/workflow-contract.md';
 const bundled = 'plugins/codex-collaborator/skills/codex-collaborator/references/workflow-contract.md';
 const reading = file => readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
-const sections = ['Plan', 'Lane and approval', 'Write preflight and resume', 'Committed review',
-  'Finding dispositions', 'Task phases', 'Verify', 'Handoff block', 'Packet', 'Runs', 'Retry budget'];
+const sections = ['States', 'Plan', 'Lane and approval', 'Write preflight and resume', 'Committed review',
+  'Finding dispositions', 'Task phases', 'Verify', 'Handoff block', 'Packet', 'Runs', 'Learning', 'Retry budget'];
 
 export function collaboratorContract(root) {
   const source = reading(join(root, canonical));

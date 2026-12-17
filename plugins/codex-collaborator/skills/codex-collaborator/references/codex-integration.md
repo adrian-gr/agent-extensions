@@ -15,12 +15,17 @@ Last verified against plugin v1.0.6 on 2026-12-17.
 
 ## Invocation
 
-Call the companion's `task` command directly from the main session with `Bash`. Do not
-use the `codex:codex-rescue` subagent or `Skill(codex:rescue)`: the subagent is a
-Sonnet forwarder that guesses read-only, resume and background from the prompt's
-wording, and the band hook watches only direct calls. The upstream
-`codex-cli-runtime` skill marks this command line internal, so re-check it against the
-installed `scripts/codex-companion.mjs` (`handleTask`) after each Codex plugin update.
+The main Claude session calls the companion's `task` command directly with
+`Bash`, including for reviews and rechecks launched from task skills. Keep
+dispatch and results in that session. The stock `/codex:rescue` command launches
+`codex:codex-rescue`; use neither route for collaborator jobs. Its forwarder
+infers permissions, resume and background behavior from prose, while this
+workflow passes explicit flags that the band checks on Bash calls. A Claude
+subagent that needs Codex returns the request to the main session.
+
+The upstream `codex-cli-runtime` skill marks the companion command line internal.
+Re-check `handleTask` in the installed `scripts/codex-companion.mjs` after each
+Codex plugin update.
 
 1. Find the companion: `installPath` of `codex@openai-codex` in
    `~/.claude/plugins/installed_plugins.json`, then `scripts/codex-companion.mjs`.
@@ -63,7 +68,7 @@ installed `scripts/codex-companion.mjs` (`handleTask`) after each Codex plugin u
 ## Job lifecycle
 
 1. Record the task path, checkout, completion owner (Claude or developer), and job or
-   Codex session ID when available. Use a unique job ID for deduplication. A thread or session ID alone can span multiple jobs. Keep a launcher-assigned invocation ID if the route has no unique job ID. An empty or ambiguous dispatch result is pending:
+   Codex session ID when available. Use the job ID when provided and handle each terminal result once. A session ID can span multiple jobs. An empty or ambiguous dispatch result is pending:
    ask the developer to run `/codex:status` before retrying. Never launch another
    writer while an outcome is uncertain.
 2. The job's outcome arrives as the Bash result (or its background notification). If

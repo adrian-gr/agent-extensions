@@ -11,7 +11,9 @@ Read [Handoff](../../references/workflow-contract.md#handoff-block), the task co
 
 Trace every AC to its current behavior, paths/symbols, tests and gap. Name patterns to reuse. Baseline only when authorized and read-only. Check that the [Verify](../../references/workflow-contract.md#verify) commands and prerequisites exist. Keep absent checks and unknown behavior visible.
 
-Use the [Plan core](../../references/workflow-contract.md#plan) and [Lane and approval](../../references/workflow-contract.md#lane-and-approval). Keep Lightweight one-cycle and familiar Standard plans short. Add the selected template's full trace for unfamiliar Standard and Controlled work.
+Use the [Plan core](../../references/workflow-contract.md#plan) and [Lane and approval](../../references/workflow-contract.md#lane-and-approval). For Lightweight, identify the affected path and quick check in the one-line
+record, then continue only if the one cycle is authorized. Use the template
+below for the other lanes. Keep familiar Standard plans short. Add the selected template's full trace for unfamiliar Standard and Controlled work.
 
 | Template area | Record |
 |---|---|
@@ -22,4 +24,4 @@ Use the [Plan core](../../references/workflow-contract.md#plan) and [Lane and ap
 
 Stop before writing a plan when the definition is missing, unapproved, materially contradictory or blocked. Propose definition changes for the developer. If evidence raises the lane, record pending `Reclassify: <lane> · <reason>` and stop. In unattended work write only authorized and unambiguous findings, risks and run evidence. Leave blocked plans empty and report why.
 
-Write Handoff with the next check and report the plan, pending decisions and verification gaps. Continue only when the developer authorized implementation, the confirmed Lightweight or Standard lane permits it, and no decision, audit or reclassification is pending. Apply the implementation skill to the authorized `one cycle`, named steps, or `all`. Controlled work stops at the applicable approval gate.
+For Standard and Controlled, write Handoff with the next check. Report the plan, pending decisions and verification gaps using [States](../../references/workflow-contract.md#states). Continue only when the developer authorized implementation, the confirmed Lightweight or Standard lane permits it, and no decision, audit or reclassification is pending. Apply the implementation skill to the authorized `one cycle`, named steps, or `all`. Controlled work stops at the applicable approval gate.
