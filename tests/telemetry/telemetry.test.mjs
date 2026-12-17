@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { appendEvents, parseTask } from '../../telemetry/telemetry.mjs';
+import { appendEvents, findingEvent, parseTask } from '../../telemetry/telemetry.mjs';
 
 const cli = fileURLToPath(new URL('../../telemetry/telemetry.mjs', import.meta.url));
 
@@ -117,4 +117,54 @@ test('CLI import links runs by repository path and reports malformed lines', t =
 test('CLI exits 1 on a missing task file', t => {
   const result = spawnSync(process.execPath, [cli, 'import', join(scratch(t), 'missing.md')], { encoding: 'utf8' });
   assert.equal(result.status, 1);
+});
+
+const finding = {
+  task: 'tasks/sample.md', lane: 'standard', phase: 'review', category: 'verification',
+  severity: 'major', problem: 'A required invalid-input case was not covered.', disposition: 'open',
+};
+const findingKeys = [...common, 'finding_id', 'lane', 'phase', 'category', 'severity', 'problem', 'disposition'].sort();
+
+test('AC-6: a new finding gets a stable ID and only allow-listed fields', () => {
+  const event = findingEvent(finding, [], 'demo');
+  assert.equal(event.event_type, 'finding_recorded');
+  assert.match(event.finding_id, /^finding-[0-9a-f-]{36}$/);
+  assert.deepEqual(Object.keys(event).sort(), findingKeys);
+  assert.equal(event.task_id, 'tasks/sample.md');
+});
+
+test('AC-6: missing fields, unknown category and long text are rejected', () => {
+  const { severity, ...missing } = finding;
+  assert.throws(() => findingEvent(missing, [], 'demo'), /--severity/);
+  assert.throws(() => findingEvent({ ...finding, category: 'vibes' }, [], 'demo'), /--category/);
+  assert.throws(() => findingEvent({ ...finding, problem: 'x'.repeat(201) }, [], 'demo'), /200/);
+});
+
+test('AC-7: later events append under the same finding ID and keep history', t => {
+  const log = join(scratch(t), 'events.jsonl');
+  const created = findingEvent(finding, [], 'demo');
+  appendEvents(log, [created]);
+  const before = readFileSync(log, 'utf8');
+  const update = findingEvent({ id: created.finding_id, 'root-cause': 'Plan skipped the edge case.', 'root-cause-status': 'confirmed', disposition: 'fixed' }, lines(log), 'demo');
+  assert.equal(update.event_type, 'finding_updated');
+  assert.equal(update.finding_id, created.finding_id);
+  assert.equal(update.task_id, created.task_id);
+  appendEvents(log, [update]);
+  assert.ok(readFileSync(log, 'utf8').startsWith(before));
+  assert.equal(lines(log).length, 2);
+  assert.throws(() => findingEvent({ id: 'finding-missing', disposition: 'fixed' }, lines(log), 'demo'), /finding-missing/);
+  assert.throws(() => findingEvent({ id: created.finding_id }, lines(log), 'demo'), /--disposition/);
+});
+
+test('CLI finding writes one event, and a rejected one writes nothing', t => {
+  const log = join(scratch(t), 'events.jsonl');
+  const run = options => spawnSync(process.execPath,
+    [cli, 'finding', ...Object.entries(options).flatMap(([key, value]) => [`--${key}`, value]), '--log', log], { encoding: 'utf8' });
+  const bad = run({ ...finding, category: 'vibes' });
+  assert.equal(bad.status, 1);
+  assert.throws(() => readFileSync(log));
+  const good = run(finding);
+  assert.equal(good.status, 0, good.stderr);
+  assert.match(good.stdout, /finding-[0-9a-f-]{36}/);
+  assert.equal(lines(log).length, 1);
 });
