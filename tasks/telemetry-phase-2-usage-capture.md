@@ -4,8 +4,8 @@
 
 Lane: Controlled   Base: none   Candidate: none   Worktree: C:\Users\adria\projects\agent-extensions
 Done: none
-Next: Codex re-audit of plan revision 2 (read-only, `--fresh`)
-Open: plan audit 2; DEC-5 (blocks step 6); Q-7; negative-test authorship; developer approval of the audited commit
+Next: fold or waive the open items of plan audit 2 ([audit 2](../reviews/telemetry-phase-2-plan-audit-2.md)): A-1 to A-5, A-7 and A-10 to A-12; then plan audit 3
+Open: plan audit 2 items (3 Blockers, 6 Majors); Q-7; negative-test authorship; developer approval of the audited commit
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
 ## Goal
@@ -282,7 +282,7 @@ Assumptions: listed under Plan.
 
 - **DEC-3 Claude usage source** (approved 2026-12-17, developer in chat: "Approve both": option (b), with the AC-3 rewording applied).
 - **DEC-4 Sidecar location** (approved 2026-12-17, developer in chat: "Approve both": option (a), a per-user folder outside any repository). Refined by A-3 to one file per request under `~/.claude/telemetry/sessions/<session-id>/`.
-- **DEC-5 Collection default and retention** (pending, from A-7). Blocks step 6. The writer stays disabled until this is decided.
+- **DEC-5 Collection default and retention** (approved 2026-12-17, developer in chat: "Approve DEC-5 opt-in": option (a); recorded after plan audit 2, which ran on `6e0602e` with DEC-5 still pending).
   - (a) Opt-in: the module writes only while `~/.claude/telemetry/sessions/` exists, so the developer creates it once. Retention is manual, with `telemetry prune --older-than <days>` added to step 7.
   - (b) On by default when the plugin is installed, with a fixed retention.
   - Recommendation: (a). Nothing is collected without a deliberate act, which fits the design's "local by default, unobtrusive".
@@ -304,7 +304,11 @@ Assumptions: listed under Plan.
     - A-9: Clean verification; steps 0 and 2.
     - A-10: step 9.
   - No item is waived.
-- Plan audit 2: pending, on the revision 2 commit.
+- Plan audit 2: **ISSUES**, 2026-12-17, by Codex gpt-6.2-sol (config default) in a fresh read-only context, on `6e0602e`. Saved at [reviews/telemetry-phase-2-plan-audit-2.md](../reviews/telemetry-phase-2-plan-audit-2.md).
+  - Resolved: A-6, A-8, A-9.
+  - Not resolved: A-1, A-2, A-3 (Blockers); A-4, A-5, A-7, A-10 (Majors).
+  - New: A-11, A-12 (Majors).
+  - Each open item needs a fold or a developer waiver.
 - Negative tests: pending (step 2, written by Codex).
 - Developer approval of the audited task-file commit: pending. No source edit before it. Before step 2, compare the current steps with the approved commit, excluding statuses and the Files and Tests fields.
 
@@ -315,6 +319,8 @@ _Pending._
 Runs:
 - investigation · claude claude-opus-5-5/unknown · completed
 - plan audit · codex gpt-6.2-sol/medium · completed · codex thread 01a2845d-90eb-79f1-ad35-469158757770
+- plan revision 2 · claude claude-opus-5-5/unknown · completed
+- plan audit 2 · codex gpt-6.2-sol/medium · completed · codex thread 01a28462-10ec-77e2-b747-11528e633bc5
 
 ## Remaining work
 
