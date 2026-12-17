@@ -25,7 +25,7 @@ the number of handoffs.
    add a `CLAUDE.md` when Claude already loads `AGENTS.md`.
 3. Use the repository's task location and section names; without one, agree on a
    minimal handoff file. For repository documentation setup, use the `docstail` skill.
-   When resuming or starting investigation, implementation, correction or recovery with an existing record, read `## Handoff` first and follow its `Read first` links ([Handoff block](references/workflow-contract.md#handoff-block)).
+   Follow the [Handoff block](references/workflow-contract.md#handoff-block) read order.
 4. If developer memory or repository rules require a standing instruction in every
    Codex prompt (e.g. `Use /ponytail`), put it in the `<house prefix>` slot.
 5. Load references when their trigger applies:
@@ -115,7 +115,7 @@ duplicate work to reach a ratio.
    - **Acceptance → check map** — each criterion with its test, command or manual check.
    - **Risks and decisions** — open decisions and scope boundaries.
    - **Codex model/effort** — only when needed, per `references/models.md`.
-   Write Handoff under the task title or in its template field. The launching
+   Write the [Handoff block](references/workflow-contract.md#handoff-block). The launching
    session updates it after the audit and after developer approval.
 4. Prefer paths, symbols and intent over pasted code. Do not edit source or tests
    during planning.
@@ -147,12 +147,11 @@ duplicate work to reach a ratio.
    renewed approval.
 3. Capture the baseline per `references/evidence.md`.
 4. Dispatch per `references/codex-integration.md` using the envelope in
-   `references/prompts.md`. Codex implements one coherent slice, runs the fast form of
-   [Verify](references/workflow-contract.md#verify) while iterating and the required checks once at the end, updates docs and task
-   records, and stops on a checkout mismatch or material plan error. Update Handoff
-   with the result, including on `Blocked`, and append one `Runs:` line for the job when it ends, however it ends ([Runs](references/workflow-contract.md#runs)),
-   with the effective model and effort and, for implementation, the report's first
-   verify result (`unknown` when the report is lost or lacks it). Before dispatch, resolve the commands from
+   `references/prompts.md`. Codex implements one coherent slice, follows
+   [Verify](references/workflow-contract.md#verify), updates docs and task records,
+   and stops on a checkout mismatch or material plan error. Update Handoff with the
+   result, including on `Blocked`, and log the job per [Runs](references/workflow-contract.md#runs).
+   Before dispatch, resolve the commands from
    [Verify](references/workflow-contract.md#verify), fill the prompt's check placeholders with them, and record
    `Verify: none named` yourself when the repository names none. Pass any prior attempts per §7.
 5. The planned file list is the expected change surface. Codex may add narrowly
@@ -180,9 +179,8 @@ duplicate work to reach a ratio.
 3. Give the consolidated result or the Packet before asking for acceptance.
    Lightweight, and Standard with no §6.2 trigger → developer acceptance. Controlled,
    and Standard with a fired trigger → §6 first. At closure, write the
-   [Packet](references/workflow-contract.md#packet) from the plan record, with
-   `Usage:` computed from `Runs:` (Claude stages included), and give one PR-ready
-   rendering. Where §6 applies, do this after review and any recheck.
+   [Packet](references/workflow-contract.md#packet) from the plan record and give one
+   PR-ready rendering. Where §6 applies, do this after review and any recheck.
    For blocked work, report the blocker and next action.
 
 ## 6. Independent review
@@ -243,8 +241,7 @@ duplicate work to reach a ratio.
 ## 7. Recovery
 
 Apply the [Retry budget](references/workflow-contract.md#retry-budget) in implementation, verification,
-correction and on resume. Read prior attempts from the plan record before retrying.
-Record attempts in the job report and plan record. Contradictory evidence or a
+correction and on resume. Record attempts in the job report and plan record. Contradictory evidence or a
 blocker needing a different approach can also go to read-only diagnosis.
 
 1. Hand read-only diagnosis to the vendor that did not write the failing code; for
@@ -259,15 +256,13 @@ blocker needing a different approach can also go to read-only diagnosis.
 
 ## Guardrails
 
-- One phase per Codex job. Fast [Verify](references/workflow-contract.md#verify) reruns inside an implementation job are
-  expected; the required checks run once at the end.
+- One phase per Codex job. Follow [Verify](references/workflow-contract.md#verify) within the job.
 - Use the smallest sufficient workflow; add no artifacts, tests or process solely for
   this skill.
 - Preserve existing changes. Do not commit, push, stage, stash, reset, switch branches
   or change plugin settings without authorization.
-- After every Codex job, completed, failed or cancelled, and every investigation,
-  plan audit and diagnosis, append one `Runs:` line when it ends, however it ends ([Runs](references/workflow-contract.md#runs)). Only this,
-  the developer's session, writes `Runs:`; tell Codex jobs to leave it alone.
+- Only the developer's session writes [Runs](references/workflow-contract.md#runs).
+  Tell Codex jobs to leave it alone.
 - Hand off files and paths, not conversations. Write paths with forward slashes. Keep
   secrets out of handoffs and persistent artifacts.
 - Report only checks that actually ran; mark the rest unverified.
