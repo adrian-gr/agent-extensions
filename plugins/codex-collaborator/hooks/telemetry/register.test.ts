@@ -1,5 +1,5 @@
 import type { On, PromptSubmitInput, TurnStepChunk, TurnStepInput, TurnStepResult, TurnUsage } from 'claude-code'
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 
 const HOME = '/synthetic-home'
@@ -17,11 +17,15 @@ const NO_PROMPT = 'node C:/fixture/codex-companion.mjs task --fresh'
 const WITH_PROMPT = `${NO_PROMPT} --prompt-file fixture.txt`
 type Fault = 'write' | 'rename' | 'session.id'
 
+function normalizePath(path: string) {
+  return path.replaceAll('\\', '/').replace(/^[A-Za-z]:(?=\/)/, '').replace(/\/$/, '')
+}
+
 async function requestPath(agent = 'main', input = TURN) {
   const bytes = new TextEncoder().encode(`${agent}\n${input.turnId}\n${input.index}`)
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
   const hash = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')
-  return `${SESSIONS}/${SID}/${hash}.json`
+  return normalizePath(`${SESSIONS}/${SID}/${hash}.json`)
 }
 
 function modelResult(input: Pick<TurnStepInput, 'turnId' | 'index'>, usage: TurnUsage | null): TurnStepResult {
@@ -54,7 +58,6 @@ function fakeEngine(on: On) {
     turns: [] as Pick<TurnStepInput, 'turnId' | 'index' | 'agentId'>[],
     prompts: [] as PromptSubmitInput[],
   }
-  const normalized = (path: string) => path.replaceAll('\\', '/').replace(/\/$/, '')
   const fail = (operation: Fault) => {
     if (state.fault === operation) {
       state.faults.push(operation)
@@ -62,35 +65,43 @@ function fakeEngine(on: On) {
       throw new Error('injected failure https://fixture-user:fixture-pass@private.example.test/')
     }
   }
-  on('env.get', (_, e) => ['HOME', 'USERPROFILE'].includes(e.name) ? HOME : undefined)
+  mock.env(on, { HOME, USERPROFILE: HOME })
   on('session.id', () => {
     fail('session.id')
-    return state.session
+    return { value: state.session }
   })
   on('fs.exists', (_, e) => {
-    const path = normalized(e.path)
-    return (path === SESSIONS && state.enabled) || state.files.has(path)
+    const path = normalizePath(e.path)
+    return { value: (path === normalizePath(SESSIONS) && state.enabled) || state.files.has(path) }
   })
-  on('fs.remove', (_, e) => { state.files.delete(normalized(e.path)) })
+  on('fs.remove', (_, e) => {
+    state.files.delete(normalizePath(e.path))
+    return { value: undefined }
+  })
   on('fs.write', async (_, e) => {
-    const path = normalized(e.path)
+    const path = normalizePath(e.path)
     state.writes.push(path)
     await state.beforeWrite?.(path)
     if (state.fault === 'write') state.files.set(path, e.text.slice(0, 5))
     fail('write')
     state.files.set(path, e.text)
+    return { value: undefined }
   })
   on('fs.rename', (_, e) => {
-    const from = normalized(e.from)
-    const to = normalized(e.to)
+    const from = normalizePath(e.from)
+    const to = normalizePath(e.to)
     state.renames.push({ from, to })
     fail('rename')
     const content = state.files.get(from)
     if (content === undefined) throw new Error('rename source missing in filesystem fake')
     state.files.set(to, content)
     state.files.delete(from)
+    return { value: undefined }
   })
-  on('ui.log', (_, e) => { state.logs.push({ text: e.text, to: e.to }) })
+  on('ui.log', (_, e) => {
+    state.logs.push({ text: e.text, to: e.to })
+    return { value: undefined }
+  })
   on('turn.step', async function* (_, e) {
     state.turns.push({ turnId: e.turnId, index: e.index, agentId: e.agentId })
     const usage = state.usage

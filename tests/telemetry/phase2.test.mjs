@@ -540,19 +540,30 @@ test('FS-5: prune refuses a directory link out of the sidecar tree', t => {
 test('FS-7: the declared telemetry module registers no tool.call hook', () => {
   const hooks = new URL('../../plugins/codex-collaborator/hooks/', import.meta.url);
   const manifest = JSON.parse(readFileSync(new URL('claude-band.json', hooks), 'utf8'));
-  assert.ok(manifest.modules.includes('./telemetry/register.ts'));
-  const source = readFileSync(new URL('./telemetry/register.ts', hooks), 'utf8');
+  assert.deepEqual(manifest.modules, ['./register.ts']);
+  const entry = readFileSync(new URL(manifest.modules[0], hooks), 'utf8');
+  assert.match(entry, /^import\s*\{\s*register as band\s*\}\s*from\s*['"]\.\/band\/register['"]/m);
+  assert.match(entry, /^import\s*\{\s*register as telemetry\s*\}\s*from\s*['"]\.\/telemetry\/register['"]/m);
+  assert.match(entry, /^\s*band\s*\(\s*on\s*,\s*options\s*\)/m);
+  assert.match(entry, /^\s*telemetry\s*\(\s*on\s*,\s*options\s*\)/m);
+
   // Claude's module loader requires literal on() patterns. Include globs and negations.
-  const patterns = [...source.matchAll(/\bon\s*\(\s*(['"`])([^'"`]+)\1\s*,/g)].map(match => match[2]);
-  assert.ok(patterns.includes('turn.step'));
-  assert.ok(patterns.includes('prompt.submit'));
-  const selectsToolCall = pattern => {
+  const onPatterns = source =>
+    [...source.matchAll(/\bon\s*\(\s*(['"`])([^'"`]+)\1\s*,/g)].map(match => match[2]);
+  const selectsEvent = (pattern, event) => {
     const negated = pattern.startsWith('!');
     const name = negated ? pattern.slice(1) : pattern;
-    const matches = name === '*' || name === 'tool.*' || name === 'tool.call';
+    const matches = name === '*' || name === event.split('.')[0] + '.*' || name === event;
     return negated ? !matches : matches;
   };
-  assert.deepEqual(patterns.filter(selectsToolCall), []);
+  const patterns = onPatterns(readFileSync(new URL('./telemetry/register.ts', hooks), 'utf8'));
+  assert.deepEqual(patterns.filter(pattern => selectsEvent(pattern, 'tool.call')), []);
+  assert.deepEqual(patterns, ['turn.step']);
+
+  const band = readFileSync(new URL('./band/register.tsx', hooks), 'utf8');
+  const selectsPromptSubmit = pattern => selectsEvent(pattern, 'prompt.submit');
+  assert.deepEqual(onPatterns(entry).filter(selectsPromptSubmit), []);
+  assert.deepEqual(onPatterns(band).filter(selectsPromptSubmit), ['prompt.submit']);
 });
 
 test('FS-6: Phase 1 import preserves stdout, fields and stable legacy IDs', t => {
