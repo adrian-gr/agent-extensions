@@ -4,7 +4,7 @@
 
 Lane: Controlled   Base: 24790c7   Candidate: none   Worktree: C:\Users\adria\projects\worktrees\telemetry-phase-2\agent-extensions (branch telemetry-phase-2)
 Done: steps 0 to 7
-Next: step 8 (needs the developer for real sessions)
+Next: developer runs the step 8 sessions; then Claude compares and records them
 Open: Q-7 (marketplace.json reconciliation before merge)
 Read first: [design §4.1, §4.3, §8, §9](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md); [Phase 1 task](telemetry-phase-1-baseline.md); [Runs](../plugins/task/references/workflow-contract.md#runs); [Lane and approval](../plugins/task/references/workflow-contract.md#lane-and-approval); [Codex dispatch from Claude Code](../plugins/task/references/workflow-contract.md#codex-dispatch-from-claude-code)
 
@@ -592,6 +592,21 @@ Verification (step 7), worktree, 2026-12-17, at `e215dc6`:
 - **V-22 · Step 7 · packaging** · `node tests/packaging/check-plugins.mjs` · Passed.
 - Not run: the two POSIX FS-5 tests (need a POSIX host); real sessions (step 8).
 
+### Step 8 — Contract, evals and launcher check: In progress (real sessions pending)
+
+Base: `755f606` · Candidate: `25bfda6`. Authorization: developer in chat, 2026-12-17: "start step 8."
+
+- Contract `## Runs`: field 4 may start with identifiers (`codex thread <uuid>`, `claude session <uuid>`, optional `agent <agent-id>`), separated by `; `, written once, never guessed, with where the launcher gets each. The importer reads them from the task file before field 4 is reduced to its link (extraction order, A-8). Collaborator excerpt regenerated with `--sync-contract`.
+- Eval cases 44 (identifiers on each run: main, subagent, Codex) and 45 (collection off: no Claude identifier, nothing guessed).
+- Real sessions: prepared, to be run by the developer. Setup script and runbook are in the session scratchpad (`step8-setup.ps1`, `step8-runbook.md`). Sessions 1 and 2 use fixed IDs (`--session-id`) so the session 2 fault file can be created in advance, and `--debug-file` captures the write failures.
+- Plan adaptation (DEC-8 (a)): the A-16 session can't use a plugin copy that "omits the telemetry module" in `claude-band.json`, because the session line now rides on the band's hook. It runs with collection off instead (after `disable`), which gives the same condition: no session ID reaches the launcher.
+- Open risk: whether `--plugin-dir` replaces the installed `codex-collaborator` and `task` plugins of the same name is not verified. The runbook's first prompt checks it and stops if both load.
+
+Verification (step 8), worktree, 2026-12-17, at `25bfda6`:
+- **V-23 · Step 8 · contract sync and packaging** · `node tests/packaging/check-plugins.mjs` · Passed.
+- **V-24 · Step 8 · Node telemetry tests** · `node --test "tests/telemetry/*.test.mjs"` · Passed (45), skipped 2.
+- **V-25 · Step 8 · real sessions** · Pending · Owner: developer · Per the runbook.
+
 ## Remaining work
 
 - [x] DEC-6: approved (a), 2026-12-17.
@@ -602,7 +617,8 @@ Verification (step 7), worktree, 2026-12-17, at `e215dc6`:
 - [x] DEC-8: approved (a), 2026-12-17.
 - [x] Step 6 (`03d17e4`, tests `57717a1`).
 - [x] Step 7 (`e215dc6`).
-- [ ] Step 8: contract, evals and the two real sessions with the developer (needs the developer to run `enable` and the sessions).
+- [x] Step 8 contract and evals (`25bfda6`).
+- [ ] Step 8 real sessions (V-25), owner: developer, per the runbook.
 - [ ] Step 9: rollback check in a scratch clone.
 - [ ] POSIX run of the two FS-5 POSIX tests, owner: developer or CI.
 - [ ] Final review: `/task:review tasks/telemetry-phase-2-usage-capture.md final`, Codex, high effort, fresh context; then fixes and a recheck if it has findings.
