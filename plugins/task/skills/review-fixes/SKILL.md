@@ -8,7 +8,7 @@ description: >
   within the task's scope with regression tests, and records every finding's
   disposition in the task file.
 metadata:
-  version: "0.7.0"
+  version: "0.7.1"
 ---
 
 # Review fixes: review document → verified fixes and an updated task record

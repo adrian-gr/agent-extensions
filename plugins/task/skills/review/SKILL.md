@@ -2,7 +2,7 @@
 name: review
 description: "This skill should be used when the developer runs /task:review or asks to \"review the task\", \"review step N\" or \"do the final review\" for a task file in tasks/. It reviews the task's changes against its acceptance criteria, scope, decisions, verification record and the project's rules, and returns evidence-backed findings as a review document for /task:review-fixes. Writes no files.\n"
 metadata:
-  version: "0.7.0"
+  version: "0.7.1"
 ---
 
 # Task review: a task's changes → a review document with findings
