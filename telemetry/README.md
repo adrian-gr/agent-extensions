@@ -121,6 +121,8 @@ node telemetry/workflow-baseline.mjs --since 2026-12-04 --until 2026-12-19 [--ch
 - **Jobs past review cap** counts read-only review, recheck and audit jobs beyond the second in one chain. A chain is jobs on one task or plan file, or on one checkout when the prompt names no file, no more than 30 minutes apart. Unrelated reviews in one repository can merge into one chain, so check them with `--chains`.
 - **Blocked then relaunched** counts write jobs that ended `Outcome: blocked` with no files changed and were followed within 10 minutes by another job in the same checkout.
 - **Duplicate prompts** counts identical prompts in one checkout within 10 minutes.
+- **Claude output split** divides each response's `output_tokens` into thinking, visible text and tool-call arguments (by tool). Transcripts redact thinking, so visible blocks are sized at about 4 characters per token, and thinking gets whatever they can't explain. Treat it as an estimate.
+- **Claude input** is fresh, cache-read and cache-write tokens summed over every request. Per-session quartiles show how they grow with turns and context size.
 
 ## Tests
 

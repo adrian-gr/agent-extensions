@@ -66,19 +66,60 @@ export function waste(jobs) {
   return { blocked, duplicates }
 }
 
+// A content block as outputSplit reads it: thinking text is usually redacted in transcripts, so its chars are ~0.
+const block = c => c.type === 'tool_use' ? { kind: 'tool', tool: c.name, chars: JSON.stringify(c.input ?? {}).length }
+  : { kind: c.type === 'thinking' || c.type === 'redacted_thinking' ? 'thinking' : c.type === 'text' ? 'text' : 'other',
+    chars: (c.text ?? c.thinking ?? '').length }
+
+// Responses: { output, blocks } with output = the response's output_tokens. Splits output tokens into thinking,
+// visible text and tool-call arguments. Visible blocks are sized at CHARS_PER_TOKEN; a response with a thinking
+// block gets whatever its visible blocks can't explain, and the visible share is scaled so each response sums
+// to its output_tokens.
+// shortcut: chars/4 is a rough token size and code runs denser, so treat the split as an estimate; upgrade to
+// count_tokens on the visible text if a decision hinges on a few percent.
+const CHARS_PER_TOKEN = 4
+export function outputSplit(responses) {
+  const r = { thinking: 0, text: 0, tool: 0, other: 0, byTool: {} }
+  for (const { output, blocks } of responses) {
+    const visible = blocks.filter(b => b.kind === 'text' || b.kind === 'tool')
+    const est = visible.reduce((s, b) => s + b.chars / CHARS_PER_TOKEN, 0)
+    const thinks = blocks.some(b => b.kind === 'thinking')
+    const think = !thinks ? 0 : est ? Math.max(0, output - est) : output
+    r.thinking += think
+    if (!est) { r.other += output - think; continue }
+    const scale = (output - think) / est
+    for (const b of visible) {
+      const n = b.chars / CHARS_PER_TOKEN * scale
+      r[b.kind] += n
+      if (b.kind === 'tool') inc(r.byTool, b.tool, n)
+    }
+  }
+  for (const k of ['thinking', 'text', 'tool', 'other']) r[k] = Math.round(r[k])
+  for (const k in r.byTool) r.byTool[k] = Math.round(r.byTool[k])
+  return r
+}
+
 function claude(dir, since, until) {
   const r = { sessions: 0, prompts: 0, sessionsWithCodex: 0, companionCalls: 0, companionFlags: {}, rescueCalls: 0,
     bandDenials: 0, skillReads: 0, skillReadChars: 0, skills: {}, usage: { main: {}, subagent: {} } }
   const seen = new Set(), ids = new Set() // a resumed session's file repeats earlier entries: count each once
+  const responses = new Map(), entryIds = new Set() // message id -> output and blocks; one API response spans entries
   for (const file of walk(dir)) {
     const entries = lines(file), sub = /[\\/]subagents[\\/]/.test(file)
     for (const e of entries) { // usage: every assistant response in the window, once per message id
       const m = e.message, t = Date.parse(e.timestamp)
-      if (e.type !== 'assistant' || !m?.usage || !m.id || seen.has(m.id) || !(t >= since && t < until)) continue
-      seen.add(m.id)
-      const u = r.usage[sub || e.isSidechain ? 'subagent' : 'main']
-      inc(u, 'responses')
-      for (const k of ['input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens']) inc(u, k, m.usage[k] ?? 0)
+      if (e.type !== 'assistant' || !m?.usage || !m.id || !(t >= since && t < until)) continue
+      if (!seen.has(m.id)) {
+        seen.add(m.id)
+        const side = sub || e.isSidechain ? 'subagent' : 'main', u = r.usage[side]
+        inc(u, 'responses')
+        for (const k of ['input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens']) inc(u, k, m.usage[k] ?? 0)
+        responses.set(m.id, { side, session: e.sessionId, output: m.usage.output_tokens ?? 0, blocks: [],
+          input: (m.usage.input_tokens ?? 0) + (m.usage.cache_read_input_tokens ?? 0) + (m.usage.cache_creation_input_tokens ?? 0) })
+      }
+      if (e.uuid && entryIds.has(e.uuid)) continue
+      if (e.uuid) entryIds.add(e.uuid)
+      if (Array.isArray(m.content)) responses.get(m.id).blocks.push(...m.content.map(block))
     }
     if (sub) continue
     const first = Math.min(...entries.map(e => Date.parse(e.timestamp)).filter(Number.isFinite))
@@ -118,6 +159,14 @@ function claude(dir, since, until) {
     }
     if (codex) r.sessionsWithCodex++
   }
+  const all = [...responses.values()], sessions = {}
+  r.outputSplit = { main: outputSplit(all.filter(x => x.side === 'main')), subagent: outputSplit(all.filter(x => x.side === 'subagent')) }
+  for (const x of all) if (x.side === 'main' && x.session) {
+    const s = sessions[x.session] ??= { input: 0, output: 0 }
+    s.input += x.input; s.output += x.output
+  }
+  // Input here is every request's full prompt (fresh + cache read + cache write), so it grows with turns × context size.
+  r.perSession = { input: quartiles(Object.values(sessions).map(s => s.input)), output: quartiles(Object.values(sessions).map(s => s.output)) }
   return r
 }
 
@@ -180,6 +229,15 @@ function print(r, showChains) {
     ['  companion task calls / rescue subagent calls', `${l.companionCalls} / ${l.rescueCalls}`],
     ['  band denials', l.bandDenials], ['  skill/reference reads (chars)', `${l.skillReads} (${l.skillReadChars})`],
     ['  output tokens main / subagent', `${l.usage.main.output_tokens ?? 0} / ${l.usage.subagent.output_tokens ?? 0}`],
+    ...['main', 'subagent'].flatMap(side => {
+      const s = l.outputSplit[side], u = l.usage[side], out = s.thinking + s.text + s.tool + s.other
+      const top = Object.entries(s.byTool).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${v}`).join(', ')
+      const share = n => `${n} (${out ? Math.round(n / out * 100) : 0}%)`
+      return [[`  ${side} out: thinking / text / tool args / other`, [s.thinking, s.text, s.tool, s.other].map(share).join(' / ')],
+        [`  ${side} tool args by tool (est.)`, top || '-'],
+        [`  ${side} in: fresh / cache read / cache write`, `${u.input_tokens ?? 0} / ${u.cache_read_input_tokens ?? 0} / ${u.cache_creation_input_tokens ?? 0}`]]
+    }),
+    ['  per-session in / out quartiles', `${JSON.stringify(l.perSession.input)} / ${JSON.stringify(l.perSession.output)}`],
     ['Codex rollouts / Claude-started', `${c.rollouts} / ${c.claudeStarted}`],
     ['  read-only / write', `${c.readOnly} / ${c.write}`], ['  by kind', JSON.stringify(c.byKind)],
     ['  output tokens / input (cached)', `${c.tokens.output} / ${c.tokens.input} (${c.tokens.cachedInput})`],

@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chains, kind, subject, waste } from '../../telemetry/workflow-baseline.mjs';
+import { chains, kind, outputSplit, subject, waste } from '../../telemetry/workflow-baseline.mjs';
+
+test('outputSplit gives redacted thinking what visible blocks cannot explain', () => {
+  const b = (kind, chars, tool) => ({ kind, chars, tool });
+  assert.deepEqual(outputSplit([
+    { output: 100, blocks: [b('thinking', 0), b('text', 40), b('tool', 80, 'Bash')] }, // 30 visible, 70 thinking
+    { output: 20, blocks: [b('text', 40)] }, // no thinking: visible scaled up to fill the output
+    { output: 5, blocks: [b('thinking', 0)] }, // thinking only
+    { output: 3, blocks: [] }, // nothing to attribute
+    { output: 10, blocks: [b('thinking', 0), b('tool', 80, 'Write')] }, // visible over-estimated: scaled down
+  ]), { thinking: 75, text: 30, tool: 30, other: 3, byTool: { Bash: 20, Write: 10 } });
+});
 
 const m = n => n * 60_000;
 
