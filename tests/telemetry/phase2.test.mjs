@@ -804,8 +804,8 @@ test('FS-7: the declared telemetry module registers no tool.call hook', () => {
   const manifest = JSON.parse(readFileSync(new URL('claude-band.json', hooks), 'utf8'));
   assert.deepEqual(manifest.modules, ['./register.ts']);
   const entry = readFileSync(new URL(manifest.modules[0], hooks), 'utf8');
-  assert.match(entry, /^import\s*\{\s*register as band\s*\}\s*from\s*['"]\.\/band\/register['"]/m);
-  assert.match(entry, /^import\s*\{\s*register as telemetry\s*\}\s*from\s*['"]\.\/telemetry\/register['"]/m);
+  assert.match(entry, /^import\s*\{[^}]*\bregister as band\b[^}]*\}\s*from\s*['"]\.\/band\/register['"]/m);
+  assert.match(entry, /^import\s*\{[^}]*\bregister as telemetry\b[^}]*\}\s*from\s*['"]\.\/telemetry\/register['"]/m);
   assert.match(entry, /^\s*band\s*\(\s*on\s*,\s*options\s*\)/m);
   assert.match(entry, /^\s*telemetry\s*\(\s*on\s*,\s*options\s*\)/m);
 
@@ -824,8 +824,9 @@ test('FS-7: the declared telemetry module registers no tool.call hook', () => {
 
   const band = readFileSync(new URL('./band/register.tsx', hooks), 'utf8');
   const selectsPromptSubmit = pattern => selectsEvent(pattern, 'prompt.submit');
-  assert.deepEqual(onPatterns(entry).filter(selectsPromptSubmit), []);
-  assert.deepEqual(onPatterns(band).filter(selectsPromptSubmit), ['prompt.submit']);
+  assert.deepEqual(onPatterns(entry).filter(selectsPromptSubmit), ['prompt.submit']);
+  assert.deepEqual(onPatterns(band).filter(selectsPromptSubmit), []);
+  assert.doesNotMatch(band, /\.\.\/telemetry\//);
 });
 
 test('FS-6: Phase 1 import preserves stdout, fields and stable legacy IDs', t => {

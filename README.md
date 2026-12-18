@@ -97,16 +97,14 @@ the Claude manifest and marketplace entry.
 
 ## Maintainer checks
 
-The [43 collaborator evaluation cases](tests/fixtures/plugin-workflows/collaborator-evals.md)
+The [collaborator evaluation cases](tests/fixtures/plugin-workflows/collaborator-evals.md)
 define the scenarios and expected outcomes for paired host runs in scratch checkouts.
 
-Edit the canonical workflow contract in `plugins/task/references/`. The standalone
-collaborator keeps a generated excerpt at its existing reference path. Generate
-it after policy edits, then run the package check, Claude validation, hook tests
-and `git diff --check`. The package check also verifies both catalogs and packaged
-Markdown links.
+Edit task lifecycle policy in `plugins/task/references/`. Edit Claude–Codex
+dispatch in the collaborator skill and its references. Run the package check,
+Claude validation, hook tests and `git diff --check` for collaborator changes.
+The package check verifies both catalogs and packaged Markdown links.
 
 ```powershell
-node tests/packaging/check-plugins.mjs --sync-contract
 node tests/packaging/check-plugins.mjs
 ```

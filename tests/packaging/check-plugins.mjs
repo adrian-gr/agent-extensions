@@ -1,26 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const canonical = 'plugins/task/references/workflow-contract.md';
-const bundled = 'plugins/codex-collaborator/skills/codex-collaborator/references/workflow-contract.md';
 const reading = file => readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
-const sections = ['States', 'Plan', 'Lane and approval', 'Write preflight and resume', 'Committed review',
-  'Finding dispositions', 'Task phases', 'Verify', 'Handoff block', 'Packet', 'Runs', 'Learning', 'Retry budget'];
-
-export function collaboratorContract(root) {
-  const source = reading(join(root, canonical));
-  const headings = [...source.matchAll(/^## (.+)$/gm)].filter(heading =>
-    (source.slice(0, heading.index).match(/^```/gm)?.length ?? 0) % 2 === 0);
-  const excerpts = sections.map(section => {
-    const index = headings.findIndex(heading => heading[1] === section);
-    assert.ok(index >= 0, `Missing canonical policy section: ${section}`);
-    return source.slice(headings[index].index, headings[index + 1]?.index).trimEnd();
-  });
-  return '# Workflow contract\n\nGenerated from plugins/task/references/workflow-contract.md. Edit the canonical file.\n\n'
-    + excerpts.join('\n\n') + '\n';
-}
 
 function markdownFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
@@ -45,7 +28,6 @@ function checkLinks(plugin, file) {
 }
 
 export function checkPlugins(root) {
-  assert.equal(reading(join(root, bundled)), collaboratorContract(root), 'Stale collaborator workflow contract');
   for (const [catalog, host] of [['.claude-plugin/marketplace.json', 'claude'], ['.agents/plugins/marketplace.json', 'codex']]) {
     const marketplace = JSON.parse(reading(join(root, catalog)));
     const names = new Set();
@@ -77,7 +59,6 @@ export function checkPlugins(root) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = fileURLToPath(new URL('../..', import.meta.url));
-  if (process.argv.includes('--sync-contract')) writeFileSync(join(root, bundled), collaboratorContract(root));
   checkPlugins(root);
-  console.log('Plugin catalogs, local links and generated contract passed.');
+  console.log('Plugin catalogs and local links passed.');
 }

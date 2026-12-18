@@ -91,10 +91,9 @@ Controlled.
 - **Review triggers:** when a finding shows the last step's `Review triggers` record is missing or wrong, correct that line in Step Results. It is a record-only fix, and the recheck verifies it against the diff.
 - **Scope Deviations:** each scope change you made, with its reason and authorization.
 
-If the developer authorizes a Codex review or recheck, the main Claude session
-uses [direct Bash dispatch](../../references/workflow-contract.md#codex-dispatch-from-claude-code).
-A fresh Codex thread provides independent context. Leave an unauthorized
-recheck as the next action.
+For an authorized external review or recheck, the launcher uses the
+[authorized host integration](../../references/workflow-contract.md#external-review-dispatch)
+and a fresh reviewer context. Leave an unauthorized recheck as the next action.
 
 ## Report (chat, not the file)
 

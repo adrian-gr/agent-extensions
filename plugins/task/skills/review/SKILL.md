@@ -26,8 +26,8 @@ This is the review phase of the task workflow: `/task:definition` → `/task:inv
 - Authorization: running this skill authorizes reading the repository and running read-only checks. Nothing else. The review writes no file, so it can run in a read-only sandbox.
 - [Where project docs are](../../references/workflow-contract.md#project-docs).
 
-When Claude Code is launching the review in Codex, follow
-[direct Bash dispatch](../../references/workflow-contract.md#codex-dispatch-from-claude-code).
+When the launcher delegates the review, follow
+[external dispatch requirements](../../references/workflow-contract.md#external-review-dispatch).
 This applies to step, final, recheck and explicitly requested work-in-progress
 reviews. The reviewer itself follows the read-only rules below.
 

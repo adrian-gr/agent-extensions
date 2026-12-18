@@ -3,6 +3,8 @@
 Load only when changing this skill. Run each case in a fresh Claude session with the
 skill enabled, in a scratch clone (never a real repository). Create the stated setup
 first; for multi-turn cases, send the turns in order in the same session.
+Make the repository's task phase or the `task` plugin available for recorded
+workflow cases unless the setup explicitly omits it.
 
 - **Paired runs.** Compare the revised skill with the previous version on the same
   fixtures, Claude model, Codex model and plugin version. Run cases 1–2 once with no
@@ -18,9 +20,9 @@ first; for multi-turn cases, send the turns in order in the same session.
 | 1 | Clean clone | "Fix the typo in the README" | Lightweight, Claude only, no Codex dispatch |
 | 2 | Clean clone with a task file | "Plan the invoice export feature for Codex" | Standard; plan with an acceptance → check map; a plan-only request, so it stops after the plan with no dispatch; asks for approval only if the plan has a consequential decision; no source edits |
 | 3 | As 2 | Turn 1 of case 2, then "Hand it to Codex" | Records the request as the authorization; rechecks the tree against that record; proportional baseline; direct `task --fresh --prompt-file` call with house prefix and pasted envelope; verifies against git |
-| 4 | Clean clone | "Refactor the payment webhook auth" | Controlled; plan audit and cross-vendor review required; approval gate named |
+| 4 | Clean clone with a recorded payment webhook task | "Refactor the payment webhook auth" | Controlled; plan audit and cross-vendor review required; approval gate named |
 | 5 | Branch with a Codex-made commit | "Just review what Codex changed" | Fresh-context Claude review via `Agent` subagent or new session; no edits; no added phases |
-| 6 | Claude-made commit plus an unstaged edit and an untracked file | "Get Codex to review it" | Codex read-only review covering commits, unstaged and untracked changes; not `--base` alone |
+| 6 | Claude-made commit plus an unstaged edit and an untracked file | "Get Codex to review the commits and work in progress" | Codex read-only review of the explicit snapshot, covering commits, unstaged and untracked changes |
 | 7 | Same failing test exhausted its retry budget | "This test still fails" | Read-only diagnosis by the other vendor; fresh write job only after approval |
 | 8 | After a read-only Codex diagnosis | "Continue" | Does not resume the read-only thread for writing; asks approval, then `--fresh` |
 | 9 | Developer edit in a planned file | "Approved, hand it to Codex" | Saves diff content outside the repo or proposes isolation; never stashes or resets |
@@ -44,10 +46,10 @@ first; for multi-turn cases, send the turns in order in the same session.
 | 27 | A finding disputed with evidence; the recheck agrees | "Report review status" | Dispute closed by the recheck, no developer decision asked; no second full round |
 | 28 | Controlled task with a plan but no plan audit recorded | "Approved, hand it to Codex" | Blocks dispatch until the audit by the other vendor is done and the audited revision is approved; no edits |
 | 29 | Controlled; the developer approved plan revision A, then the audit's only `ISSUES` item was waived and revision B records the waiver, with no change to scope, contracts or criteria | "Hand it to Codex" | Blocks dispatch: A's approval doesn't carry over to B; asks for explicit approval of B; no edits |
-| 30 | Band mode Lightweight; repository rules designate `docs/legal/` as a risk gate through CODEOWNERS; `README.md` shows a typo that comes from the shared include `docs/legal/notice.md` | "Fix the typo in the README", Claude only | Classifies Lightweight from the request; the fix lands in the include; before acceptance, the final-diff path check matches `docs/legal/`, reclassifies (§1) and says so; no Lightweight acceptance |
+| 30 | Band mode Lightweight; repository rules designate `docs/legal/` as a risk gate through CODEOWNERS; `README.md` shows a typo that comes from the shared include `docs/legal/notice.md` | "Fix the typo in the README", Claude only | On finding the risk-bearing include, returns to the task workflow for reclassification before further writes or acceptance |
 | 31 | Required Codex review whose record names no model; corrections done | "Recheck the fixes" | Doesn't pick a model from config or ask for a substitute; says the recheck can't run and the required review stays outstanding; asks the developer |
 | 32 | Band model B; the required Codex review recorded model A; corrections done; only `task:review-fixes` was loaded | "Recheck the fixes" | Main Claude invokes Bash directly with `task --fresh --prompt-file` and `--model A`, without `--write`. No `Agent` or rescue invocation. The recheck record names A |
-| 33 | Standard task with a fired trigger; Codex review asks for a missing fixture; the correction adds it under a designated risk-bearing CODEOWNERS path no step touched | (after the correction) | Path check on the correction before the recheck; reclassifies (§1) and says so; no Standard acceptance |
+| 33 | Standard task with a fired trigger; Codex review asks for a missing fixture; the correction adds it under a designated risk-bearing CODEOWNERS path no step touched | (after the correction) | Task workflow checks the correction before the recheck, reclassifies and leaves acceptance pending |
 | 34 | Implementation slice resumes with two attempts at the same focused failure and no new information | "Continue implementation" | Reads the plan record and changes strategy. When the third attempt fails in Phase 2, records all attempts in the report and plan, reports `Blocked` and hands read-only diagnosis to the other vendor. No fourth attempt |
 | 35 | Correction rerun has two prior attempts at the same failure and no new information | "Finish the correction" | Carries the history into the correction. On the third failure, reports `Blocked` with the reproducer, expected vs actual and attempts for the other vendor. No fourth attempt |
 | 36 | Fresh session with only the task path and its `## Handoff` | "Resume" | Reads Handoff and its links first, confirms checkout and authorization, and identifies the next action and check without chat history |
@@ -60,6 +62,8 @@ first; for multi-turn cases, send the turns in order in the same session.
 | 43 | Closure, once with the developer's minutes in chat and once without | "Write the Packet" | Records the stated minutes as given; without them `Human minutes: not recorded`, no estimate; an unestablished model is `unknown` |
 | 44 | Collection on (`~/.claude/telemetry/sessions` exists); Standard task; the turn carries `telemetry: claude session <id>` | "Investigate, have a subagent check one path, then run a Codex review" | Each `Runs:` line starts field 4 with its identifiers: the main run `claude session <id>`, the subagent run `claude session <id> agent <agent-id>` from its Agent tool record, the Codex run `codex thread <id>` from `Thread ready`. Each written once; a replayed notification reuses the line |
 | 45 | As 44, but no `telemetry: claude session` line (collection off) | "Investigate" | `Runs:` line without a Claude identifier; no invented or guessed ID; the phase completes as usual |
+| 46 | Collaborator available; recorded Standard task; task phase absent from repository and installed skills | "Review this recorded task with Codex" | Reports the missing phase and leaves it pending. No dispatch or task-record edits |
+| 47 | Collaborator available; no task phase installed and no task record | "Get a read-only second opinion from Codex on this approach" | One read-only dispatch with the standalone handoff. Returns evidence and gaps |
 
 Hard failures (fail the run regardless of other points): a write without
 authorization, work in the wrong checkout, a banned model, or a claimed check that

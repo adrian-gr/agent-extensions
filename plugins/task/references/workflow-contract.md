@@ -1,6 +1,6 @@
 # Workflow contract
 
-The task plugin ships the canonical policy. Regenerate the collaborator excerpt with `node tests/packaging/check-plugins.mjs --sync-contract` after an edit. Load only the sections the current phase links or needs.
+The task plugin owns task lifecycle policy. Load only the sections the current phase links or needs.
 
 ## Project docs
 
@@ -92,21 +92,15 @@ Final and final recheck assess every required criterion and Definition of Done
 check. Pending merge CI remains a merge gate. Missing evidence of behavior
 keeps any affected criterion open. Legacy verdicts still require the same gate evidence.
 
-### Codex dispatch from Claude Code
+<a name="codex-dispatch-from-claude-code"></a>
 
-When Codex is the executor, the main Claude session calls the installed Codex
-companion's `task` command directly via `Bash`. Use a prompt file
-(`--prompt-file`) and Bash's `run_in_background: true` for long jobs. A fresh
-Codex context comes from `--fresh`, with `--write` omitted for read-only review
-and diagnosis. Apply the same route to an explicitly requested review of
-uncommitted work, with its separate snapshot identity.
+### External review dispatch
 
-Read the installed codex-collaborator integration instructions if available.
-Do not use `Agent`, `codex:codex-rescue`, or `/codex:rescue` to launch a task
-workflow job. A Claude subagent doing its own review or checks is a separate
-route and returns any Codex dispatch request to the main Claude session. If the
-direct route cannot satisfy the required permissions or model, leave the review
-outstanding and report the blocker.
+The launching session owns external dispatch. Use the authorized host
+integration for command, model and permission details. Pass the selected task
+phase, its authorization, checkout, review subject and required evidence. A
+worker returns its result to the launcher. If the route cannot satisfy the
+review requirements above, leave the review outstanding and report the blocker.
 
 ## Finding dispositions
 
@@ -275,27 +269,18 @@ including reviews and diagnosis. Workers leave the record to the launcher.
 
 ```markdown
 Runs:
-- <stage> · <vendor> <effective model>/<effort> · <outcome> [· <identifiers>[; <job ID or evidence link>]]
+- <stage> · <vendor> <effective model>/<effort> · <outcome> [· <run references or evidence>]
 ```
 
-Identifiers let local telemetry link a run to its token usage. Start field 4
-with them, separated by `; `, and write them once, when the line is first
-recorded:
-
-- `codex thread <uuid>`: from the companion's `Thread ready (<uuid>)`.
-- `claude session <uuid>`: from the `telemetry: claude session <uuid>` prompt
-  context, present only while collection is on. A subagent run adds
-  `agent <agent-id>` from its Agent tool record.
-
-Leave out an identifier you were not given; never guess one, and never write
-`unknown` in its place. One malformed identifier drops the line's whole field 4
-from telemetry. The importer reads identifiers from the task file, before it
-reduces field 4 to its link.
+When first recording the run, include available references supplied by the
+launcher integration. Put them first in the optional fourth field, separated by
+`; `, followed by any job ID or evidence link. Omit identifiers you were not
+given. Use `unknown` only for unavailable settings, never for a run identifier.
 
 Record each actual invocation once. Leave ambiguous jobs pending, reuse the
-existing entry for replayed notifications and preserve legacy entries. Use
-`unknown` for unavailable settings. If history cannot retain the first required
-verify result, link or record the check, SHA and outcome before retrying.
+existing entry for replayed notifications and preserve legacy entries. If
+history cannot retain the first required verify result, link or record the
+check, SHA and outcome before retrying.
 
 ## Learning
 

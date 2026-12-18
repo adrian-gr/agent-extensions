@@ -47,8 +47,8 @@ Codex plugin update.
 - `--model` and `--effort` only as `models.md` allows. When the band sets either, the
   hook refuses a call that lacks it (a higher `--effort` or an explicit `--model`
   stays) and says what to add; run it again with them.
-- **Checkout binding.** `--cwd` is the workspace; pass the recorded checkout (SKILL.md
-  §3.6, the worktree when one was recorded). Every prompt still carries the
+- **Checkout binding.** `--cwd` is the workspace; pass the recorded checkout,
+  using the worktree when one was recorded. Every prompt still carries the
   envelope's checkout check (root, branch, HEAD).
 - **Windows paths.** Write every path with forward slashes (`C:/Users/x`) and compare
   checkout identity by normalized path. A single-argument call is re-split with `\`
@@ -90,6 +90,21 @@ User-invoked commands (replace placeholders):
 ```
 
 Only cancel an authorized job.
+
+## Run references
+
+When the task workflow calls for a `Runs:` entry, the launcher records it once
+per invocation and reuses it on replay. Start the optional fourth field with
+the references it actually received, separated by `; `, before a job ID or
+evidence link. Use these forms when their sources are available.
+
+- `codex thread <uuid>` from the companion's `Thread ready (<uuid>)` output for
+  that job.
+- `claude session <uuid>` from the `telemetry: claude session <uuid>` prompt
+  context for a Claude run. For a Claude subagent add `agent <agent-id>` from
+  that run's Agent tool record to the same reference.
+
+Omit unavailable identifiers. A missing reference affects usage reporting only.
 
 ## Reviews by Codex
 
