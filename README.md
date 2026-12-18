@@ -62,6 +62,24 @@ Copy `plugins/task/references/` to `~/.hermes/references/`, beside `skills/`.
 For task skills, also copy `plugins/task/references/` beside the skills directory
 so `../../references/` resolves from each installed skill folder.
 
+## Telemetry
+
+[`telemetry/`](telemetry/README.md) is a local, offline tool that turns task records into an append-only event log (`telemetry/.local/events.jsonl`, git-ignored). It tracks runs, first-pass results, review findings and, optionally, token usage per Claude or Codex session. Task files stay the source of truth; the log is derived from them and never edited by hand. Read [providers](telemetry/providers.md) before trusting token numbers.
+
+Typical use, from inside the repository:
+
+```powershell
+node telemetry/telemetry.mjs import tasks/<task>.md
+node telemetry/telemetry.mjs finding --task tasks/<task>.md --lane standard --phase review --category verification --severity major --problem "Short description" --disposition open
+node telemetry/telemetry.mjs usage tasks/<task>.md
+```
+
+- Log each run as a `Runs:` line in the task file. `import` skips duplicates, so re-running it is safe.
+- Token usage is off until you run `node telemetry/telemetry.mjs enable`. Run `prune --older-than 30` now and then; nothing is deleted automatically.
+- Only counters, IDs, models and efforts are stored. No prompts, transcripts or code.
+
+Tests: `node --test "tests/telemetry/*.test.mjs"`.
+
 ## Layout
 
 ```text

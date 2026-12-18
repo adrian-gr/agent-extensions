@@ -109,6 +109,19 @@ Prints one row per turn of a session from its request files: requests, agents, i
 
 The [Context economy](../plugins/task/references/workflow-contract.md#context-economy) rules in the task workflow address these. To see which tool call a request index made, look at that session's transcript yourself; the report never reads transcripts.
 
+## Workflow baseline
+
+`workflow-baseline.mjs` measures the Claude + Codex workflow straight from the local session logs (`~/.claude/projects` and `~/.codex/sessions`), independent of the event log. Run it over the same length of window before and after a workflow change, so both numbers come from one method. It reads only and prints counts: no prompts, paths or identifiers.
+
+```sh
+node telemetry/workflow-baseline.mjs --since 2026-12-04 --until 2026-12-19 [--chains] [--json]
+```
+
+- **Codex jobs** are the rollouts Claude Code started. Their kind comes from keywords at the start of the prompt.
+- **Jobs past review cap** counts read-only review, recheck and audit jobs beyond the second in one chain. A chain is jobs on one task or plan file, or on one checkout when the prompt names no file, no more than 30 minutes apart. Unrelated reviews in one repository can merge into one chain, so check them with `--chains`.
+- **Blocked then relaunched** counts write jobs that ended `Outcome: blocked` with no files changed and were followed within 10 minutes by another job in the same checkout.
+- **Duplicate prompts** counts identical prompts in one checkout within 10 minutes.
+
 ## Tests
 
 ```sh
