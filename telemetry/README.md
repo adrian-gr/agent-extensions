@@ -2,6 +2,45 @@
 
 A local, offline tool that turns task records into a machine-readable event log. It covers Phases 1 and 2 of the [telemetry design](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md). Task files stay the human-readable source. The log is derived from them, and you never edit it by hand.
 
+## Use cases
+
+This folder has two tools that answer different questions:
+
+- **`workflow-baseline.mjs`** reads the Claude Code and Codex session logs already on your machine. It needs no setup and gives totals over a date window: how the workflow behaves and where tokens go.
+- **`telemetry.mjs`** builds an event log from your task files. It gives you what no session log holds: which task a run belonged to, how it ended, what it cost on both sides, and what reviews found. It only knows what you record, so it is empty until you feed it.
+
+| Question | Tool | What to do |
+|---|---|---|
+| Where are my Claude tokens going? | baseline | Run it over 14 days ([Workflow baseline](#workflow-baseline)). Read the `out:` split and `tool args by tool` rows. |
+| Did a workflow change help? | baseline | Run it over a window of the same length before and after the change, and compare. |
+| Which turn of a session was expensive? | `report` | Turn on [Claude usage](#claude-usage) first, then run `report` with the session ID shown beside each prompt. |
+| What did a task cost in Claude and Codex? | `usage` | Name the `claude session` and `codex thread` in each `Runs:` line, then run `usage` on the task file. |
+| What kind of problems do reviews catch, and why? | `finding` | Record each finding when it is decided, and add the root cause once it's known. |
+| How often does the first pass succeed? | `import` | Fill the Packet `First pass:` values, then import the task file. |
+
+### Reading the baseline
+
+- **Thinking is the largest share of output:** use lower effort or a cheaper model for routine steps, such as dispatching, recording and applying agreed fixes.
+- **Bash or Write lead the tool arguments:** Claude is writing long inline scripts, prompts or whole files. Prefer edits, and keep reusable scripts in files.
+- **Per-session input is high:** every turn re-sends the whole context, so long sessions cost the most. Start a new session per task step, or compact at phase boundaries.
+- **Many jobs past the review cap, blocked relaunches or duplicates:** Codex runs are being wasted. Run with `--chains` to see which review chains ran long.
+
+The figures are estimates. Job kinds are guessed from each prompt's opening words, and the thinking split sizes visible text at about 4 characters per token. Look for large differences, not a few percent.
+
+### Getting value from the event log
+
+- **Record as you go.** Add the `Runs:` line when a run ends and the finding when its disposition is decided. Records written days later miss details, and a missing record leaves a gap no tool can fill.
+- **Put identifiers in `Runs:` lines.** Without `claude session` or `codex thread`, `usage` can't attach token counts to the run.
+- **Run `usage` soon after a task.** It snapshots the session logs, and Claude Code and Codex delete old logs over time. A snapshot taken before that keeps the numbers.
+- **Keep findings short and categorized.** Use the fixed `--category` and `--severity` values, so findings can be counted across tasks. Write the root cause as a cause, not a symptom.
+- **Collect Claude usage only while you need it.** Turn it on to investigate expensive turns, then `prune` or `disable`.
+
+Count findings by category from the log:
+
+```sh
+node -e "const c={};for(const l of require('fs').readFileSync('telemetry/.local/events.jsonl','utf8').split('\n'))if(l){const e=JSON.parse(l);if(e.event_type==='finding_recorded')c[e.category]=(c[e.category]??0)+1}console.log(c)"
+```
+
 ## What it records
 
 One JSON object per line. Every event has `schema_version`, `event_id`, `timestamp`, `event_type`, `project` and `task_id`. Usage events (Phase 2) name their kind in `type` instead of `event_type`, and a `usage_recorded` event has no `task_id`, because one session or thread can serve several tasks.
@@ -65,7 +104,7 @@ node telemetry/telemetry.mjs usage tasks/<task>.md [more task files] [--log <fil
   [--sidecars <dir>] [--codex-sessions <dir>] [--codex-home <dir>]
 ```
 
-`usage` first imports the files as `import` does, so it works on an empty log. Then it reads the identifiers at the start of each `Runs:` evidence field ([format](../plugins/task/references/workflow-contract.md#runs)):
+`usage` first imports the files as `import` does, so it works on an empty log. Then it reads the provider identifiers at the start of each optional `Runs:` evidence field. The [task record format](../plugins/task/references/workflow-contract.md#runs) allows entries without identifiers. The [launcher integration](../plugins/codex-collaborator/skills/codex-collaborator/references/codex-integration.md#run-references) documents where to obtain the supported identifiers below.
 
 - `codex thread <id>`: the Codex session log `~/.codex/sessions/**/rollout-*-<id>.jsonl` (`$CODEX_HOME` when set).
 - `claude session <id>`, optionally `agent <agent-id>`: the request files the Claude module wrote for that session ([Claude usage](#claude-usage)).
@@ -81,7 +120,12 @@ Each run gets one `usage_link` per identifier, or one unkeyed link with a reason
 
 ## Claude usage
 
-Collection is off until you turn it on. While it is on, the `codex-collaborator` plugin writes one small file per model request to `~/.claude/telemetry/sessions/<session-id>/`: session, agent, turn, index, model, effort and the request's token counts. It never writes prompts, answers or tool content. It also adds `telemetry: claude session <id>` beside each prompt, so the launcher can write that identifier in `Runs:` lines.
+Collection is off until you turn it on. While it is on, the Claude capture hook
+packaged with `codex-collaborator` writes one small file per model request to
+`~/.claude/telemetry/sessions/<session-id>/` with session, agent, turn, index,
+model, effort and the request's token counts. It writes usage metadata only.
+It also adds `telemetry: claude session <id>` to the prompt context so the
+launcher can record the identifier. The telemetry CLI reads these files later.
 
 ```sh
 node telemetry/telemetry.mjs enable                          # create the folder, owner-only
@@ -108,6 +152,21 @@ Prints one row per turn of a session from its request files: requests, agents, i
 - A large `max_output`: generated text, such as a script that rewrote a file instead of an edit.
 
 The [Context economy](../plugins/task/references/workflow-contract.md#context-economy) rules in the task workflow address these. To see which tool call a request index made, look at that session's transcript yourself; the report never reads transcripts.
+
+## Workflow baseline
+
+`workflow-baseline.mjs` measures the Claude + Codex workflow straight from the local session logs (`~/.claude/projects` and `~/.codex/sessions`), independent of the event log. Run it over the same length of window before and after a workflow change, so both numbers come from one method. It reads only and prints counts: no prompts, paths or identifiers.
+
+```sh
+node telemetry/workflow-baseline.mjs --since 2026-12-04 --until 2026-12-19 [--chains] [--json]
+```
+
+- **Codex jobs** are the rollouts Claude Code started. Their kind comes from keywords at the start of the prompt.
+- **Jobs past review cap** counts read-only review, recheck and audit jobs beyond the second in one chain. A chain is jobs on one task or plan file, or on one checkout when the prompt names no file, no more than 30 minutes apart. Unrelated reviews in one repository can merge into one chain, so check them with `--chains`.
+- **Blocked then relaunched** counts write jobs that ended `Outcome: blocked` with no files changed and were followed within 10 minutes by another job in the same checkout.
+- **Duplicate prompts** counts identical prompts in one checkout within 10 minutes.
+- **Claude output split** divides each response's `output_tokens` into thinking, visible text and tool-call arguments (by tool). Transcripts redact thinking, so visible blocks are sized at about 4 characters per token, and thinking gets whatever they can't explain. Treat it as an estimate.
+- **Claude input** is fresh, cache-read and cache-write tokens summed over every request. Per-session quartiles show how they grow with turns and context size.
 
 ## Tests
 

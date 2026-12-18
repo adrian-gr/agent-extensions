@@ -48,8 +48,9 @@ changes that cannot be attributed.
 
 ## Review snapshot
 
-For a committed review, use the resolved Base and Candidate in the
-[Committed review](workflow-contract.md#committed-review) contract. Keep live task-record inputs identified separately.
+For a committed review, use the resolved Base and Candidate supplied by the
+launcher. For recorded tasks, follow the selected phase's rules for choosing
+that pair and identify live task-record inputs separately.
 
 For explicitly requested work-in-progress review, run
 `node "<skill directory>/scripts/review-snapshot.mjs" "<recorded worktree>"`

@@ -58,7 +58,7 @@ async function record($: EngineInterface, e: TurnStepInput, result: TurnStepResu
 }
 
 // The session ID beside each prompt lets the launcher write `claude session <id>` in Runs lines.
-// A plugin registers `prompt.submit` once, so the band's hook calls this (DEC-8). It never throws.
+// The plugin entry adds this to the prompt context when capture is enabled.
 export async function telemetryLine($: EngineInterface): Promise<string | undefined> {
   try {
     const dir = await sessionsDir($)

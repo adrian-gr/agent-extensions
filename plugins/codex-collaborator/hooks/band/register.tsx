@@ -7,7 +7,6 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import { telemetryLine } from '../telemetry/register'
 import type { Band, CodexModel, Mode } from './types'
 
 const MODES: Mode[] = ['auto', 'lightweight', 'standard', 'controlled']
@@ -17,7 +16,13 @@ const BANNED = /astra/i
 
 const EMPTY: Band = { on: true, mode: 'auto', model: DEFAULT, effort: DEFAULT, models: [] }
 const band = atom({ plugin: 'codex-collaborator', key: 'band' } as const, EMPTY)
-const load = async ($: EngineInterface): Promise<Band> => ({ ...EMPTY, ...(await read($, band)) })
+async function load($: EngineInterface): Promise<Band> {
+  return { ...EMPTY, ...(await read($, band)) }
+}
+
+export async function bandPromptContext($: EngineInterface): Promise<string> {
+  return bandContext(await load($))
+}
 
 // shortcut: the efforts codex-companion accepts (normalizeReasoningEffort), in rising order;
 // models_cache.json also lists max/ultra, which the companion rejects. Update when the companion does.
@@ -117,14 +122,6 @@ export const register: Register = (on, _options) => {
     const r = await next(e)
     const b = await load($)
     return { text: b.on ? r.text + settingsText(b) : settingsText(b) }
-  }).catch(($, e, next) => next(e))
-
-  // Carry values without routing unrelated prompts through the skill. The telemetry session line
-  // rides here too: a plugin registers prompt.submit once (DEC-8).
-  on('prompt.submit', async ($, e, next) => {
-    const b = await load($)
-    const telemetry = await telemetryLine($)
-    return next({ ...e, context: [...(e.context ?? []), bandContext(b), ...(telemetry ? [telemetry] : [])] })
   }).catch(($, e, next) => next(e))
 
   // At dispatch, not skill load: a band change mid-chat reaches the next Codex job.

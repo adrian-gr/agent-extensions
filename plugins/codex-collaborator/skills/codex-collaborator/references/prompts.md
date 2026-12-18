@@ -10,7 +10,7 @@ Checkout: <root, branch, exact HEAD>. Verify all three before proceeding. Stop o
 Subject: <task and section or standalone handoff; planned files or reviewed identity>
 Inputs: <applicable instructions, approved plan/Candidate, relevant policy and evidence>
 Checks: <resolved commands and working directories or none named>
-State: <applicable workflow state; see workflow-contract.md#states>. Return only the terminal report.
+State: <applicable state from the phase instructions or standalone handoff>. Return only the terminal report.
 Evidence: actual checks, revisions and exit statuses; changed paths or review
 coverage; any unresolved decision, failure or missing prerequisite. Leave Runs
 to the launcher.
@@ -20,7 +20,7 @@ For Codex, write the envelope and insert to the prompt file. Use `--fresh` for f
 
 ## Investigation
 
-Trace the requested acceptance criteria to existing code, tests, reusable patterns and gaps. Return affected paths and symbols, test prerequisites and blocking decisions for the plan owner. Use the record's Handoff first.
+Trace the requested acceptance criteria to existing code, tests, reusable patterns and gaps. Return affected paths and symbols, test prerequisites and blocking decisions for the plan owner. Follow the selected phase's record and read order.
 
 ## Plan audit
 
@@ -28,7 +28,7 @@ Independently compare the named plan revision, acceptance criteria and applicabl
 
 ## Implementation
 
-Implement the named authorized slice, respecting scope, the approved revision and [Write preflight](workflow-contract.md#write-preflight-and-resume). Include the fast and required commands from [Verify](workflow-contract.md#verify), and the applicable retry rules and prior attempts. Stop on changed scope, new risk or approval mismatch. Link first-pass verification evidence under [Runs](workflow-contract.md#runs) when applicable. Return the actual SHA and check evidence, including pending CI or unknown. Update only authorized phase fields.
+Implement the named authorized slice. Apply the phase's write preflight, checks and retry rules, with the supplied attempt history. Stop on changed scope, new risk or approval mismatch. Return actual revisions and check evidence, including the first required result and any pending CI. Update only authorized phase fields.
 
 ### UI handoff
 
@@ -38,7 +38,8 @@ Codex implements the spec, preserves logic, navigation, state and accessibility,
 
 ## Review and recheck
 
-Read-only. Apply [Committed review](workflow-contract.md#committed-review).
+Read-only. For a recorded task, follow the selected review phase and return its
+required document. Use the pinned subject from the launcher.
 Read the spec and acceptance criteria, then the pinned Base and Candidate
 (or requested [snapshot](evidence.md#review-snapshot)), machine evidence,
 repository and applicable rules. Read the author's Handoff and Packet last.
@@ -58,7 +59,10 @@ End with `Coverage: <what you read>`. No praise or summary.
 
 ## Corrections
 
-Use the authorized review, scope and preflight. Apply [Finding dispositions](workflow-contract.md#finding-dispositions) and record one outcome per original ID with evidence or next action. Preserve Reviewed and Candidate, even when equal. Include affected checks and prior attempts. Keep a valid out-of-scope Blocker blocked with an owner. Return changed files, verification and dispositions.
+Use the authorized review, scope and preflight. Follow the review-fixes phase
+for recorded tasks. Return one disposition per original finding with its
+evidence or next action, the Reviewed and Candidate revisions, changed files,
+affected checks and attempts.
 
 ## Recovery
 

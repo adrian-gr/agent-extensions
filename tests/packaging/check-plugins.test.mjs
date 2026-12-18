@@ -16,7 +16,7 @@ function scratch(t) {
   return root;
 }
 
-test('staged catalogs and packages reject broken paths, anchors, versions and stale policy', t => {
+test('staged catalogs and packages reject broken paths, anchors and versions', t => {
   const root = scratch(t);
   for (const directory of ['plugins', '.agents', '.claude-plugin']) {
     cpSync(join(source, directory), join(root, directory), { recursive: true });
@@ -35,8 +35,9 @@ test('staged catalogs and packages reject broken paths, anchors, versions and st
     text => text.replace('#handoff-block', '#missing-anchor'), /Missing anchor/);
   mutate('.claude-plugin/marketplace.json', text => text.replace(/"version": "[^"]+"/, '"version": "0.0.0"'),
     /Catalog version mismatch/);
-  mutate('plugins/codex-collaborator/skills/codex-collaborator/references/workflow-contract.md',
-    text => text + '\nchanged\n', /Stale collaborator workflow contract/);
+  mutate('plugins/codex-collaborator/skills/codex-collaborator/SKILL.md',
+    text => text.replace('references/codex-integration.md', '../../../task/references/workflow-contract.md'),
+    /Missing packaged link/);
 });
 
 test('manual skill-only install resolves the shared task contract outside skills', t => {
