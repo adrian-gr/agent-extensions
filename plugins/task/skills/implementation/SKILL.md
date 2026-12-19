@@ -98,8 +98,8 @@ For any lane, read prior attempts and apply the [Retry budget](../../references/
   - `Implemented`: the completion condition holds and the required automated checks pass.
   - `Verified`: every check required for Verified has passed, manual checks included.
   - `Blocked`: give the reason.
-- **Step Results:** one `Step N — Outcome` summary, using the template's four fields and starting with `Base: <sha> · Candidate: <sha>`. Check the summary and any attempt history before the record commit. If the outcome changes, update that summary; don't add a second one. Use tool history for usage. If it lacks run counts, the launcher records one `Runs:` line per invocation, with `all` once for the whole invocation ([Runs](../../references/workflow-contract.md#runs)).
-  At the final Candidate, write the [Packet](../../references/workflow-contract.md#packet) here. Use the record's verification evidence and current review status, and get `Usage:` from tool reports or the Runs fallback.
+- **Step Results:** one `Step N — Outcome` summary, using the template's four fields and starting with `Base: <sha> · Candidate: <sha>`. Check the summary and any attempt history before the record commit. If the outcome changes, update that summary; don't add a second one.
+  At the final Candidate, write the [Packet](../../references/workflow-contract.md#packet) here. Use the record's verification evidence and current review status.
 - **Handoff:** update the block in the record commit, including on `Blocked`. Link Remaining Work from it. At the retry stop, the implementer records the
   reproducer, expected vs actual and attempts in Handoff Next and Remaining Work.
   The launching session or developer dispatches read-only diagnosis.
@@ -117,7 +117,7 @@ Each finished step ends in two commits on the task branch. Running this skill au
 - **Paths:** name the paths explicitly: `git add -- <new files>`, then `git commit -m "<message>" -- <paths>`. This commits only those paths, even when other files are staged. Never use `git add -A` or `git add .`.
 - **Check:** after each commit, confirm with `git show --stat HEAD` that it holds only what it should.
 
-1. **Code commit:** the step's code and tests, nothing else, with a message like `<task-slug>: step N — <outcome>`. Run the available required checks described in ground rule 6 at that commit. If another uncommitted change could affect a check's result, name it in that check's entry. Use [Verify](../../references/workflow-contract.md#verify) after a correction. Keep first-pass evidence as described in [Runs](../../references/workflow-contract.md#runs). The last code commit is the **Candidate**, and every check names the commit it ran at.
+1. **Code commit:** the step's code and tests, nothing else, with a message like `<task-slug>: step N — <outcome>`. Run the available required checks described in ground rule 6 at that commit. If another uncommitted change could affect a check's result, name it in that check's entry. Use [Verify](../../references/workflow-contract.md#verify) after a correction. Keep first-pass evidence as described in [Packet](../../references/workflow-contract.md#packet). The last code commit is the **Candidate**, and every check names the commit it ran at.
 2. **Record commit:** only the task file, with `<task-slug>: step N record`.
 
 Keep Candidate on the last code commit across record-only changes. Confirm evidence is still applicable under [Verify](../../references/workflow-contract.md#verify).

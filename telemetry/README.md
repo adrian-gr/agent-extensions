@@ -1,161 +1,69 @@
-# Workflow telemetry (Phases 1 and 2)
+# Workflow telemetry
 
-A local, offline tool that turns task records into a machine-readable event log. It covers Phases 1 and 2 of the [telemetry design](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md). Task files stay the human-readable source. The log is derived from them, and you never edit it by hand.
+Measures what the Claude + Codex workflow costs and what goes wrong, following the [telemetry design](../workflow-improvements/AI_WORKFLOW_TELEMETRY_AND_CONTINUOUS_IMPROVEMENT.md).
 
-## Use cases
+Nothing is recorded during the work: skills and task files carry no run records. `telemetry.mjs` derives one row per agent run from logs Claude Code and Codex already keep ([sources](providers.md)) and stores the rows in a directory you choose, outside any repository.
 
-This folder has two tools that answer different questions:
+## Setup
 
-- **`workflow-baseline.mjs`** reads the Claude Code and Codex session logs already on your machine. It needs no setup and gives totals over a date window: how the workflow behaves and where tokens go.
-- **`telemetry.mjs`** builds an event log from your task files. It gives you what no session log holds: which task a run belonged to, how it ended, what it cost on both sides, and what reviews found. It only knows what you record, so it is empty until you feed it.
-
-| Question | Tool | What to do |
-|---|---|---|
-| Where are my Claude tokens going? | baseline | Run it over 14 days ([Workflow baseline](#workflow-baseline)). Read the `out:` split and `tool args by tool` rows. |
-| Did a workflow change help? | baseline | Run it over a window of the same length before and after the change, and compare. |
-| Which turn of a session was expensive? | `report` | Turn on [Claude usage](#claude-usage) first, then run `report` with the session ID shown beside each prompt. |
-| What did a task cost in Claude and Codex? | `usage` | Name the `claude session` and `codex thread` in each `Runs:` line, then run `usage` on the task file. |
-| What kind of problems do reviews catch, and why? | `finding` | Record each finding when it is decided, and add the root cause once it's known. |
-| How often does the first pass succeed? | `import` | Fill the Packet `First pass:` values, then import the task file. |
-
-### Reading the baseline
-
-- **Thinking is the largest share of output:** use lower effort or a cheaper model for routine steps, such as dispatching, recording and applying agreed fixes.
-- **Bash or Write lead the tool arguments:** Claude is writing long inline scripts, prompts or whole files. Prefer edits, and keep reusable scripts in files.
-- **Per-session input is high:** every turn re-sends the whole context, so long sessions cost the most. Start a new session per task step, or compact at phase boundaries.
-- **Many jobs past the review cap, blocked relaunches or duplicates:** Codex runs are being wasted. Run with `--chains` to see which review chains ran long.
-
-The figures are estimates. Job kinds are guessed from each prompt's opening words, and the thinking split sizes visible text at about 4 characters per token. Look for large differences, not a few percent.
-
-### Getting value from the event log
-
-- **Record as you go.** Add the `Runs:` line when a run ends and the finding when its disposition is decided. Records written days later miss details, and a missing record leaves a gap no tool can fill.
-- **Put identifiers in `Runs:` lines.** Without `claude session` or `codex thread`, `usage` can't attach token counts to the run.
-- **Run `usage` soon after a task.** It snapshots the session logs, and Claude Code and Codex delete old logs over time. A snapshot taken before that keeps the numbers.
-- **Keep findings short and categorized.** Use the fixed `--category` and `--severity` values, so findings can be counted across tasks. Write the root cause as a cause, not a symptom.
-- **Collect Claude usage only while you need it.** Turn it on to investigate expensive turns, then `prune` or `disable`.
-
-Count findings by category from the log:
+Once, pick a directory outside any repository. The tool creates it so that only you can read it:
 
 ```sh
-node -e "const c={};for(const l of require('fs').readFileSync('telemetry/.local/events.jsonl','utf8').split('\n'))if(l){const e=JSON.parse(l);if(e.event_type==='finding_recorded')c[e.category]=(c[e.category]??0)+1}console.log(c)"
+node telemetry/telemetry.mjs config --dir ~/agent-telemetry
 ```
 
-## What it records
-
-One JSON object per line. Every event has `schema_version`, `event_id`, `timestamp`, `event_type`, `project` and `task_id`. Usage events (Phase 2) name their kind in `type` instead of `event_type`, and a `usage_recorded` event has no `task_id`, because one session or thread can serve several tasks.
-
-| Event | Source | Extra fields |
-|---|---|---|
-| `run_recorded` | Each line of a `Runs:` block ([format](../plugins/task/references/workflow-contract.md#runs)) | `stage`, `vendor`, `model`, `effort`, `outcome`, `evidence_ref`, `usage_source` (always `none` in Phase 1) |
-| `first_pass_recorded` | The Packet `First pass:` values ([format](../plugins/task/references/workflow-contract.md#packet)) | `first_pass_verify`, `first_pass_review` |
-| `finding_recorded` | The `finding` command | `finding_id`, `lane`, `phase`, `category`, `severity`, `problem`, `disposition` |
-| `finding_updated` | The `finding --id` command | `finding_id`, and `disposition` or `root_cause` with `root_cause_status` |
-| `usage_link` | The `usage` command: one per identifier a run names | `run_event_id`, `key` (`claude:<session>` or `codex:<thread>`, or `null`), `agent`, `reason` (`no_identifier`, `invalid_identifier` or `null`) |
-| `usage_recorded` | The `usage` command: a snapshot of one key | `key`, `previous_event_id`, `provider`, `rows` (Claude: one per agent), `totals`, `models`, `coverage`, `missing`, `reason` |
-
-- Values that are `unknown` or absent are stored as `null`, never `0`.
-- Token counts come only from the `usage` command, as each provider reports them ([what they mean](providers.md)). No cost figures are recorded.
-- The Packet `Usage:` line is not imported, because it summarizes the same runs as `Runs:`.
-- Nothing else is stored: no prompts, transcripts, code or environment values.
-
-## Where the log lives
-
-By default each repository keeps its own log at `telemetry/.local/events.jsonl` under its root: the root of the task file's repository for `import`, and of the working directory's for `finding`. The tool refuses to write there unless Git ignores that path, so add `telemetry/.local/` to the repository's `.gitignore` first. This repository ignores it in `telemetry/.gitignore`. Pass `--log <file>` to write somewhere else, and keep that location out of Git yourself.
+On Windows PowerShell, write `$HOME\agent-telemetry`: PowerShell doesn't expand `~` for `node`. The setting is saved in `~/.agent-telemetry.json`. `config` alone prints it.
 
 ## Commands
 
-Run these from inside a Git repository.
-
 ```sh
-node telemetry/telemetry.mjs import tasks/<task>.md [more task files] [--log <file>]
-```
-
-- The task ID is the file's path from its repository root, and the project is that repository's folder name.
-- Importing the same file again adds nothing.
-- A line that doesn't match the format is reported as `path:line: …` and skipped, and the other lines are still imported. An empty `-` bullet counts as such a line.
-- Only the `First pass:` values on the `Usage:` line inside a `## Packet` section are imported.
-- An evidence field that contains a URL, whether bare, a Markdown link or an `<…>` autolink, is stored as that URL's scheme, host and path only. Credentials, query strings, fragments and link text are dropped.
-- Lines inside code fences (```` ``` ```` or `~~~`) are examples, not records, and are never imported.
-
-```sh
-node telemetry/telemetry.mjs finding --task tasks/<task>.md --lane standard --phase review \
-  --category verification --severity major --problem "Short description" --disposition open
+node telemetry/telemetry.mjs collect [--since 2026-12-01]
+node telemetry/telemetry.mjs report [--task tasks/<task>.md] [--since 2026-12-01] [--until 2026-12-20] [--by <column>]
+node telemetry/telemetry.mjs export [--out <dir>]
+node telemetry/telemetry.mjs finding --task tasks/<task>.md --phase review --category verification \
+  --severity major --problem "Short description" --disposition open [--found-by codex] [--project <name>]
 node telemetry/telemetry.mjs finding --id <finding-id> --disposition fixed
 node telemetry/telemetry.mjs finding --id <finding-id> --root-cause "Short cause" --root-cause-status confirmed
 ```
 
-| Option | Allowed values |
+- **`collect`** reads the logs and appends new or changed runs to `runs.jsonl`. Running it again adds nothing. A session that grew since is appended again, and the latest row per `run_id` wins. Run it after a task, or weekly: Claude Code deletes transcripts after 30 days by default, and the Codex plugin prunes its job list sooner.
+- **`report`** prints Markdown tables: by task, by phase (with each phase's share of the vendor's output), by model and effort, repeated runs, and findings. Every table has run counts, how many runs have complete usage, and medians. `--by workflow_version` compares plugin versions for a before/after experiment; a pair of date windows does the same for changes outside the plugins.
+- **`export`** writes `runs.csv` and `findings.csv`, one row per run or finding with the columns below, for a spreadsheet, pandas or an AI analysis session.
+- **`finding`** records a review finding or workflow problem in `findings.jsonl`. Updates append a row with the same `finding_id`.
+
+## Run columns
+
+| Column | Meaning |
 |---|---|
-| `--lane` | `lightweight`, `standard`, `controlled` |
-| `--category` | `definition`, `investigation`, `implementation`, `verification`, `architecture-security`, `review`, `context-skills`, `orchestration`, `environment-tooling` |
-| `--severity` | `blocker`, `major`, `minor`, `nit` |
-| `--disposition` | `open`, `fixed`, `disputed`, `deferred` |
-| `--root-cause-status` | `hypothesis`, `confirmed` |
+| `run_id` | `claude:<session>:<n>` for the n-th skill invocation, `claude:<session>:main` for work no skill made, `claude:<session>:agent-<id>` for a subagent, `codex:<thread>` for a Codex job |
+| `parent_run_id` | The run that started this one: a subagent's skill run, or a Codex job's Claude run while job state still exists |
+| `project` | Folder name of the working directory |
+| `task_id`, `step` | Task file path and step (`step 2`, `all`, `final`, `recheck`) from the skill arguments or Codex prompt |
+| `lane` | `Lane:` line of the task file, read at collect time |
+| `phase`, `skill` | `definition`, `investigation`, `implementation`, `review`, `review-fixes`, `audit`, `recheck`, `diagnosis`, `subagent`; the skill or agent type |
+| `attempt` | n-th run of the same task, phase, step and vendor: values above 1 are retries or corrections. Computed by `report` and `export` |
+| `workflow_version` | `<plugin>@<version>` of the skill that ran; a Codex job inherits its parent's |
+| `claude_code_version`, `vendor`, `model`, `effort` | Settings that ran. Several models or efforts in one run are joined with `+` |
+| `started_at`, `ended_at`, `duration_s` | First and last request; seconds between them |
+| `outcome` | Codex: job status or `completed` / `aborted`. Claude: empty, as transcripts don't record one |
+| `input_tokens`, `cache_read_tokens`, `cache_write_tokens`, `output_tokens`, `reasoning_tokens` | Non-overlapping counters ([meaning](providers.md)); `reasoning_tokens` is part of `output_tokens`. Never add Claude and Codex rows |
+| `requests` | Model requests (Claude only) |
+| `source`, `coverage` | `claude-transcript` or `codex-rollout`; `complete`, `partial` or `missing` usage |
 
-- `--problem` and `--root-cause` must not be blank and are limited to 200 characters. Keep them sanitized: no secrets, code or quotes from transcripts.
-- A rejected finding writes nothing.
-- Each later event for a finding is appended to the log, and earlier events are never changed.
+Finding columns: `finding_id`, `recorded_at`, `project`, `task_id`, `phase`, `category` (`definition`, `investigation`, `implementation`, `verification`, `architecture-security`, `review`, `context-skills`, `orchestration`, `environment-tooling`), `severity` (`blocker`, `major`, `minor`, `nit`), `problem`, `found_by_vendor` (`claude`, `codex`, `human`), `disposition` (`open`, `fixed`, `disputed`, `deferred`), `root_cause`, `root_cause_status` (`hypothesis`, `confirmed`). Text fields are at most 200 characters: no secrets, code or transcript quotes.
 
-### Usage
+Unknown values are empty (`null`), never 0. Nothing else is stored: no prompts, skill arguments, transcripts or code.
 
-```sh
-node telemetry/telemetry.mjs usage tasks/<task>.md [more task files] [--log <file>]
-  [--sidecars <dir>] [--codex-sessions <dir>] [--codex-home <dir>]
-```
+## Reading the results
 
-`usage` first imports the files as `import` does, so it works on an empty log. Then it reads the provider identifiers at the start of each optional `Runs:` evidence field. The [task record format](../plugins/task/references/workflow-contract.md#runs) allows entries without identifiers. The [launcher integration](../plugins/codex-collaborator/skills/codex-collaborator/references/codex-integration.md#run-references) documents where to obtain the supported identifiers below.
-
-- `codex thread <id>`: the Codex session log `~/.codex/sessions/**/rollout-*-<id>.jsonl` (`$CODEX_HOME` when set).
-- `claude session <id>`, optionally `agent <agent-id>`: the request files the Claude module wrote for that session ([Claude usage](#claude-usage)).
-
-Each run gets one `usage_link` per identifier, or one unkeyed link with a reason. Each named session or thread gets a `usage_recorded` snapshot when it differs from that key's latest one.
-
-- A key is counted once, whatever number of runs or tasks name it. A key named by more than one link is *shared*; that is worked out from every link in the log, not stored.
-- **The latest snapshot per key wins.** Superseded snapshots stay in the log as history and are excluded from totals. A key whose source disappears and comes back becomes current again.
-- A counter nobody reported is `null` with a reason in `missing`, never `0`. A source that can't be used gives all counters `null` and one `reason`: `not_found`, `ambiguous`, `id_mismatch` or `unreadable`. A missing log may have expired: Codex states no retention, so that is `not_found` too.
-- Identifiers are checked before use. One malformed identifier drops the run's whole evidence field, in `import` too.
-- The log and its folder must be the owner's alone. `usage` refuses an existing log or log folder that others can read (`permissive_acl` on Windows, `permissive_mode` elsewhere), and warns about a request folder that others can read. A log folder the tool creates is made owner-only. `import` keeps its Phase 1 behavior and does not refuse.
-- From JavaScript, `summarize(events)` gives the current snapshot per key and the total over distinct keys.
-
-## Claude usage
-
-Collection is off until you turn it on. While it is on, the Claude capture hook
-packaged with `codex-collaborator` writes one small file per model request to
-`~/.claude/telemetry/sessions/<session-id>/` with session, agent, turn, index,
-model, effort and the request's token counts. It writes usage metadata only.
-It also adds `telemetry: claude session <id>` to the prompt context so the
-launcher can record the identifier. The telemetry CLI reads these files later.
-
-```sh
-node telemetry/telemetry.mjs enable                          # create the folder, owner-only
-node telemetry/telemetry.mjs prune --older-than 30           # remove request files older than 30 days
-node telemetry/telemetry.mjs disable                         # stop collecting and delete all request files
-```
-
-- `enable` makes the folder owner-only, which every file in it inherits. On Windows it removes inherited access and grants only you, SYSTEM and Administrators. Don't create the folder by hand.
-- Nothing is pruned automatically. `prune` removes only request files and their leftover temporary files (`<session>/<hash>.json`, `<hash>.json.<suffix>.tmp`) older than the given days, and nothing else. It stops without removing anything if the folder holds a link.
-- `enable`, `disable` and `prune` refuse a folder that is a link, or that sits under a link inside your home or temp folder.
-- Claude usage is always `coverage: unverified`: a write that failed leaves no file, and nothing afterwards can tell. A failed write never changes the session; it adds one line to the debug log.
-- Pass `--dir <dir>` to any of the three to use another folder.
-
-### Per-turn report
-
-```sh
-node telemetry/telemetry.mjs report --session <session-id> [--sidecars <dir>]
-```
-
-Prints one row per turn of a session from its request files: requests, agents, input, output, cache read and cache write tokens, the peak context of one request, and the request (`agent#index`) with the largest cache write and the largest output. It reads only; nothing is written to the log. Use it to find where a turn spent tokens:
-
-- Many requests in one turn: reads or checks that could have been batched or chained.
-- A large `max_write`: a big file or skill entered the context at that request.
-- A large `max_output`: generated text, such as a script that rewrote a file instead of an edit.
-
-The [Context economy](../plugins/task/references/workflow-contract.md#context-economy) rules in the task workflow address these. To see which tool call a request index made, look at that session's transcript yourself; the report never reads transcripts.
+- **Most of the output sits in `main` runs:** work happens outside the task skills, so per-phase numbers miss it. Start task work with the phase command.
+- **High `cache_read` per run:** long sessions re-send their context with every request. Start a fresh session per task step.
+- **Many runs with `attempt > 1`:** retries and corrections. Group findings by category to see what caused them.
+- **Review and audit phases with a large share and no findings:** a candidate for a lighter review trigger, but a risk-triggered review can be worth it even when it finds nothing (design §5).
 
 ## Workflow baseline
 
-`workflow-baseline.mjs` measures the Claude + Codex workflow straight from the local session logs (`~/.claude/projects` and `~/.codex/sessions`), independent of the event log. Run it over the same length of window before and after a workflow change, so both numbers come from one method. It reads only and prints counts: no prompts, paths or identifiers.
+`workflow-baseline.mjs` gives totals over a date window straight from the session logs, with no setup: Codex job kinds, review chains past the cap, blocked relaunches, duplicate prompts, and how Claude output splits into thinking, text and tool arguments. It reads only and prints counts.
 
 ```sh
 node telemetry/workflow-baseline.mjs --since 2026-12-04 --until 2026-12-19 [--chains] [--json]
@@ -174,6 +82,6 @@ node telemetry/workflow-baseline.mjs --since 2026-12-04 --until 2026-12-19 [--ch
 node --test "tests/telemetry/*.test.mjs"
 ```
 
-## Not yet covered
+## Not covered yet
 
-The following are left for later phases: which run launched a subagent or a Codex thread (usage is per session and per thread, never per run), Codex counter overlap (see [providers](providers.md)), safety for concurrent writers of the derived log, and reports. The design's §9 rollout lists them.
+CI and Git outcomes, Packet first-pass values and developer minutes (design §4.3); Claude run outcomes; the app's own side calls. A Codex job whose job state was pruned has no parent run, though its task link remains.

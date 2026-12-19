@@ -34,6 +34,8 @@ Do not replace these mechanisms or introduce a second manually maintained task r
 
 Preserve the launcher ownership rule: delegated agents report their outcomes; the launching session records the logical run once. A collector imports or enriches that run with actual host-reported usage. If a standalone invocation cannot be linked confidently, mark it unlinked rather than guessing.
 
+> **Decision (2026-12-19):** runs are derived from the host logs, not from task records. In practice agents did not reliably write `Runs:` lines, so the `task` and `codex-collaborator` skills no longer record runs, and the Packet no longer carries usage. `telemetry/telemetry.mjs collect` builds one row per run from Claude Code transcripts (skill invocations, subagents) and Codex rollouts and job state, and stores rows in a directory outside any repository. The task record stays the human-readable source for everything else. See [telemetry/README.md](../telemetry/README.md).
+
 ## 3. Proposed architecture
 
 ```mermaid
@@ -197,7 +199,7 @@ No extra AI call is necessary to generate these events when the existing run rec
 |---|---|
 | Claude Code / Codex host-reported usage and session metadata, if accessible | Token counters, effective settings, agent hierarchy |
 | Launcher/wrapper and supported lifecycle hooks | Run IDs, starts, ends, interruptions, dispatch settings |
-| Existing `Runs:` and Packet | Stages, outcome, review, first-pass evidence |
+| Packet (superseded for runs, see §2) | Review and first-pass evidence |
 | Verification commands and CI | Exit status, elapsed time, tested SHA, failure class |
 | Review records | Findings, severity, disposition, evidence link |
 | Git, PR and issue tracker | Accepted tasks, review wait, rework/reverts within 14 days and escaped defects |
@@ -315,7 +317,7 @@ Record the hypothesis, baseline and changed versions, scope, task set, results, 
 
 ## 10. Recommendation
 
-Start with phases 1–2 and maintain the existing `Runs:`/Packet contract. Collect a baseline while the current workflow is still in use, then apply skill-shortening and other improvements incrementally.
+Start with phases 1–2, deriving runs from host logs (see the §2 decision). Collect a baseline while the current workflow is still in use, then apply skill-shortening and other improvements incrementally.
 
 The feedback system should make the workflow simpler over time: fewer repeated failures, less unnecessary context, better routing decisions and stronger deterministic safeguards. It should not create another layer of process that consumes more AI allowance and developer attention than it saves.
 

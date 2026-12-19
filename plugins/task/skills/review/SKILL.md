@@ -114,8 +114,7 @@ the spec, diff and evidence, as author claims to verify.
 
 The launcher saves the authorized document in the project’s review location
 (default `reviews/<task-slug>-<step-N|final|recheck>.md`). Preserve previous
-reviews under their existing names. For Standard and Controlled use [Runs](../../references/workflow-contract.md#runs)
-for usage and update [Packet](../../references/workflow-contract.md#packet) and
+reviews under their existing names. For Standard and Controlled update [Packet](../../references/workflow-contract.md#packet) and
 Handoff after final review or recheck. Log material findings under
 [Learning](../../references/workflow-contract.md#learning). The reviewer writes nothing.
 

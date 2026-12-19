@@ -67,7 +67,7 @@ This is an optional phase of the task workflow, used when a review has produced 
 ### Phase 3: Verify and record
 
 9. Review your own diff, and fix what you find.
-10. Make the code commit (rule 11). Run the checks required by rule 9 at that commit. Before retrying a failure, read prior attempts in Step Results and apply the [Retry budget](../../references/workflow-contract.md#retry-budget). Record each attempt there and record `Blocked`: retry budget when exhausted. Use no `DEC-x` for this stop. Preserve first-pass evidence under [Runs](../../references/workflow-contract.md#runs). After another fix, verify the affected checks at the new commit.
+10. Make the code commit (rule 11). Run the checks required by rule 9 at that commit. Before retrying a failure, read prior attempts in Step Results and apply the [Retry budget](../../references/workflow-contract.md#retry-budget). Record each attempt there and record `Blocked`: retry budget when exhausted. Use no `DEC-x` for this stop. Preserve first-pass evidence as described in [Packet](../../references/workflow-contract.md#packet). After another fix, verify the affected checks at the new commit.
 11. Update the task record as described below. Run the self-check against the record you are about to commit, fix anything that fails, and make the record commit. Then confirm with `git status` that nothing from the fixes is left over.
 12. Post the report. Then stop.
 
@@ -78,8 +78,8 @@ disposition in the correction report. The fields below are for Standard and
 Controlled.
 
 - **Execution Approach:** only the added authorization line, as in Phase 2, step 6.
-- **Step Results:** one `Review fixes (<review document>) — Outcome` entry. Start it with `Reviewed: <the review's Candidate, or unknown> · Candidate: <your last code commit>`, and name the steps whose code you changed. Then use the template's four fields, preceded by a disposition table with the columns `Finding | Severity | Disposition | Change or evidence`. If the same review is processed again, update this entry; don't add a second one. The launcher uses tool history or the `Runs:` fallback for usage ([Runs](../../references/workflow-contract.md#runs)). If `AGENTS.md` or the template prescribes another place for review findings, use that.
-  Refresh any existing [Packet](../../references/workflow-contract.md#packet) at the new Candidate. Relink current evidence, mark stale evidence and refresh `Usage:` from tool history or the Runs fallback. Leave `Review:` pending for recheck when one is due. For record-only fixes, keep the Candidate and update the affected Packet lines.
+- **Step Results:** one `Review fixes (<review document>) — Outcome` entry. Start it with `Reviewed: <the review's Candidate, or unknown> · Candidate: <your last code commit>`, and name the steps whose code you changed. Then use the template's four fields, preceded by a disposition table with the columns `Finding | Severity | Disposition | Change or evidence`. If the same review is processed again, update this entry; don't add a second one. If `AGENTS.md` or the template prescribes another place for review findings, use that.
+  Refresh any existing [Packet](../../references/workflow-contract.md#packet) at the new Candidate. Relink current evidence, and mark stale evidence. Leave `Review:` pending for recheck when one is due. For record-only fixes, keep the Candidate and update the affected Packet lines.
 - **Handoff:** update the block in the record commit, including on `Blocked`. Link Remaining Work from it. At the retry stop, the implementer records the
   reproducer, expected vs actual and attempts in Handoff Next and Remaining Work.
   The launching session or developer dispatches read-only diagnosis.

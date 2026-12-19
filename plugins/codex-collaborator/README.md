@@ -8,8 +8,6 @@ available to the launcher. That phase owns approvals, verification, the task
 record and closure. Collaborator dispatches it and returns its evidence.
 Standalone planning, handoffs and second opinions use a minimal handoff.
 An explicit work-in-progress review carries its own snapshot identity.
-The [optional run references](skills/codex-collaborator/references/codex-integration.md#run-references)
-let the offline telemetry tool link usage later.
 
 ## Band
 

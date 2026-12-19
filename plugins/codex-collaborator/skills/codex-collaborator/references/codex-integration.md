@@ -91,21 +91,6 @@ User-invoked commands (replace placeholders):
 
 Only cancel an authorized job.
 
-## Run references
-
-When the task workflow calls for a `Runs:` entry, the launcher records it once
-per invocation and reuses it on replay. Start the optional fourth field with
-the references it actually received, separated by `; `, before a job ID or
-evidence link. Use these forms when their sources are available.
-
-- `codex thread <uuid>` from the companion's `Thread ready (<uuid>)` output for
-  that job.
-- `claude session <uuid>` from the `telemetry: claude session <uuid>` prompt
-  context for a Claude run. For a Claude subagent add `agent <agent-id>` from
-  that run's Agent tool record to the same reference.
-
-Omit unavailable identifiers. A missing reference affects usage reporting only.
-
 ## Reviews by Codex
 
 When Claude wrote the code, use the Review insert from `prompts.md` and a fresh
