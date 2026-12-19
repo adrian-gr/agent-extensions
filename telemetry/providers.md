@@ -1,84 +1,70 @@
-# Provider usage: what each source reports
+# Provider sources: what `collect` reads
 
-This note says what the usage counters mean, where they come from and what is
-not known yet. `telemetry.mjs usage` reads these sources. It stores counters
-as the provider reports them and never adds counters that may overlap.
-
-Checked on 2026-12-17 against Claude Code 2.1.347 (its hook types, and the
-request files of real sessions in step 8) and Codex CLI 0.169.0 (`codex
---version`; its session logs of the same day).
+`telemetry.mjs collect` reads logs that Claude Code and Codex already keep. It
+stores counts, settings and identifiers, never message content. Checked on
+2026-12-19 against Claude Code 2.1.352 and Codex CLI rollouts of the same day.
+These formats are internal to each tool and can change with an update.
 
 ## Claude Code
 
-**Source.** The `codex-collaborator` plugin's telemetry module records one file
-per model request from the `turn.step` hook, while collection is on
-(`~/.claude/telemetry/sessions/` exists; see [README](README.md#claude-usage)).
-A file holds the session, the agent (`main` or the subagent's ID), `turnId`,
-`index`, model, effort and the request's `usage`. It holds no prompt, answer or
-tool content.
+**Source.** The transcript `~/.claude/projects/<encoded-cwd>/<session-id>.jsonl`,
+with subagents under `<session-id>/subagents/agent-<id>.jsonl` and their
+`agent-<id>.meta.json` (agent type).
 
-Claude Code's own transcript, `~/.claude/projects/<encoded-cwd>/<session-id>.jsonl`
-with subagents under `<session-id>/subagents/`, holds the same counters per
-assistant message. The importer does not read it: it holds message content.
-Step 1 compared the two (counter fields and message IDs only) and they matched.
-
-**Retention.** Request files stay until you run `prune` or `disable` (DEC-5).
-How long Claude Code keeps its own transcripts is **unknown**: not verified.
-
-**Key.** One Claude session (`claude:<session-id>`), the ID the transcript file
-is named after. Its rows are the main loop and each subagent. A subagent's
-requests carry its agent ID and count in its row only.
-
-| Counter | Meaning (engine type comments) |
+| Field | Used for |
 |---|---|
-| `input_tokens` | Uncached input: the part of the prompt neither read from nor written to the prompt cache. Cached input is **not** inside it. |
-| `cache_read_input_tokens` | Input the prompt cache served. Separate from `input_tokens`. |
-| `cache_creation_input_tokens` | Input the request wrote to the prompt cache. Separate from both above. |
-| `ephemeral_5m_input_tokens`, `ephemeral_1h_input_tokens` | The parts of `cache_creation_input_tokens` written for five minutes and for one hour. Present together or not at all, and never summing past `cache_creation_input_tokens`. Do not add them to it. |
-| `output_tokens` | Tokens generated. |
+| `type: assistant` rows with `message.usage` | One request each, keyed by `message.id` (else `requestId`). A request spans several rows, and a resumed session repeats earlier rows, so each ID counts once across all files. |
+| `attributionSkill` | The skill a request worked for. Requests without it go to the session's `main` run. |
+| `invokedSkill.name` | A skill invocation: one run starts here. |
+| `<command-args>` of a slash command, `Skill` tool `args` | Task path and step. The text is read, never stored. |
+| `Base directory for this skill: …/cache/<marketplace>/<plugin>/<version>/skills/…` | `workflow_version`, as `<plugin>@<version>`. |
+| `effort`, `message.model`, `cwd`, `version` | Settings, project, Claude Code version. |
 
-- A request whose `usage` was `null` (no response, or none reported) is counted
-  in `requests_without_usage` and adds no tokens. A counter no request
-  reported is `null` with reason `not_reported`, not 0.
-- `coverage` is always `unverified`: a write that failed without leaving a file
-  cannot be detected afterwards.
-- A session folder that can't be listed, or a request file in it that can't be
-  read, makes the whole key `unreadable`. A file that reads but isn't a valid
-  request is skipped and counted as invalid.
-- Effort is a level (`low` to `max`) or a number, as the engine allows.
+| Counter | Column | Meaning |
+|---|---|---|
+| `input_tokens` | `input_tokens` | Uncached input; cached input is not inside it. |
+| `cache_read_input_tokens` | `cache_read_tokens` | Input the prompt cache served. |
+| `cache_creation_input_tokens` | `cache_write_tokens` | Input written to the cache. |
+| `output_tokens` | `output_tokens` | Tokens generated, thinking included. |
+| `output_tokens_details.thinking_tokens` | `reasoning_tokens` | The thinking part of `output_tokens`. |
+
+- Not counted: the app's own side calls (prompt hooks, side questions) under
+  `subagents/model-calls/`. The session's `cost-state` total can be higher.
+- **Retention:** Claude Code deletes transcripts after `cleanupPeriodDays`
+  (default 30). Run `collect` before then.
 
 ## Codex CLI
 
-**Source.** The session log `~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<thread-id>.jsonl`
-(`$CODEX_HOME` when set). The thread ID is the one the companion prints as
-`Thread ready (<id>)`, also for background jobs.
+**Source.** The rollout `~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<thread-id>.jsonl`
+(`$CODEX_HOME` when set). Only rollouts whose `session_meta.originator` is
+`Claude Code` are runs of this workflow.
 
 | Record | Used for |
 |---|---|
-| `session_meta.payload.id` | Must equal the thread ID in the file name, else `id_mismatch`. |
-| `turn_context.payload.model`, `.effort` | The ordered `(model, effort)` pairs. A model must be listed in `$CODEX_HOME/models_cache.json`. |
-| `event_msg` with `payload.type: token_count` | `info.total_token_usage` is **cumulative** for the thread: the last one is the total. `last_token_usage` is the latest request and is not summed. |
+| `session_meta.payload` | Thread ID, start time, `cwd` (project and task file). |
+| First user `response_item` message | Phase (`kind()` in `workflow-baseline.mjs`), task path and step. Read, never stored. |
+| `turn_context.payload.model`, `.effort` | Settings. |
+| Last `event_msg` `token_count` `info.total_token_usage` | Totals. The counter is cumulative for the thread: only the last one counts. |
+| `event_msg` `task_complete` / `turn_aborted` | Outcome when job state is gone. |
 
-Counters kept: `input_tokens`, `cached_input_tokens`, `cache_write_input_tokens`,
-`output_tokens`, `reasoning_output_tokens`, `total_tokens`.
+`total_tokens` equals `input_tokens + output_tokens`, so `cached_input_tokens`
+lies inside `input_tokens` and `reasoning_output_tokens` inside
+`output_tokens`. The columns therefore hold `input_tokens − cached_input_tokens`
+as `input_tokens`, `cached_input_tokens` as `cache_read_tokens`, and
+`cache_write_tokens` as `null`.
 
-- **Unknown:** whether `cached_input_tokens` lies inside `input_tokens`, and
-  `reasoning_output_tokens` inside `output_tokens`. `coverage` is `unknown`
-  until this is verified, and no counters are summed.
-- Any other record type is skipped, never stored, and counted in the import
-  summary as an unknown record type. `response_item` and `compacted` are known
-  and hold no usage.
-- Each lookup ends in usage or one reason: `not_found` (no file), `ambiguous`
-  (more than one), `id_mismatch`, `unreadable`.
-- **Retention:** Codex does not state how long session logs are kept. `Runs:`
-  lines carry no date, so a missing log is always `not_found`, never
-  `expired` (developer ruling, 2026-12-17).
+**Job state.** The Codex plugin keeps recent jobs in
+`~/.claude/plugins/data/codex-openai-codex/state/<repo>-<hash>/state.json` and
+`jobs/<job-id>.json`: `threadId`, `sessionId` (the launching Claude session)
+and `status`. While a job is still listed, it gives the run's `parent_run_id`
+and `outcome`. The plugin prunes old jobs, so later runs have no parent.
+
+**Retention:** Codex does not state how long rollouts are kept.
 
 ## Both
 
-- A model or effort outside the recognized values is stored as `null` with
-  reason `unrecognized_value` (model) or `invalid_value` (effort). The
-  counters are still kept.
-- Only the latest snapshot per key counts in totals. A total over several keys
-  sums each counter over distinct keys, so a session named by two runs counts
-  once.
+- A counter nobody reported is `null`, never 0. `coverage` is `complete` when
+  every request reported input and output, `partial` when some didn't, and
+  `missing` when no usage was found.
+- Token columns are per provider. Never add Claude and Codex counts: the units
+  and quotas differ.

@@ -36,7 +36,6 @@ for readiness, direct Bash dispatch and job handling.
    any further dispatch with the main session and within the task's authorization.
 3. Apply the phase's launcher instructions for accepting evidence, saving an
    authorized review, updating the task record and handling a retry or recheck.
-   Where the phase calls for a run entry, use the [observed run references](references/codex-integration.md#run-references).
 
 ## Standalone request
 

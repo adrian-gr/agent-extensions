@@ -12,13 +12,13 @@ const CHAIN_GAP = 30 * MIN; // review jobs on one subject further apart than thi
 const RELAUNCH_GAP = 10 * MIN; // a blocked or duplicate job counts only if the next one follows within this
 const CAP = 2; // the contract allows a review (or audit) and one recheck before developer judgment
 
-const walk = dir => {
+export const walk = dir => {
   try {
     return readdirSync(dir, { withFileTypes: true }).flatMap(e =>
       e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith('.jsonl') ? [join(dir, e.name)] : [])
   } catch { return [] }
 }
-const lines = file => readFileSync(file, 'utf8').split('\n').flatMap(l => { try { return l ? [JSON.parse(l)] : [] } catch { return [] } })
+export const lines = file => readFileSync(file, 'utf8').split('\n').flatMap(l => { try { return l ? [JSON.parse(l)] : [] } catch { return [] } })
 const text = c => typeof c === 'string' ? c : JSON.stringify(c ?? '')
 const quartiles = xs => {
   const a = xs.filter(x => x != null).sort((x, y) => x - y)
@@ -170,6 +170,15 @@ function claude(dir, since, until) {
   return r
 }
 
+const said = (entries, role) => entries.filter(e => e.type === 'response_item' && e.payload?.type === 'message' && e.payload.role === role)
+  .map(e => (e.payload.content ?? []).map(c => c.text ?? '').join(''))
+
+// A rollout's prompt. The first user message can carry AGENTS.md ahead of it, and the rescue route wraps it in <task>.
+export function codexPrompt(entries) {
+  return said(entries, 'user').map(u => u.replace(/^# AGENTS\.md[\s\S]*?<\/INSTRUCTIONS>\s*/, '').replace(/^<task>\s*/, '').trim())
+    .find(u => u && !u.startsWith('<')) ?? ''
+}
+
 function codex(dir, since, until) {
   const jobs = []
   for (const file of walk(dir)) {
@@ -178,12 +187,8 @@ function codex(dir, since, until) {
     if (!(t >= since && t < until)) continue
     const ctx = entries.find(e => e.type === 'turn_context')?.payload ?? {}
     const tokens = entries.filter(e => e.payload?.type === 'token_count' && e.payload.info).at(-1)?.payload
-    const said = role => entries.filter(e => e.type === 'response_item' && e.payload.type === 'message' && e.payload.role === role)
-      .map(e => (e.payload.content ?? []).map(c => c.text ?? '').join(''))
-    // The first user message can carry AGENTS.md ahead of the prompt, and the rescue route wraps it in <task>.
-    const prompt = said('user').map(u => u.replace(/^# AGENTS\.md[\s\S]*?<\/INSTRUCTIONS>\s*/, '').replace(/^<task>\s*/, '').trim())
-      .find(u => u && !u.startsWith('<')) ?? ''
-    const final = said('assistant').at(-1) ?? ''
+    const prompt = codexPrompt(entries)
+    const final = said(entries, 'assistant').at(-1) ?? ''
     const cwd = String(meta.cwd ?? '').replaceAll('\\', '/').toLowerCase()
     jobs.push({ t, cwd, project: basename(cwd), origin: meta.originator, model: ctx.model ?? null, effort: ctx.effort ?? null,
       readOnly: ctx.sandbox_policy?.type === 'read-only', kind: kind(prompt), subject: subject(prompt, cwd),

@@ -127,7 +127,7 @@ task phase entrypoint if available. Otherwise use this contract and the same
 field boundaries. **Lightweight** uses a one-line spec and a one-line result
 with the check and outcome. Record authorization, checkout identity and any
 blocker only as needed for a safe handoff. Skip the full template, Handoff,
-Runs, Packet and separate record commit by default; use one scoped commit
+Packet and separate record commit by default; use one scoped commit
 when authorized. Follow explicit repository requirements.
 
 For Standard and Controlled, definition writes only developer-authored definition fields
@@ -137,8 +137,8 @@ the authorized step, remaining steps or one cycle. Record Base and Candidate,
 actual checks, step status and Remaining Work. Review returns a read-only
 document. Review fixes records Reviewed and Candidate and all finding
 dispositions in Step Results, and invalidates affected evidence. The launcher
-saves authorized review artifacts, refreshes Handoff and Packet and owns any Runs fallback.
-A delegated invocation never appends its own Runs entry. One invocation owns a
+saves authorized review artifacts, refreshes Handoff and Packet.
+One invocation owns a
 phase; an adapter must not start a parallel workflow over the same record.
 
 Without a project task record, keep a transient handoff with objective, scope,
@@ -239,7 +239,7 @@ Files outside plan: none | <path — reason>
 Review triggers: <trigger · evidence> | none
 Review: pending | self | <vendor, model/effort, verdict and evidence link>
 - <finding> → <the plugin's recorded disposition>
-Usage: <vendor model/effort × runs>, … · First pass: verify <yes | no | pending | unavailable>, review <yes | no | n/a> · Human minutes: spec <n> / review <n> / rework <n> | not recorded
+First pass: verify <yes | no | pending | unavailable>, review <yes | no | n/a> · Human minutes: spec <n> / review <n> / rework <n> | not recorded
 
 ### For the human
 - Decisions the spec didn't cover: <list>
@@ -255,32 +255,13 @@ paths, and a Packet that claims current CI evidence for a different PR head. If 
 unavailable, record the gap and keep machine readiness outstanding. Lightweight
 uses its result line as the PR record and follows any required CI gates.
 
-Get usage and first-pass results from tool, review and CI history where
+Get first-pass results from review and CI history where
 available. Use the first attributable required verify result for the first proposed
 Candidate subject and the initial review (full coverage with zero Blockers or Majors).
-Report pending or unavailable evidence as such. Take human minutes from the
+Report pending or unavailable evidence as such. If history cannot retain the
+first required verify result, link or record the check, SHA and outcome before
+retrying. Take human minutes from the
 developer when supplied.
-
-## Runs
-
-Use tool usage reports first. Where they lack run counts, the launcher records
-one line per completed, failed, cancelled or separately resumed invocation,
-including reviews and diagnosis. Workers leave the record to the launcher.
-
-```markdown
-Runs:
-- <stage> · <vendor> <effective model>/<effort> · <outcome> [· <run references or evidence>]
-```
-
-When first recording the run, include available references supplied by the
-launcher integration. Put them first in the optional fourth field, separated by
-`; `, followed by any job ID or evidence link. Omit identifiers you were not
-given. Use `unknown` only for unavailable settings, never for a run identifier.
-
-Record each actual invocation once. Leave ambiguous jobs pending, reuse the
-existing entry for replayed notifications and preserve legacy entries. If
-history cannot retain the first required verify result, link or record the
-check, SHA and outcome before retrying.
 
 ## Learning
 

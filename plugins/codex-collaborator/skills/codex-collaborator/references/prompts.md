@@ -12,8 +12,7 @@ Inputs: <applicable instructions, approved plan/Candidate, relevant policy and e
 Checks: <resolved commands and working directories or none named>
 State: <applicable state from the phase instructions or standalone handoff>. Return only the terminal report.
 Evidence: actual checks, revisions and exit statuses; changed paths or review
-coverage; any unresolved decision, failure or missing prerequisite. Leave Runs
-to the launcher.
+coverage; any unresolved decision, failure or missing prerequisite.
 ```
 
 For Codex, write the envelope and insert to the prompt file. Use `--fresh` for fresh work and required reviews. Add `--write` only to authorized implementation or corrections. Read-only jobs need enforced access. Never resume a read-only thread for writes.

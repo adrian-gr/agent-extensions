@@ -7,7 +7,7 @@ metadata:
 
 # Investigate a defined task
 
-Read [Handoff](../../references/workflow-contract.md#handoff-block), the task contract and relevant repository instructions, selected template, source docs, code and tests. The developer definition and confirmed decisions govern scope. Investigation can edit only its owned fields and Handoff. Only the launcher appends [Runs](../../references/workflow-contract.md#runs). Do not implement or mark acceptance checks complete while investigating.
+Read [Handoff](../../references/workflow-contract.md#handoff-block), the task contract and relevant repository instructions, selected template, source docs, code and tests. The developer definition and confirmed decisions govern scope. Investigation can edit only its owned fields and Handoff. Do not implement or mark acceptance checks complete while investigating.
 
 Trace every AC to its current behavior, paths/symbols, tests and gap. Name patterns to reuse. Baseline only when authorized and read-only. Check that the [Verify](../../references/workflow-contract.md#verify) commands and prerequisites exist. Keep absent checks and unknown behavior visible.
 

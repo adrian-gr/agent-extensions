@@ -29,7 +29,7 @@ A workflow for defining, planning, implementing and reviewing AI-assisted change
 
 ## Lanes
 
-`/task:definition` records a lane, by consequence: Lightweight, Standard or Controlled. The other phases follow it. Lightweight runs as one cycle with a one-line spec and result, relevant quick checks and self-review. It skips the full record, Handoff, Runs and Packet by default. A separate review runs on request. Controlled needs a plan audit by the other vendor and the developer's approval of that plan revision before implementation, a high-effort review by the vendor that didn't write the code, and an independent `recheck` of any fixes before closing. Any phase stops when it finds a higher consequence than the lane. Only the developer lowers a lane.
+`/task:definition` records a lane, by consequence: Lightweight, Standard or Controlled. The other phases follow it. Lightweight runs as one cycle with a one-line spec and result, relevant quick checks and self-review. It skips the full record, Handoff and Packet by default. A separate review runs on request. Controlled needs a plan audit by the other vendor and the developer's approval of that plan revision before implementation, a high-effort review by the vendor that didn't write the code, and an independent `recheck` of any fixes before closing. Any phase stops when it finds a higher consequence than the lane. Only the developer lowers a lane.
 
 Standard approval and review triggers, risk-path/CODEOWNERS semantics and Controlled revision rules are defined in [Lane and approval](references/workflow-contract.md#lane-and-approval).
 
@@ -48,7 +48,7 @@ See [Where project docs are](references/workflow-contract.md#project-docs).
 
 ## Reviews
 
-Step reviews run only when the developer asks. `/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. It writes no files, so it also runs as a read-only subagent or a read-only Codex job. The session that launched it saves the returned document. For Standard and Controlled it updates Handoff and Packet after `final` or `recheck`. It uses tool reports for usage or appends a `Runs:` line when counts are unavailable.
+Step reviews run only when the developer asks. `/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. It writes no files, so it also runs as a read-only subagent or a read-only Codex job. The session that launched it saves the returned document. For Standard and Controlled it updates Handoff and Packet after `final` or `recheck`.
 
 Evidence is tied to its subject. Standard and Controlled changes use a Candidate commit and a separate task record commit. Record-only changes keep the Candidate. See [Committed review](references/workflow-contract.md#committed-review) for revision selection and [Verify](references/workflow-contract.md#verify) for check applicability and hosted CI identity.
 
