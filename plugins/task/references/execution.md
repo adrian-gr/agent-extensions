@@ -13,7 +13,15 @@ Confirm scoped authorization, recorded worktree and current branch, applicable l
 | Committed verification-only block | Resolve the existing Candidate and run the due checks against that subject in a matching worktree. Record the result without a code commit. |
 | Record-only correction | Preserve the Candidate. Write and commit only authorized task record fields. |
 
-When blocking before a code commit, record Base, worktree, owned paths and separate hashes or local evidence for the staged diff, unstaged diff and owned untracked content. Keep sensitive diff content outside the task record. Retain the prior attempt history. For code changes, commit only owned paths under the repository's branch and authorization rules. Standard and Controlled keep the code and task-record commits separate. A check used as Candidate evidence must run against the intended subject without uncommitted inputs that can affect it.
+When blocking before a code commit, record Base, worktree, owned paths and separate hashes or local evidence for the staged diff, unstaged diff and owned untracked content. Keep sensitive diff content outside the task record. Retain the prior attempt history. For code changes, commit only owned paths under the repository's branch and authorization rules. Standard and Controlled keep the code and task-record commits separate. A check used as Candidate evidence must run against the intended subject without uncommitted inputs that can affect it. A result with such an input is diagnostic only: rerun it on a clean matching subject when authorized, or record it as pending; never mark a step complete on it.
+
+## Scoped commits
+
+Running a writing phase authorizes its local commits. Don't push, amend, rewrite history or open a pull request unless the developer or `AGENTS.md` says to.
+
+- **Branch:** commit only on a named branch (not a detached HEAD) that isn't the default branch, unless `AGENTS.md` or the developer allows it. Otherwise stop and ask for a task branch.
+- **Paths:** name the paths explicitly: `git add -- <new files>`, then `git commit -m "<message>" -- <paths>`. This commits only those paths, even when other files are staged. Never use `git add -A` or `git add .`.
+- **Check:** after each commit, confirm with `git show --stat HEAD` that it holds only what it should.
 
 ## Verify
 

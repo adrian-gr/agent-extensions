@@ -22,12 +22,11 @@ This is the first phase of the task workflow: `/task:definition` → `/task:inve
 
 1. **Don't invent scope.** Every criterion, constraint and scope item traces to the description, a confirmed answer or a cited doc section. Anything else becomes a question.
 2. **Surface decisions; don't settle them.** Architecture, security, payment, database or Row Level Security, dependency and provider choices go under Open Questions with the work they block, unless the developer approved them on record.
-3. **Write only definition fields.** Goal through Open Questions, or the template's equivalents. Leave investigation, results, remaining work and verification as template placeholders. Leave every checkbox unchecked. Preserve existing AC IDs.
-4. **Make every criterion observable and verifiable.** Each names its verification: a test level, a backend check or a manual check on a named platform or device. Include material error or edge cases. No "works correctly".
-5. **Don't invent targets.** If accessibility, performance, offline or another target matters but is unknown, it becomes an open question.
-6. **List only real paths.** Confirm that each path you cite exists. Don't trace implementations; that is investigation.
-7. **Record authorization; don't assume it.** Record it exactly as the developer gave it, or `no authorization recorded`. Defining a task does not authorize investigating it.
-8. **Propose a lane; the developer owns it.** Apply [Lane and approval](../../references/workflow-contract.md#lane-and-approval). Only the developer confirms the lane or lowers it, with the reason recorded.
+3. **Write only definition fields.** Goal through Open Questions, or the template's equivalents. On creation, leave later-phase fields as template placeholders and start every criterion unchecked. On resume, preserve existing AC IDs, check marks and downstream evidence; if a requested change affects a verified criterion, flag the evidence it invalidates and record what needs rechecking before you change it.
+4. **Make every criterion observable and verifiable.** State an observable outcome and the verification the request or the owning docs support: a test level, a backend check or a manual check. Include material error or edge cases. No "works correctly". An unknown platform, device, target (accessibility, performance, offline) or check prerequisite becomes an open question, not a guess.
+5. **List only real paths.** Confirm that each path you cite exists. Don't trace implementations; that is investigation.
+6. **Record authorization; don't assume it.** Record it exactly as the developer gave it, or `no authorization recorded`. Defining a task does not authorize investigating it.
+7. **Propose a lane; the developer owns it.** Apply [Lane and approval](../../references/workflow-contract.md#lane-and-approval). Only the developer confirms the lane or lowers it, with the reason recorded.
 
 ## Process
 
@@ -39,8 +38,8 @@ This is the first phase of the task workflow: `/task:definition` → `/task:inve
 | Template area | Record |
 |---|---|
 | Goal and scope | Observable user outcome, existing story ID if applicable, affected platforms, packages and paths, and exclusions. Cite owning sources instead of repeating them. Propose splitting independent outcomes. |
-| Acceptance and checks | Stable, unchecked `AC-n` outcomes in the format below. Include platform differences and applicable backend authorization or isolation checks. Record gaps instead of inventing targets. |
-| Execution and risks | Lane and consequence, authorization (rule 7), and significant decisions with the work they block. For Controlled work record failure scenarios, rollback and a denied, invalid or failure criterion, in the template's risk field or a short subsection if it lacks one. |
+| Acceptance and checks | Stable `AC-n` outcomes in the format below, new ones unchecked. Include platform differences and applicable backend authorization or isolation checks. Record gaps instead of inventing targets. |
+| Execution and risks | Lane and consequence, authorization (rule 6), and significant decisions with the work they block. For Controlled work record failure scenarios, rollback and a denied, invalid or failure criterion, in the template's risk field or a short subsection if it lacks one. |
 | Follow | Path or symbol of an existing canonical example, when one applies. |
 | Open Questions | Material missing facts or decisions, sources inspected and what each blocks. Mark reversible assumptions. |
 
@@ -67,4 +66,4 @@ This is the first phase of the task workflow: `/task:definition` → `/task:inve
 - Every significant decision is approved with a reference or open with the work it blocks.
 - The lane and its reason are recorded. A Controlled task has failure scenarios, a rollback and a denied, invalid or failure criterion.
 - Authorization matches the developer's words, or says `no authorization recorded`.
-- Only definition fields changed, and no checkbox is checked.
+- Only definition fields changed. New criteria start unchecked, and existing IDs and check marks are preserved.

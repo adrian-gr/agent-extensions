@@ -20,10 +20,10 @@ This is the second phase of the task workflow: `/task:definition` → `/task:inv
 
 ## Ground rules
 
-1. **Investigate; don't implement.** Edit only the investigation fields and Handoff. Run only commands that change nothing: searches, `git log`, `git blame`, listing scripts, and an authorized baseline of the existing analysis or tests. Never run migrations, code generation that writes files, dependency installs, or anything against local services or remote environments.
+1. **Investigate; don't implement.** Edit only the investigation fields and Handoff. Run only commands that change nothing: searches, `git log`, `git blame`, listing scripts. Run a baseline of the existing analysis or tests only when authorized and its known side effects (caches, generated files) are acceptable; otherwise record it as unavailable with the prerequisite. Never run migrations, code generation that writes files, dependency installs, or anything against local services or remote environments.
 2. **The definition is the contract.** Don't edit Goal through Open Questions. If the trace shows they are wrong or incomplete, record the proposed change and report it for the developer.
 3. **Trace; don't assume.** Every claim about current behavior cites a path and a symbol. Mark what you couldn't confirm `unverified`.
-4. **Follow existing patterns.** Base the plan on the closest existing implementation and name it. A new pattern, layer or library is a decision.
+4. **Follow existing patterns.** Base the plan on the closest existing implementation and name it. A new pattern, layer or library is a decision, and it names the requirement the existing approach can't meet.
 5. **Surface decisions; don't make them.** Apply the decision test in [Lane and approval](../../references/workflow-contract.md#lane-and-approval). A step that depends on a pending decision is `Blocked`.
 6. **Don't invent evidence.** No approval references that don't exist and no results you didn't run. Leave Step Results, Remaining Work, Verification Results and every checkbox untouched.
 7. **Keep it lean.** Files and Tests record only deltas from Expected Scope and Testing. No implementation code.
@@ -31,10 +31,10 @@ This is the second phase of the task workflow: `/task:definition` → `/task:inv
 
 ## Process
 
-1. Read the Inputs. Stop before writing a plan when the definition is missing, unapproved, materially contradictory or blocked, and report why.
+1. Read the Inputs. Leave the plan unwritten only when the definition prevents a reliable trace (missing, unapproved, materially contradictory or blocked), and report why. A pending decision found while tracing does not stop the plan: mark its dependent steps `Blocked` and keep the independent ones.
 2. Trace every AC to its current behavior, paths and symbols, tests and gap. Check that the [Verify](../../references/execution.md#verify) commands and prerequisites exist. Keep absent checks and unknown behavior visible.
 3. Plan with the [Plan core](../../references/workflow-contract.md#plan). For Lightweight, record the affected path and quick check in the one-line record. For the other lanes fill the table below: keep familiar Standard plans short, and add the template's full trace for unfamiliar Standard and Controlled work.
-4. For Standard and Controlled, write Handoff with the next check. Run the self-check and fix what fails. When unattended, write only authorized and unambiguous findings, risks and evidence, and leave a blocked plan empty.
+4. For Standard and Controlled, write Handoff with the next check. Run the self-check and fix what fails. When unattended, write only authorized and unambiguous findings, risks and evidence.
 5. Report. Continue only when the developer authorized implementation, the confirmed Lightweight or Standard lane permits it, and no decision, audit or reclassification is pending. Then apply `/task:implementation` to the authorized `one cycle`, named steps or `all`. Controlled work stops at its approval gate.
 
 | Template area | Record |

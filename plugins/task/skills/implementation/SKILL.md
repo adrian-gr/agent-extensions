@@ -35,7 +35,7 @@ for the outcome. The remaining steps apply to Standard and Controlled.
 
 1. **Implement only the authorized step.** The step's outcome and bounded scope in the plan are the whole job. No work from later steps, no unrelated refactoring, renaming or reformatting, and no opportunistic fixes. Put anything else you notice in Remaining Work or the report. Before committing, confirm the diff has none of that work.
 2. **Stay in the planned scope.** The planned files are Expected Scope plus the Files subsection. You may touch a small file outside them that the step directly needs, such as an export or a test helper, where `AGENTS.md` permits it. Record it in Scope Deviations with the reason. Stop and ask before anything significant: another package, a public contract change, a new pattern, a schema or Row Level Security change, or a dependency that isn't approved.
-3. **Don't make decisions.** Never implement a step that depends on a pending `DEC-x`. Never choose a provider, and never add a dependency without an approval recorded in Approval Record. If a new decision comes up, stop and add it to Risks / Decisions.
+3. **Don't make decisions.** Never implement a step that depends on a pending `DEC-x`. Never choose a provider, and never add a dependency without an approval recorded in Approval Record. If a new decision comes up, add it to Risks / Decisions and stop the work that depends on it; finish independent authorized work in the step first (Phase 2, step 6). A reclassification (rule 10) instead stops all source edits at once.
 4. **Follow the codebase.** Follow `CODE_GUIDELINES.md`, the architecture rules that the task cites, and the existing pattern named in Existing Patterns. Match the naming, structure and error handling of nearby code. Make the smallest change that meets the step: reuse an existing helper, the standard library or an installed dependency before writing new code; no speculative abstraction.
 5. **Write the tests with the code.** In the same step, add or update the tests named in the step's Verification and in the Tests subsection. A criterion that describes an error or edge case gets a test for it. Never weaken, skip or delete a test, or change an assertion, just to make it pass. If an existing test contradicts the acceptance criteria, stop and report it.
 6. **Verify the required behavior.** Follow the project testing guide. Run automated checks through the [Verify](../../references/execution.md#verify) entry point, at the stage it names. Run each authorized automated, browser, device or external check whose prerequisites are available. Record the observer, environment, actual outcome and any behavior left unexercised. For a required check you cannot run, record the missing prerequisite and who can complete it. Continue independent checks.
@@ -47,7 +47,7 @@ for the outcome. The remaining steps apply to Standard and Controlled.
 
 ## Process
 
-For any lane, read prior attempts and apply the [Retry budget](../../references/execution.md#retry-budget) before every retry: a failed check or attempt in Phase 2, a fix after a Candidate commit, or a resume that reruns a check that failed or couldn't run (verification-only included). Record attempts in Step Results, including on `Blocked`.
+For any lane, read prior attempts in Step Results before every retry, including on resume, and apply the [Retry budget](../../references/execution.md#retry-budget). Only a fix followed by a rerun counts as an attempt; record attempts in Step Results, including on `Blocked`. A rerun with no fix, such as a verification-only resume or an availability check, is verification evidence, not an attempt.
 
 ### Phase 1: Prepare (no code changes)
 
@@ -62,7 +62,7 @@ For any lane, read prior attempts and apply the [Retry budget](../../references/
    - The code still matches what investigation traced: the planned paths and symbols exist.
    - Apply [Write preflight and resume](../../references/execution.md#write-preflight-and-resume) for this start state.
    - Record the step's Base from that preflight. Use the prior Base when resuming its attributable uncommitted work.
-   - The branch meets the branch rule under Commits.
+   - The branch meets the branch rule in [Scoped commits](../../references/execution.md#scoped-commits).
 3. Run a targeted Base check only when it adds evidence under [Verify](../../references/execution.md#verify).
 
 **Stop before editing** if a start condition fails. Record the missing prerequisite or failure and what would unblock it.
@@ -71,7 +71,7 @@ For any lane, read prior attempts and apply the [Retry budget](../../references/
 
 4. Record the authorization as described under Recording. Set the step's status to `In progress`.
 5. Make the code and test changes in small increments, and run the fast form of [Verify](../../references/execution.md#verify) as you go.
-6. If a blocker appears, complete independent authorized work before reporting the blocker. Examples are a failure you can't fix inside the scope, a new decision, or missing external access. Set the step to `Blocked`, record what would unblock it, and describe the state of your changes. Don't revert them on your own.
+6. If a blocker appears (a failure you can't fix inside the scope, a new decision, or missing external access), complete independent authorized work before reporting it. A `Reclassify` is the exception: stop source edits at once. Set the step to `Blocked`, record what would unblock it, and describe the state of your changes. Don't revert them on your own.
 
 ### Phase 3: Verify and record
 
@@ -109,13 +109,9 @@ For any lane, read prior attempts and apply the [Retry budget](../../references/
 
 ## Commits
 
-Each finished step ends in two commits on the task branch. Running this skill authorizes those local commits. Don't push, amend, rewrite history or open a pull request unless the developer or `AGENTS.md` says to.
+Each finished step ends in two commits on the task branch, made under [Scoped commits](../../references/execution.md#scoped-commits).
 
-- **Branch:** commit only on a named branch (not a detached HEAD) that isn't the default branch, unless `AGENTS.md` or the developer allows it. Otherwise stop and ask for a task branch.
-- **Paths:** name the paths explicitly: `git add -- <new files>`, then `git commit -m "<message>" -- <paths>`. This commits only those paths, even when other files are staged. Never use `git add -A` or `git add .`.
-- **Check:** after each commit, confirm with `git show --stat HEAD` that it holds only what it should.
-
-1. **Code commit:** the step's code and tests, nothing else, with a message like `<task-slug>: step N — <outcome>`. Run the available required checks described in ground rule 6 at that commit. If another uncommitted change could affect a check's result, name it in that check's entry. Use [Verify](../../references/execution.md#verify) after a correction. Keep first-pass evidence as described in [Packet](../../references/execution.md#packet). The last code commit is the **Candidate**, and every check names the commit it ran at.
+1. **Code commit:** the step's code and tests, nothing else, with a message like `<task-slug>: step N — <outcome>`. Run the available required checks described in ground rule 6 at that commit. A result that an uncommitted change could affect is diagnostic only, as [Write preflight](../../references/execution.md#write-preflight-and-resume) says. Use [Verify](../../references/execution.md#verify) after a correction. Keep first-pass evidence as described in [Packet](../../references/execution.md#packet). The last code commit is the **Candidate**, and every check names the commit it ran at.
 2. **Record commit:** only the task file, with `<task-slug>: step N record`.
 
 Keep Candidate on the last code commit across record-only changes. Confirm evidence is still applicable under [Verify](../../references/execution.md#verify).
