@@ -2,7 +2,7 @@
 name: implementation
 description: "This skill should be used when the developer runs /task:implementation or asks to \"implement step N\", \"implement the task\" or \"run one cycle\" for a task file in tasks/. It implements one authorized step, all remaining steps in order, or a one-cycle task: code and tests within the planned scope, required checks run, and the task record updated. Stops at the step boundary, or with `all` after the last step or at the first stop condition.\n"
 metadata:
-  version: "0.7.1"
+  version: "0.8.0"
 ---
 
 # Task implementation: authorized steps → code, tests and an updated task record
@@ -100,9 +100,7 @@ For any lane, read prior attempts and apply the [Retry budget](../../references/
   - `Blocked`: give the reason.
 - **Step Results:** one `Step N — Outcome` summary, using the template's four fields and starting with `Base: <sha> · Candidate: <sha>`. Check the summary and any attempt history before the record commit. If the outcome changes, update that summary; don't add a second one.
   At the final Candidate, write the [Packet](../../references/execution.md#packet) here. Use the record's verification evidence and current review status.
-- **Handoff:** update the block in the record commit, including on `Blocked`. Link Remaining Work from it. At the retry stop, the implementer records the
-  reproducer, expected vs actual and attempts in Handoff Next and Remaining Work.
-  The launching session or developer dispatches read-only diagnosis.
+- **Handoff:** update it as the [Handoff block](../../references/workflow-contract.md#handoff-block) says.
 - **Verification Results:** one entry per check, in the format below, naming the commit it ran at. A result counts only for that commit. Record each check once, and update its entry when you re-run it at a new Candidate. A result that proves something on its own commit stays as a separate entry, for example a regression test that fails at the Base and passes at the Candidate.
 - **Acceptance Criteria:** check a criterion only when Verification Results establish its full outcome, and link those entries. A criterion with only partial coverage stays unchecked.
 - **Remaining Work:** a short checklist in priority order. It covers the next steps, pending manual smoke checks with their owner, open decisions, external blockers and any required final review, each with what would unblock it. Check this list before the record commit.
@@ -126,11 +124,9 @@ At the final Candidate, confirm current evidence for every criterion and
 Definition of Done check under [Verify](../../references/execution.md#verify).
 Rerun affected or stale checks and link the required CI run or mark it pending.
 
-The final review is a separate phase. Run a step review only on request.
-- **Standard:** after the last step, make your self-review over the task's whole diff, from the first step's Base to the final Candidate. It covers the scope and diff checks from `AGENTS.md` and the Definition of Done, and the review triggers below. Record the result in the last step's Step Results as `Review triggers: <trigger · evidence>; … | none`. If any trigger fired, add `/task:review tasks/<task>.md final` to Remaining Work, run by the vendor that did not write the code, in a fresh context. The task can't close until the review gate is satisfied, after `/task:review-fixes` and a `recheck` if it had findings. If none fired, your self-review is the review, and the task can close once its required checks pass.
-- **Controlled:** required before the task closes. Add to Remaining Work `/task:review tasks/<task>.md final`, run at high effort by the vendor that did not write the code, in a fresh context. You can't run it yourself. If it has findings, `/task:review-fixes` is required too, then a `recheck` as [Review triggers](../../references/workflow-contract.md#review-triggers) requires it.
-
-Use the shared [Review triggers](../../references/workflow-contract.md#review-triggers) on the final task delta.
+The final review is a separate phase, governed by [Review triggers](../../references/workflow-contract.md#review-triggers). Run a step review only on request.
+- **Standard:** after the last step, self-review the whole task diff, from the first step's Base to the final Candidate, against the `AGENTS.md` scope and diff checks, the Definition of Done and the triggers. Record `Review triggers: <trigger · evidence>; … | none` in the last step's Step Results. If any fired, add `/task:review tasks/<task>.md final` to Remaining Work for the other vendor in a fresh context. If none fired, your self-review is the review.
+- **Controlled:** always add `/task:review tasks/<task>.md final` to Remaining Work, for the other vendor at high effort in a fresh context. You can't run it yourself.
 
 ## Verification Results format
 
@@ -154,11 +150,9 @@ At closure, give one PR-ready rendering of the Packet. If final review or rechec
 ## Self-check before reporting (fix problems, don't just report them)
 
 - The step’s delta from the captured baseline touches only the task file and files in Expected Scope, the Files subsection or Scope Deviations.
-- No pending decision has been implemented, and no unapproved dependency has been added.
 - Each required check has a recorded post-change outcome or a specific blocker. Identify the command or action, working directory or environment, date, observer and the commit it ran at.
 - Step Results names the Base and the Candidate (or, when blocked before the code commit, the Base and the uncommitted files). Each pass ran at the Candidate or has evidence of unchanged check inputs.
 - The code commit holds only this step's code and tests, and the record you are about to commit changes only the task file. Nothing was pushed.
-- No test was weakened, skipped or deleted to make it pass.
 - The work matches the lane: a Controlled step passed the gate, and each failure scenario it covers has its negative test, with its author or approval recorded. A higher consequence found on the way stopped the step as `Reclassify`.
 - The step's status matches the evidence. No acceptance criterion is checked without linked evidence, and each manual check has its observed outcome or a specific reason it remains pending.
-- In the task file, only these parts changed: Handoff (current, including on `Blocked`), the authorization in Execution Approach, this step's row, Step Results, Verification Results, the Acceptance Criteria checkboxes, Remaining Work, Scope Deviations, and Risks / Decisions for a new decision or a reclassification.
+- In the task file, only the fields under Recording changed, and Handoff is current.

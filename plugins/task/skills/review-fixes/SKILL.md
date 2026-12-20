@@ -8,7 +8,7 @@ description: >
   within the task's scope with regression tests, and records every finding's
   disposition in the task file.
 metadata:
-  version: "0.7.1"
+  version: "0.8.0"
 ---
 
 # Review fixes: review document → verified fixes and an updated task record
@@ -39,11 +39,13 @@ This is an optional phase of the task workflow, used when a review has produced 
 8. **The definition stays as it is.** If a finding contradicts the approved definition or a governing rule, record the conflict and request a decision where it prevents closure. Report the conflict and don't resolve it yourself. Propose any change to Goal through Open Questions in the report, and don't edit those sections. The same holds for the lane: if a finding or a fix shows a higher consequence than the recorded lane, add `Reclassify: <lane> · <reason>` with the evidence to Risks / Decisions as pending, stop all code changes, make only the record commit, and report it. Leave fixes already made uncommitted, and describe them in the record. Never lower a lane.
 9. **Verify after the last edit.** Rerun affected checks under [Verify](../../references/execution.md#verify), including when fixing a final review. Keep required CI on the final merge subject. For a required manual, device or external check that cannot run, record the owner, prerequisite and pending result.
 10. **Keep the record true.** A fix can make earlier evidence stale (see Recording). Don't leave a status, a checkbox or a passed check that the new code no longer supports.
-11. **The review document is read-only.** For Standard and Controlled, commit the scoped fixes separately from the task record under the implementation skill's branch and authorization rules. A record-only fix keeps the existing Candidate. For Lightweight use the one scoped commit and result line in [Task phases](../../references/workflow-contract.md#task-phases). Running this skill authorizes those local commits. Don't push, amend, rewrite history or open a pull request unless the developer or `AGENTS.md` says to.
+11. **The review document is read-only.** Commit as `/task:implementation` Commits describes: for Standard and Controlled, a code commit for the fixes and a record commit; a record-only fix keeps the existing Candidate. For Lightweight use the one scoped commit and result line in [Task phases](../../references/workflow-contract.md#task-phases).
 12. **Keep it lean.** No implementation code in the task file. Link to the owning docs instead of copying them.
 13. **Spend context deliberately.** Follow [Context economy](../../references/workflow-contract.md#context-economy): batch reads, chain checks, and edit the task record in place.
 
 ## Process
+
+Before every retry of a failed check or fix, including on resume, read prior attempts in Step Results and apply the [Retry budget](../../references/execution.md#retry-budget). Record each attempt there; when the budget is exhausted record `Blocked: retry budget`, with no `DEC-x`.
 
 ### Phase 1: Triage (no code changes)
 
@@ -51,7 +53,7 @@ This is an optional phase of the task workflow, used when a review has produced 
 2. Verify the review's task and revision, and revalidate each finding against current code if it differs from the reviewed Candidate. Apply [Lane and approval](../../references/workflow-contract.md#lane-and-approval) and [Write preflight and resume](../../references/execution.md#write-preflight-and-resume). A failed gate or unclear ownership stops source edits.
 3. List the findings. Keep the review's own IDs, or number them `F-1`, `F-2`, …. Record the severity as the review gave it, or `unrated`. Don't invent severities.
 4. Triage findings under rules 1 and 2. For each `Fixed` candidate, note the planned change and the test that will prove it. Group findings by shared cause (rule 4).
-5. Run a targeted Base check only when it adds evidence under Verify. On resume, read prior attempts in Step Results and apply the retry budget before repeating a previously failed check.
+5. Run a targeted Base check only when it adds evidence under Verify.
 
 **Stop without changing code** if any of these is true. Report what's wrong and what would unblock it.
 - The review is about a different task, branch or version: most of the code it cites is missing.
@@ -61,13 +63,13 @@ This is an optional phase of the task workflow, used when a review has produced 
 ### Phase 2: Fix
 
 6. If Execution Approach doesn't already cover review fixes, add one line to the authorized scope: "review fixes from <review document>", with the developer's instruction and the date as the reference.
-7. Fix the `Fixed` candidates in order of severity, then by dependency. Make the changes in small increments, and run the fast form of [Verify](../../references/execution.md#verify) as you go. Apply the retry budget to failures as you go.
+7. Fix the `Fixed` candidates in order of severity, then by dependency. Make the changes in small increments, and run the fast form of [Verify](../../references/execution.md#verify) as you go.
 8. If a blocker appears (a failure you can't fix inside the scope, or a new decision), stop work on that finding and mark it `Blocked`. Continue with the findings that don't depend on it. Don't revert your other changes on your own.
 
 ### Phase 3: Verify and record
 
 9. Review your own diff, and fix what you find.
-10. Make the code commit (rule 11). Run the checks required by rule 9 at that commit. Before retrying a failure, read prior attempts in Step Results and apply the [Retry budget](../../references/execution.md#retry-budget). Record each attempt there and record `Blocked`: retry budget when exhausted. Use no `DEC-x` for this stop. Preserve first-pass evidence as described in [Packet](../../references/execution.md#packet). After another fix, verify the affected checks at the new commit.
+10. Make the code commit (rule 11). Run the checks required by rule 9 at that commit. Preserve first-pass evidence as described in [Packet](../../references/execution.md#packet). After another fix, verify the affected checks at the new commit.
 11. Update the task record as described below. Run the self-check against the record you are about to commit, fix anything that fails, and make the record commit. Then confirm with `git status` that nothing from the fixes is left over.
 12. Post the report. Then stop.
 
@@ -80,9 +82,7 @@ Controlled.
 - **Execution Approach:** only the added authorization line, as in Phase 2, step 6.
 - **Step Results:** one `Review fixes (<review document>) — Outcome` entry. Start it with `Reviewed: <the review's Candidate, or unknown> · Candidate: <your last code commit>`, and name the steps whose code you changed. Then use the template's four fields, preceded by a disposition table with the columns `Finding | Severity | Disposition | Change or evidence`. If the same review is processed again, update this entry; don't add a second one. If `AGENTS.md` or the template prescribes another place for review findings, use that.
   Refresh any existing [Packet](../../references/execution.md#packet) at the new Candidate. Relink current evidence, and mark stale evidence. Leave `Review:` pending for recheck when one is due. For record-only fixes, keep the Candidate and update the affected Packet lines.
-- **Handoff:** update the block in the record commit, including on `Blocked`. Link Remaining Work from it. At the retry stop, the implementer records the
-  reproducer, expected vs actual and attempts in Handoff Next and Remaining Work.
-  The launching session or developer dispatches read-only diagnosis.
+- **Handoff:** update it as the [Handoff block](../../references/workflow-contract.md#handoff-block) says.
 - **Implementation Plan:** Set the template's step marker from applicable evidence. Affected checks need current results before restoring completion. Never raise a status to `Verified` without evidence.
 - **Verification Results:** one entry per check, including regression tests and the baseline, each naming the commit it ran at. Update an entry when you re-run its check, but keep a regression test's failing run on the unfixed commit as its own entry. A manual check that covered behaviour you changed becomes `Pending re-run`, with the reason, owner and device.
 - **Acceptance Criteria:** uncheck a criterion whose evidence is now stale, and check it again only when linked Verification Results establish its full outcome.
@@ -103,7 +103,7 @@ and a fresh reviewer context. Leave an unauthorized recheck as the next action.
 - **Changes:** each changed file, with one line on what changed.
 - **Verification:** each check with its result, pending manual checks with their owner and device, and failures the baseline already had.
 - **Needs the developer:** each unresolved finding with the decision or information required, any accepted trade-off, and any proposed change to the definition. `Disputed` findings wait for the recheck first (rule 3).
-- **Next:** after a required review (Controlled, or Standard with a fired review trigger), `/task:review tasks/<task>.md recheck <review document>`, run with the original review's vendor and model (pass the model explicitly), as its header records them, in a fresh context (a vendor other than the one that wrote these fixes), at high effort for Controlled. It is required before closing when any finding was `Blocker`, `Major` or `Disputed`. When every finding was `Minor` or record-only, check the corrected hunks and dispositions yourself and record `Recheck: self · <reason>` instead ([Review triggers](../../references/workflow-contract.md#review-triggers)). Never a new full review: a second full round needs the developer. After a review the developer asked for, the recheck if they want it. If steps remain, `/task:implementation tasks/<task>.md step N` or `all`.
+- **Next:** the recheck [Review triggers](../../references/workflow-contract.md#review-triggers) requires: `/task:review tasks/<task>.md recheck <review document>`, with the original reviewer's vendor and model (pass the model explicitly) in a fresh context, or `Recheck: self · <reason>` recorded after you check the corrected hunks and dispositions. Never a new full review: a second round needs the developer. After a review the developer asked for, the recheck if they want it. If steps remain, `/task:implementation tasks/<task>.md step N` or `all`.
 
 At closure, give the lane's PR record. When a recheck is due, its launcher updates the Packet from the returned evidence.
 
@@ -111,6 +111,6 @@ At closure, give the lane's PR record. When a recheck is due, its launcher updat
 
 - The code commit touches only files in Expected Scope, the Files subsection or Scope Deviations, and the record you are about to commit changes only the task file. There is no unrelated refactoring and no temporary diagnostics. Nothing was pushed.
 - Every affected automated check has a current result or a specific blocker. Unaffected results have evidence of applicability. Record its command, working directory, date and commit.
-- Update only the recording fields above. Check the attempt history from Phase 3, step 10, and the Step Results, Packet and Handoff updates under Recording.
+- Update only the recording fields above. Check the attempt history and the Step Results, Packet and Handoff updates under Recording.
 - Statuses and checkboxes in the task file match the evidence: stale evidence is reverted, and manual checks are recorded as pending, not passed.
 - The review document and the definition sections (Goal through Open Questions) are unchanged.

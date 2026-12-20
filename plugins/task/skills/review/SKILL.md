@@ -2,7 +2,7 @@
 name: review
 description: "This skill should be used when the developer runs /task:review or asks to \"review the task\", \"review step N\" or \"do the final review\" for a task file in tasks/. It reviews the task's changes against its acceptance criteria, scope, decisions, verification record and the project's rules, and returns evidence-backed findings as a review document for /task:review-fixes. Writes no files.\n"
 metadata:
-  version: "0.7.1"
+  version: "0.8.0"
 ---
 
 # Task review: a task's changes → a review document with findings
@@ -16,7 +16,7 @@ This is the review phase of the task workflow: `/task:definition` → `/task:inv
 - The developer's message names the task file and the mode:
   - `step N`: the changes of one implemented step.
   - `final`: every change of the task, every acceptance criterion against its evidence, and the Definition of Done. Use it for a one-cycle task and after the last step.
-  - `recheck <review document>`: after `/task:review-fixes`, the corrected hunks only, their callers and tests, and each finding's disposition. Required after the fixes of a required review (Controlled, or Standard with a fired review trigger) when [Review triggers](../../references/workflow-contract.md#review-triggers) calls for an independent recheck.
+  - `recheck <review document>`: after `/task:review-fixes`, the corrected hunks only, their callers and tests, and each finding's disposition. [Review triggers](../../references/workflow-contract.md#review-triggers) says when it is required.
   - No mode: the latest step with status `Implemented` or `Verified`; for a one-cycle task, `final`.
   The message may also name a base (a branch, a commit or a pull request). Any limits in the message are part of the request.
 - The lane: the first line of Execution Approach, or the template's lane field. The trigger that requires this review: a fired `Review triggers` entry in Step Results, `requested` (the developer asked), or `Controlled`. The launcher states who wrote the code (vendor) and who reviews (vendor, model and effort). If it doesn't, record them as `unknown`.
@@ -85,11 +85,11 @@ In `recheck` mode, check only:
 1. Read the task file and the docs listed under Inputs.
 2. Take Base, Candidate and Worktree from the record. Fix the comparison as a pair of commits.
    - **Base:** the one the developer gave. Otherwise the `Base:` recorded in Step Results: this step's for `step N`, the first step's for `final`. Only when none is recorded, use the branch's merge base with the default branch or the pull request's base, and say the base is inferred.
-   - **Candidate:** the one the launcher named. Otherwise the latest Candidate recorded for this step (for `final`, for the task), counting a later `Review fixes` entry. If it doesn't exist in the repository, stop and report. In `final` mode, if changes after the recorded Candidate affect the subject or its inputs, mark earlier evidence stale as applicable. If the launcher pinned a revision, keep that subject and report the newer revision as outstanding. Otherwise resolve and name `HEAD` as the new Candidate before inspecting it. A step review of an earlier step keeps that step's own pair, even when later steps have landed.
+   - **Candidate:** the one the launcher named. Otherwise the latest Candidate recorded for this step (for `final`, for the task), counting a later `Review fixes` entry. If it doesn't exist in the repository, stop and report. In `final` mode, if the launcher pinned a revision, keep that subject and report any newer revision as outstanding; otherwise name `HEAD` as the new Candidate before inspecting it.
    - **Recheck:** the base is the `Reviewed:` commit and the candidate the `Candidate:` commit of the `Review fixes` entry for that review document. Stop and report if the entry is missing, if `Reviewed:` is `unknown` or differs from the Candidate the review document names, or if changes after the entry's Candidate affect the reviewed subject, approval or verification inputs. When the two commits are equal (no code changed), check the dispositions only; an empty diff isn't a reason to stop.
    - **Uncommitted changes** are not part of the candidate. Capture `git --no-optional-locks status --short -uall` now as the starting state. List any changes under Not checked, and say whether they touch the task's files.
 
-   Apply [Committed review](../../references/review-contract.md#committed-review). Resolve the chosen pair to full commit IDs, then review the pinned source and related evidence. Treat changes outside declared paths as scope candidates. State the pair, task-record snapshot and limitations.
+   Apply [Committed review](../../references/review-contract.md#committed-review) to the chosen pair, which also covers stale evidence and earlier-step pairs. Treat changes outside declared paths as scope candidates. State the pair, task-record snapshot and limitations.
 3. Check that the review applies: the step is `Implemented` or `Verified` (or the mode is `final` or `recheck`), and the changed files match the task.
 
 **Stop and report** if any of these is true. Report what is wrong and what would unblock it.
@@ -111,12 +111,6 @@ the spec, diff and evidence, as author claims to verify.
 7. Draft the review document in the format below.
 8. Run the self-check and fix anything that fails.
 9. Return the reply described below. Then stop. Don't save the document, and don't fix anything.
-
-The launcher saves the authorized document in the project’s review location
-(default `reviews/<task-slug>-<step-N|final|recheck>.md`). Preserve previous
-reviews under their existing names. For Standard and Controlled update [Packet](../../references/execution.md#packet) and
-Handoff after final review or recheck. Log material findings under
-[Learning](../../references/review-contract.md#learning). The reviewer writes nothing.
 
 ## Review document format
 
@@ -162,14 +156,9 @@ Coverage: Lookup handler, scanner lifecycle, widget tests and AC-2 evidence.
 
 ## Reply
 
-Return the review document for the launcher, without praise or an extra
-summary. Include the suggested save path. Where findings need action, identify
-the next phase as `/task:review-fixes tasks/<task>.md <saved review path>`.
-After a required review's corrections, the next phase is
-`/task:review tasks/<task>.md recheck <saved review path>`. Use the original
-reviewer's vendor and model in a fresh read-only context. Another full round
-requires a developer decision. Use [States](../../references/workflow-contract.md#states)
-if reporting the task state alongside the review evidence.
+Return the review document for the launcher, without praise or an extra summary. Include the suggested save path: the project's review location, default `reviews/<task-slug>-<step-N|final|recheck>.md`, without overwriting earlier reviews. The launcher saves it, updates Packet and Handoff as [Task phases](../../references/workflow-contract.md#task-phases) says, and logs material findings under [Learning](../../references/review-contract.md#learning).
+
+Where findings need action, the next phase is `/task:review-fixes tasks/<task>.md <saved review path>`, then the recheck [Review triggers](../../references/workflow-contract.md#review-triggers) requires. Another full round requires a developer decision. Use [States](../../references/workflow-contract.md#states) if reporting the task state alongside the review evidence.
 
 ## Self-check before reporting (fix problems, don't just report them)
 
