@@ -17,7 +17,8 @@ On Windows PowerShell, write `$HOME\agent-telemetry`: PowerShell doesn't expand 
 ## Commands
 
 ```sh
-node telemetry/telemetry.mjs collect [--since 2026-12-01]
+node telemetry/telemetry.mjs collect
+node telemetry/telemetry.mjs import tasks/<task>.md [tasks/<task>.md ...]
 node telemetry/telemetry.mjs report [--task tasks/<task>.md] [--since 2026-12-01] [--until 2026-12-20] [--by <column>]
 node telemetry/telemetry.mjs export [--out <dir>]
 node telemetry/telemetry.mjs finding --task tasks/<task>.md --phase review --category verification \
@@ -26,9 +27,10 @@ node telemetry/telemetry.mjs finding --id <finding-id> --disposition fixed
 node telemetry/telemetry.mjs finding --id <finding-id> --root-cause "Short cause" --root-cause-status confirmed
 ```
 
-- **`collect`** reads the logs and appends new or changed runs to `runs.jsonl`. Running it again adds nothing. A session that grew since is appended again, and the latest row per `run_id` wins. Run it after a task, or weekly: Claude Code deletes transcripts after 30 days by default, and the Codex plugin prunes its job list sooner.
-- **`report`** prints Markdown tables: by task, by phase (with each phase's share of the vendor's output), by model and effort, repeated runs, and findings. Every table has run counts, how many runs have complete usage, and medians. `--by workflow_version` compares plugin versions for a before/after experiment; a pair of date windows does the same for changes outside the plugins.
-- **`export`** writes `runs.csv` and `findings.csv`, one row per run or finding with the columns below, for a spreadsheet, pandas or an AI analysis session.
+- **`collect`** reads all the logs and appends new or changed runs to `runs.jsonl`. Running it again adds nothing. A session that grew since is appended again, and the latest row per `run_id` wins, but a value once stored is never replaced by an empty one: a Codex run keeps its parent and outcome after the plugin prunes its job list, and a run keeps its lane after its task file moves. A request a resumed session repeats counts for the session that started first. Run it after a task, or weekly: Claude Code deletes transcripts after `cleanupPeriodDays` (30 by default; set it higher in `~/.claude/settings.json`).
+- **`import`** reads a completed task's Packet (`Candidate:`, `First pass:` and `Human minutes:`) into `tasks.jsonl`, one row per task. Importing again adds nothing unless the values changed; the latest row wins. A task without a Packet is skipped, so `import tasks/*.md` works. Run it from the project, or give paths in its `tasks/` folder.
+- **`report`** prints Markdown tables: by task, by phase (with each phase's share of the vendor's output), by model and effort, repeated runs, completed tasks, and findings. Every table has run counts, how many runs have complete usage, and medians. `--by workflow_version` compares plugin versions for a before/after experiment; a pair of date windows does the same for changes outside the plugins.
+- **`export`** writes `runs.csv`, `findings.csv` and `tasks.csv`, one row per run, finding or task with the columns below, for a spreadsheet, pandas or an AI analysis session.
 - **`finding`** records a review finding or workflow problem in `findings.jsonl`. Updates append a row with the same `finding_id`.
 
 ## Run columns
@@ -51,6 +53,10 @@ node telemetry/telemetry.mjs finding --id <finding-id> --root-cause "Short cause
 | `source`, `coverage` | `claude-transcript` or `codex-rollout`; `complete`, `partial` or `missing` usage |
 
 Finding columns: `finding_id`, `recorded_at`, `project`, `task_id`, `phase`, `category` (`definition`, `investigation`, `implementation`, `verification`, `architecture-security`, `review`, `context-skills`, `orchestration`, `environment-tooling`), `severity` (`blocker`, `major`, `minor`, `nit`), `problem`, `found_by_vendor` (`claude`, `codex`, `human`), `disposition` (`open`, `fixed`, `disputed`, `deferred`), `root_cause`, `root_cause_status` (`hypothesis`, `confirmed`). Text fields are at most 200 characters: no secrets, code or transcript quotes.
+
+Task columns: `project`, `task_id` (`tasks/<file>.md`), `lane`, `candidate`, `first_pass_verify` (`yes`, `no`, `pending`, `unavailable`), `first_pass_review` (`yes`, `no`, `n/a`), `spec_minutes`, `review_minutes`, `rework_minutes`, `imported_at`. The rest of the task file is never stored.
+
+The **Completed tasks** table groups imported tasks by lane. `verify_yes` of `verify_known` is the first-pass verification rate over tasks that report `yes` or `no`; the same for review. `median_human_min` adds the three minute values. `median_claude_output` and `median_codex_output` are the output tokens of all the task's runs, whatever the window: a run joins a task by project and `task_id`, so work in `main` without a task path is not counted. A task falls in a `--since`/`--until` window by its last run.
 
 Unknown values are empty (`null`), never 0. Nothing else is stored: no prompts, skill arguments, transcripts or code.
 
@@ -84,4 +90,4 @@ node --test "tests/telemetry/*.test.mjs"
 
 ## Not covered yet
 
-CI and Git outcomes, Packet first-pass values and developer minutes (design §4.3); Claude run outcomes; the app's own side calls. A Codex job whose job state was pruned has no parent run, though its task link remains.
+CI and Git outcomes (design §4.3); Claude run outcomes; the app's own side calls. A Codex job whose job state was pruned has no parent run, though its task link remains.

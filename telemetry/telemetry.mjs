@@ -4,7 +4,7 @@
 // records. No prompts, transcripts or code are stored: only identifiers, settings, counts and task paths.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -17,6 +17,9 @@ export const RUN_COLUMNS = ['schema_version', 'run_id', 'parent_run_id', 'projec
   'requests', 'source', 'coverage'];
 export const FINDING_COLUMNS = ['schema_version', 'finding_id', 'recorded_at', 'project', 'task_id', 'phase', 'category',
   'severity', 'problem', 'found_by_vendor', 'disposition', 'root_cause', 'root_cause_status'];
+// One row per completed task, from its Packet (plugins/task/references/execution.md#packet).
+export const TASK_COLUMNS = ['schema_version', 'project', 'task_id', 'lane', 'candidate', 'first_pass_verify',
+  'first_pass_review', 'spec_minutes', 'review_minutes', 'rework_minutes', 'imported_at'];
 // Phase from a prompt's or skill argument's opening words (workflow-baseline.mjs kind()).
 const PHASES = { implement: 'implementation', recovery: 'diagnosis', review: 'review', recheck: 'recheck', audit: 'audit' };
 const TOKENS = ['input_tokens','cache_read_tokens', 'cache_write_tokens', 'output_tokens', 'reasoning_tokens'];
@@ -78,7 +81,8 @@ export function configure(dir) {
 
 // ---------- rows: append-only files, the latest row per id wins
 const read = file => (existsSync(file) ? lines(file) : []);
-export const latest = (rows, key) => [...new Map(rows.map(row => [row[key], row])).values()];
+export const latest = (rows, key) => [...new Map(rows.map(row => [typeof key === 'function' ? key(row) : row[key], row])).values()];
+const taskKey = row => `${row.project}|${row.task_id}`;
 const ordered = (row, columns) => Object.fromEntries(columns.map(column => [column, row[column] ?? null]));
 const append = (file, rows) => {
   if (rows.length) appendFileSync(file, rows.map(row => `${JSON.stringify(row)}\n`).join(''), { mode: 0o600 });
@@ -228,22 +232,30 @@ export function codexRun(file, jobs, claude) {
 }
 
 // ---------- collect, attempts, report, export
-export function collect(src, since = 0) {
-  const recent = file => { try { return statSync(file).mtimeMs >= since; } catch { return false; } };
+// Reads every log each time: a request repeated by a resumed session belongs to the session that started first,
+// which only holds if that session's file is read too. Ordered by first timestamp (then path), never by mtime.
+const firstTime = file => readFileSync(file, 'utf8').match(/"timestamp":"([^"]+)"/)?.[1] ?? '';
+export function collect(src) {
   const seen = new Set();
-  const sessions = walk(src.claude).filter(file => !/[\\/]subagents[\\/]/.test(file) && recent(file))
-    .sort((a, b) => statSync(a).mtimeMs - statSync(b).mtimeMs);
+  const sessions = walk(src.claude).filter(file => !/[\\/]subagents[\\/]/.test(file))
+    .map(file => [firstTime(file), file]).sort(([a, x], [b, y]) => a.localeCompare(b) || x.localeCompare(y)).map(([, file]) => file);
   const claude = sessions.flatMap(file => claudeRuns(file, seen));
   const jobs = codexJobs(src.jobs);
-  const codex = walk(src.codex).filter(file => /rollout-[^\\/]*\.jsonl$/.test(file) && recent(file))
+  const codex = walk(src.codex).filter(file => /rollout-[^\\/]*\.jsonl$/.test(file))
     .map(file => codexRun(file, jobs, claude)).filter(Boolean);
   return [...claude, ...codex].map(run => ordered({ ...run, schema_version: SCHEMA }, RUN_COLUMNS));
 }
 
+// A value once known is kept: host data disappears over time (pruned job state, moved task files),
+// so a later collect may see less, and its nulls must not erase what an earlier one stored.
 export function store(dir, runs) {
   const file = join(dir, 'runs.jsonl');
-  const known = new Map(latest(read(file), 'run_id').map(run => [run.run_id, JSON.stringify(run)]));
-  return append(file, runs.filter(run => known.get(run.run_id) !== JSON.stringify(run)));
+  const known = new Map(latest(read(file), 'run_id').map(run => [run.run_id, run]));
+  const merged = runs.map(run => {
+    const previous = known.get(run.run_id);
+    return previous ? ordered(Object.fromEntries(RUN_COLUMNS.map(c => [c, run[c] ?? previous[c]])), RUN_COLUMNS) : run;
+  });
+  return append(file, merged.filter(run => !known.has(run.run_id) || JSON.stringify(known.get(run.run_id)) !== JSON.stringify(run)));
 }
 
 // attempt: the nth run of the same task, phase, step and vendor, so retries and corrections can be counted.
@@ -259,6 +271,7 @@ export function withAttempts(runs) {
 
 export const loadRuns = dir => withAttempts(latest(read(join(dir, 'runs.jsonl')), 'run_id'));
 export const loadFindings = dir => latest(read(join(dir, 'findings.jsonl')), 'finding_id');
+export const loadTasks = dir => latest(read(join(dir, 'tasks.jsonl')), taskKey);
 
 export function finding(dir, options) {
   const check = (name, required) => {
@@ -288,6 +301,33 @@ export function finding(dir, options) {
   return row;
 }
 
+// A completed task's Packet: Candidate, First pass and Human minutes. Nothing else of the task file is stored.
+export function importTask(dir, file) {
+  const path = resolve(file);
+  // shortcut: task files sit directly in <project>/tasks/, as taskPath() assumes; widen both together if that changes.
+  if (basename(dirname(path)) !== 'tasks') throw new Error(`${file} is not in a tasks/ folder`);
+  const root = dirname(dirname(path));
+  const task = `tasks/${basename(path)}`;
+  const packet = readFileSync(path, 'utf8').split(/^(?=## )/m).find(section => /^## Packet\b/.test(section));
+  if (!packet) throw new Error(`${file} has no Packet; import a task once it is complete`);
+  const pass = packet.match(/^First pass: verify ([^,\s]+), review (\S+)/m);
+  if (pass && (!['yes', 'no', 'pending', 'unavailable'].includes(pass[1]) || !['yes', 'no', 'n/a'].includes(pass[2]))) {
+    throw new Error(`${file}: unrecognized First pass values "${pass[0]}"`);
+  }
+  const minutes = packet.match(/Human minutes: spec (\d+) \/ review (\d+) \/ rework (\d+)/);
+  const row = ordered({ schema_version: SCHEMA, project: basename(root), task_id: task,
+    lane: laneOf(root, task) ?? packet.match(/^## Packet:.*—\s*(lightweight|standard|controlled)\b/im)?.[1].toLowerCase() ?? null,
+    candidate: packet.match(/^Candidate: ([0-9a-f]{7,40})\b/m)?.[1] ?? null,
+    first_pass_verify: pass?.[1] ?? null, first_pass_review: pass?.[2] ?? null,
+    spec_minutes: minutes ? Number(minutes[1]) : null, review_minutes: minutes ? Number(minutes[2]) : null,
+    rework_minutes: minutes ? Number(minutes[3]) : null }, TASK_COLUMNS);
+  const tasksFile = join(dir, 'tasks.jsonl');
+  const known = loadTasks(dir).find(item => taskKey(item) === taskKey(row));
+  const same = known && TASK_COLUMNS.every(c => c === 'imported_at' || known[c] === row[c]);
+  if (!same) append(tasksFile, [{ ...row, imported_at: new Date().toISOString() }]);
+  return { row, written: !same };
+}
+
 const median = values => {
   const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
   return sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : null;
@@ -315,8 +355,12 @@ export function report(dir, options = {}) {
   const inWindow = row => (!options.since || String(row.started_at ?? row.recorded_at) >= options.since)
     && (!options.until || String(row.started_at ?? row.recorded_at) < options.until);
   const forTask = row => !options.task || (row.task_id && options.task.replaceAll('\\', '/').endsWith(row.task_id));
-  const runs = loadRuns(dir).filter(row => inWindow(row) && forTask(row));
+  const allRuns = loadRuns(dir);
+  const runs = allRuns.filter(row => inWindow(row) && forTask(row));
   const findings = loadFindings(dir).filter(row => inWindow(row) && forTask(row));
+  // A task falls in the window of its last run (else of its import), and its cost counts all its runs.
+  const lastRun = task => allRuns.filter(r => taskKey(r) === taskKey(task)).map(r => r.ended_at).filter(Boolean).sort().at(-1);
+  const tasks = loadTasks(dir).filter(row => forTask(row) && inWindow({ started_at: lastRun(row) ?? row.imported_at }));
   const vendorOutput = vendor => sum(runs.filter(r => r.vendor === vendor).map(r => r.output_tokens)) ?? 0;
   const sections = [
     `# Workflow telemetry\n\n${runs.length} runs, ${runs.filter(r => r.coverage === 'complete').length} with complete usage; ${findings.length} findings. Token columns are per provider: never add Claude and Codex rows.`,
@@ -324,10 +368,27 @@ export function report(dir, options = {}) {
     `## By phase (share of the vendor's output)\n\n${table(runs, ['vendor', 'phase'], row => vendorOutput(row.vendor))}`,
     `## By model and effort\n\n${table(runs, ['vendor', 'model', 'effort'])}`,
     `## Repeated runs (attempt > 1)\n\n${table(runs.filter(r => r.attempt > 1), ['task_id', 'phase', 'step', 'vendor'])}`,
+    `## Completed tasks (imported Packets)\n\n${taskTable(tasks, allRuns)}`,
     ...(options.by ? [`## By ${options.by}\n\n${table(runs, [options.by, 'vendor'])}`] : []),
     `## Findings\n\n${findingTable(findings, ['category', 'severity'])}\n\n${findingTable(findings, ['found_by_vendor', 'disposition'])}`,
   ];
   return sections.join('\n\n');
+}
+
+// Per lane: first-pass rates over the tasks that report yes or no, human minutes, and each vendor's output per task.
+function taskTable(tasks, runs) {
+  const output = (task, vendor) => sum(runs.filter(r => r.vendor === vendor && taskKey(r) === taskKey(task)).map(r => r.output_tokens));
+  const known = (group, column) => group.filter(t => ['yes', 'no'].includes(t[column]));
+  const groups = new Map();
+  for (const task of tasks) groups.set(task.lane ?? '—', [...(groups.get(task.lane ?? '—') ?? []), task]);
+  const head = ['lane', 'tasks', 'verify_yes', 'verify_known', 'review_yes', 'review_known', 'median_human_min',
+    'median_claude_output', 'median_codex_output'];
+  const body = [...groups].map(([lane, group]) => [lane, group.length,
+    known(group, 'first_pass_verify').filter(t => t.first_pass_verify === 'yes').length, known(group, 'first_pass_verify').length,
+    known(group, 'first_pass_review').filter(t => t.first_pass_review === 'yes').length, known(group, 'first_pass_review').length,
+    median(group.map(t => (t.spec_minutes === null ? null : t.spec_minutes + t.review_minutes + t.rework_minutes))) ?? '—',
+    median(group.map(t => output(t, 'claude'))) ?? '—', median(group.map(t => output(t, 'codex'))) ?? '—']);
+  return [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...body.map(cells => `| ${cells.join(' | ')} |`)].join('\n');
 }
 
 function findingTable(rows, keys) {
@@ -343,45 +404,62 @@ export function exportCsv(dir, out = dir) {
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'runs.csv'), csv(loadRuns(dir), RUN_COLUMNS));
   writeFileSync(join(out, 'findings.csv'), csv(loadFindings(dir), FINDING_COLUMNS));
-  return [join(out, 'runs.csv'), join(out, 'findings.csv')];
+  writeFileSync(join(out, 'tasks.csv'), csv(loadTasks(dir), TASK_COLUMNS));
+  return [join(out, 'runs.csv'), join(out, 'findings.csv'), join(out, 'tasks.csv')];
 }
 
 // ---------- command line
 const usage = `Usage:
   node telemetry/telemetry.mjs config [--dir <path outside any repository>]
-  node telemetry/telemetry.mjs collect [--since YYYY-MM-DD] [--claude-dir <dir>] [--codex-dir <dir>] [--jobs-dir <dir>]
+  node telemetry/telemetry.mjs collect [--claude-dir <dir>] [--codex-dir <dir>] [--jobs-dir <dir>]
   node telemetry/telemetry.mjs finding --task <path> --phase <phase> --category <c> --severity <s> --problem <text>
     --disposition <d> [--found-by claude|codex|human] [--project <name>]
   node telemetry/telemetry.mjs finding --id <finding-id> [--disposition <d>] [--root-cause <text> --root-cause-status <s>]
+  node telemetry/telemetry.mjs import <tasks/task.md>...
   node telemetry/telemetry.mjs report [--task <path>] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--by <column>]
   node telemetry/telemetry.mjs export [--out <dir>]`;
 
 function parseArgs(args) {
   const [command, ...rest] = args;
   const options = {};
-  for (let i = 0; i < rest.length; i += 2) {
-    if (!rest[i].startsWith('--') || rest[i + 1] === undefined || rest[i + 1].startsWith('--')) throw new Error(usage);
+  const files = [];
+  for (let i = 0; i < rest.length; i += 1) {
+    if (!rest[i].startsWith('--')) { files.push(rest[i]); continue; }
+    if (rest[i + 1] === undefined || rest[i + 1].startsWith('--')) throw new Error(usage);
     options[rest[i].slice(2)] = rest[i + 1];
+    i += 1;
   }
-  return { command, options };
+  if (files.length && command !== 'import') throw new Error(usage);
+  return { command, options, files };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const { command, options } = parseArgs(process.argv.slice(2));
+    const { command, options, files } = parseArgs(process.argv.slice(2));
     if (command === 'config') {
       console.log(options.dir ? `Telemetry directory: ${configure(options.dir)}` : `Telemetry directory: ${dataDir()}`);
     } else if (command === 'collect') {
       const dir = dataDir();
-      const runs = collect(sources(options), options.since ? Date.parse(options.since) : 0);
+      const runs = collect(sources(options));
       console.log(`Read ${runs.length} runs; ${store(dir, runs)} new or changed, written to ${join(dir, 'runs.jsonl')}.`);
     } else if (command === 'finding') {
       const row = finding(dataDir(), options);
       console.log(`Recorded ${row.finding_id}.`);
+    } else if (command === 'import' && files.length) {
+      const dir = dataDir();
+      let written = 0;
+      for (const file of files) {
+        try { written += importTask(dir, file).written ? 1 : 0; } catch (error) {
+          // A task without a Packet isn't complete yet: skip it, so `import tasks/*.md` works.
+          console.error(error.message);
+          if (!/has no Packet/.test(error.message)) process.exitCode = 1;
+        }
+      }
+      console.log(`Imported ${written} new or changed task(s) into ${join(dir, 'tasks.jsonl')}.`);
     } else if (command === 'report') {
       console.log(report(dataDir(), options));
     } else if (command === 'export') {
-      console.log(`Wrote ${exportCsv(dataDir(), options.out ? resolve(options.out) : undefined).join(' and ')}.`);
+      console.log(`Wrote ${exportCsv(dataDir(), options.out ? resolve(options.out) : undefined).join(', ')}.`);
     } else {
       throw new Error(usage);
     }
