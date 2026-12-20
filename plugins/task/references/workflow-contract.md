@@ -128,3 +128,8 @@ Read first: <instruction sections and canonical example paths>
 Summarize and link Remaining Work from `Next` and `Open` when it exists. Keep
 the details there.
 
+A phase that writes the record updates this block in its record commit,
+including on `Blocked`. At the retry stop, the writer records the reproducer,
+expected vs actual and attempts in `Next` and Remaining Work; the launching
+session or developer dispatches read-only diagnosis.
+
