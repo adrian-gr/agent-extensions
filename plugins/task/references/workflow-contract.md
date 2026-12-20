@@ -49,13 +49,13 @@ Controlled and unfamiliar Standard work add the plugin's full investigation fiel
 
 ## Lane and approval
 
-Classify by consequence. A typo, local rename or mechanical update with a small blast radius is Lightweight and uses one cycle. A bounded feature, ordinary bug or refactor is Standard. Auth, money, migration or data integrity, public contracts, CI, hooks, approval gates, agent workflows, hardware control and high-impact architectural changes are Controlled. A repository-designated risk path is Controlled. A CODEOWNERS match identifies owners unless repository instructions explicitly designate the match as a risk gate. Record the designation and consequence when escalating.
+Classify by consequence. A typo, local rename or mechanical update with a small blast radius is Lightweight and uses one cycle. A bounded feature, ordinary bug or refactor is Standard. Auth, money, migration or data integrity, public contracts, CI, hooks, approval gates, hardware control and high-impact architectural changes are Controlled. An agent workflow change is Controlled only when it changes an approval gate, a permission or what runs unattended; other internal tooling, telemetry and documentation are Standard. A repository-designated risk path is Controlled. A CODEOWNERS match identifies owners unless repository instructions explicitly designate the match as a risk gate. Record the designation and consequence when escalating.
 
 Keep the lane in the template's lane field or at the start of Execution Approach. Mark proposals as such. Any phase that discovers higher consequence stops and records or proposes `Reclassify: <lane> · <reason>` with evidence, according to its write permissions. Resume only after the developer confirms the new lane and supplies its required definition and approvals. Only the developer can lower a lane, with the reason recorded.
 
 A decision changes user-visible behavior, data, a public contract, security, a dependency or meaningful cost. Architecture, payment, database access and provider choices are decisions. Record them with an approval reference or mark them pending and block their dependent steps. Record reversible in-scope choices as assumptions.
 
-For unfamiliar Standard work, require a read-only plan audit by the other vendor. Use `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`. Fold or obtain a developer waiver for every outstanding audit item. Controlled work also needs failure scenarios, negative tests and rollback evidence in the plan. Each negative test must be written by a non-implementing vendor or approved by the developer. Before any Controlled source edit, require explicit developer approval of the task-file commit recording the independent audit and every fold or waiver. Compare the approved steps with the current steps, excluding statuses and the Files and Tests fields. A missing or mismatched approval leaves work Blocked.
+For unfamiliar Standard work, require a read-only plan audit by the other vendor. Use `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`. Fold or obtain a developer waiver for every outstanding audit item. Run at most two audit rounds per task: the audit, then one re-audit limited to the folded items. Put every item still open after the re-audit to the developer in one list, to fold without another audit or to waive. Only a changed definition starts a new audit. Controlled work also needs failure scenarios, negative tests and rollback evidence in the plan. Each negative test must be written by a non-implementing vendor or approved by the developer. Before any Controlled source edit, require explicit developer approval of the task-file commit recording the independent audit and every fold or waiver. Compare the approved steps with the current steps, excluding statuses and the Files and Tests fields. A missing or mismatched approval leaves work Blocked.
 
 ### Review triggers
 
@@ -190,8 +190,8 @@ each large read is paid again by every later request in the run.
 - Batch independent reads and searches into one message. Chain sequential
   commands that need no judgment between them into one command, for example
   format, the fast form of Verify and `git add`.
-- Read the task file once per run. After that, find a section by its heading
-  and read only that range. Read long code and test files by the ranges the step
+- Read only the task-file sections the phase needs, found by heading. Read a
+  short task file whole, and read each range once per run. Read long code and test files by the ranges the step
   or finding points to.
 - Update the task record with targeted edits to the sections that change. Never
   generate a script that rewrites the task file.
