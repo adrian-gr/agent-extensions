@@ -2,6 +2,8 @@
 
 The task plugin owns task lifecycle policy. Load only the sections the current phase links or needs.
 
+Execution rules are in [execution.md](execution.md) and review rules in [review-contract.md](review-contract.md).
+
 ## Project docs
 
 Find each doc named here at the path `AGENTS.md` gives for it, else at the repository root, else in `docs/`. If both hold a copy, ask which one counts. When you need the PRD, it is the file the `Requirements:` line of `IMPLEMENTATION_PLAN.md` names, as a path from the repository root; only without that line is it found like the other docs (default `PRODUCT_REQUIREMENTS.md`).
@@ -49,76 +51,17 @@ Controlled and unfamiliar Standard work add the plugin's full investigation fiel
 
 ## Lane and approval
 
-Classify by consequence. A typo, local rename or mechanical update with a small blast radius is Lightweight and uses one cycle. A bounded feature, ordinary bug or refactor is Standard. Auth, money, migration or data integrity, public contracts, CI, hooks, approval gates, agent workflows, hardware control and high-impact architectural changes are Controlled. A repository-designated risk path is Controlled. A CODEOWNERS match identifies owners unless repository instructions explicitly designate the match as a risk gate. Record the designation and consequence when escalating.
+Classify by consequence. A typo, local rename or mechanical update with a small blast radius is Lightweight and uses one cycle. A bounded feature, ordinary bug or refactor is Standard. Auth, money, migration or data integrity, public contracts, CI, hooks, approval gates, hardware control and high-impact architectural changes are Controlled. An agent workflow change is Controlled only when it changes an approval gate, a permission or what runs unattended; other internal tooling, telemetry and documentation are Standard. A repository-designated risk path is Controlled. A CODEOWNERS match identifies owners unless repository instructions explicitly designate the match as a risk gate. Record the designation and consequence when escalating.
 
 Keep the lane in the template's lane field or at the start of Execution Approach. Mark proposals as such. Any phase that discovers higher consequence stops and records or proposes `Reclassify: <lane> · <reason>` with evidence, according to its write permissions. Resume only after the developer confirms the new lane and supplies its required definition and approvals. Only the developer can lower a lane, with the reason recorded.
 
 A decision changes user-visible behavior, data, a public contract, security, a dependency or meaningful cost. Architecture, payment, database access and provider choices are decisions. Record them with an approval reference or mark them pending and block their dependent steps. Record reversible in-scope choices as assumptions.
 
-For unfamiliar Standard work, require a read-only plan audit by the other vendor. Use `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`. Fold or obtain a developer waiver for every outstanding audit item. Controlled work also needs failure scenarios, negative tests and rollback evidence in the plan. Each negative test must be written by a non-implementing vendor or approved by the developer. Before any Controlled source edit, require explicit developer approval of the task-file commit recording the independent audit and every fold or waiver. Compare the approved steps with the current steps, excluding statuses and the Files and Tests fields. A missing or mismatched approval leaves work Blocked.
+For unfamiliar Standard work, require a read-only plan audit by the other vendor. Use `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`. Fold or obtain a developer waiver for every outstanding audit item. Run at most two audit rounds per task: the audit, then one re-audit limited to the folded items. Put every item still open after the re-audit to the developer in one list, to fold without another audit or to waive. Only a changed definition starts a new audit. Controlled work also needs failure scenarios, negative tests and rollback evidence in the plan. Each negative test must be written by a non-implementing vendor or approved by the developer. Before any Controlled source edit, require explicit developer approval of the task-file commit recording the independent audit and every fold or waiver. Compare the approved steps with the current steps, excluding statuses and the Files and Tests fields. A missing or mismatched approval leaves work Blocked.
 
 ### Review triggers
 
-Lightweight work self-reviews. Standard work needs an independent final review when any trigger fires on the full task delta: a recorded developer flag, an internal contract or dependency-manifest change, a weakened, skipped or deleted test, demonstrably untested changed behavior, more than about 400 changed lines excluding generated or mechanical changes, or an exhausted retry budget. Record evidence or the unavailable evidence as a trigger. Coverage that the repository cannot measure is `not measurable` and alone does not trigger review. Controlled work always requires independent final review at high effort. A higher consequence follows the reclassification gate first. Required review findings need an independent recheck after corrections before closure. Controlled merge also needs developer and domain-owner approval.
-
-## Write preflight and resume
-
-Confirm scoped authorization, recorded worktree and current branch, applicable lane gate and prerequisite status. Capture full HEAD, `git status --short -uall` and the index and worktree changes on planned paths separately. Preserve unrelated staged, unstaged and untracked work. Do not edit or commit a path where existing changes cannot be attributed safely.
-
-| Start state | Action |
-|---|---|
-| Fresh authorized change | Start from current HEAD. Require clean planned code paths or isolate the authorized work. The task record may already contain the plan. |
-| Blocked before code commit | Resume only in the recorded worktree and with the recorded baseline code and an exact match to the prior run's saved staged, unstaged and untracked evidence for its changes. A record-only commit since the block is compatible if its code is identical. Stop on missing evidence or mixed ownership. |
-| Committed verification-only block | Resolve the existing Candidate and run the due checks against that subject in a matching worktree. Record the result without a code commit. |
-| Record-only correction | Preserve the Candidate. Write and commit only authorized task record fields. |
-
-When blocking before a code commit, record Base, worktree, owned paths and separate hashes or local evidence for the staged diff, unstaged diff and owned untracked content. Keep sensitive diff content outside the task record. Retain the prior attempt history. For code changes, commit only owned paths under the repository's branch and authorization rules. Standard and Controlled keep the code and task-record commits separate. A check used as Candidate evidence must run against the intended subject without uncommitted inputs that can affect it.
-
-## Committed review
-
-Resolve Base and Candidate to full commit IDs once. Use the recorded pair for a step, even when later steps exist. Final covers the first step's Base through the latest task Candidate. If further changes affect its code, spec or verification inputs, identify the newly reviewed revision and mark earlier evidence stale as applicable. A recheck uses the fix entry's Reviewed and Candidate pair for the original review. A record-only fix keeps the same code revision; recheck dispositions and changed record evidence even with an empty code diff. Use an explicitly identified task-record snapshot for record and authorization fields. An explicitly requested work-in-progress review has its own identity and cannot satisfy a committed review gate.
-
-Read source, callers, tests and applicable checked-in rules at the pinned revision (`git show <candidate>:<path>` or an equivalent matching checkout). Record starting and ending checkout state. Optional checks require a matching workspace, predictable side effects compatible with its permissions and evidence attributable to the reviewed revision. Required review and recheck must use enforced read-only access, a fresh context and the vendor other than the author of the reviewed code. Recheck also uses the original reviewer's vendor and model. Controlled review and recheck run at high effort. If these conditions cannot be established, the required review remains outstanding.
-
-Record the task and mode, pinned subject and task-record snapshot, reviewer
-vendor/model/effort, fresh context and enforced access, coverage, findings,
-checks and gaps. Give each finding a stable `F-x` ID, severity, path and line,
-criterion or rule, concrete failure and smallest fix. Review in the order used
-by the task review skill: behavior and criteria, security and integrity, test
-strength, then project rules and complexity. Ignore formatting and report only credible failures. End with `Coverage:` and use
-`Review gate: satisfied | outstanding` with reasons, where the gate applies.
-It is outstanding when evidence, required coverage or dispositions are missing.
-Final and final recheck assess every required criterion and Definition of Done
-check. Pending merge CI remains a merge gate. Missing evidence of behavior
-keeps any affected criterion open. Legacy verdicts still require the same gate evidence.
-
-<a name="codex-dispatch-from-claude-code"></a>
-
-### External review dispatch
-
-The launching session owns external dispatch. Use the authorized host
-integration for command, model and permission details. Pass the selected task
-phase, its authorization, checkout, review subject and required evidence. A
-worker returns its result to the launcher. If the route cannot satisfy the
-review requirements above, leave the review outstanding and report the blocker.
-
-## Finding dispositions
-
-Keep each ID. Record **Fixed** with verification, **Disputed** with evidence
-(including proof it was already fixed at the reviewed revision), or **Deferred**
-with an owner. For an unresolved item, record its evidence or next action and
-report `Decision needed` or `Blocked` when it stops the task. Legacy
-`Already fixed`, `Unclear` and `Blocked` entries remain readable and require
-the same evidence or next action on recheck.
-
-- A confirmed critical defect or mandatory security, legal or contractual breach
-  blocks merge. A confirmed Blocker cannot be deferred.
-- Fix an unmet criterion or obtain a developer-approved revision on record.
-- Resolve disputes with evidence. The developer decides consequential disputes
-  that remain open after recheck.
-- Record an accepted trade-off as Deferred with the developer's approval in the
-  Packet. Defer other non-blocking improvements with an owner or drop them with
-  the reason recorded against the ID.
+Lightweight work self-reviews. Standard work needs an independent final review when any trigger fires on the full task delta: a recorded developer flag, an internal contract or dependency-manifest change, a weakened, skipped or deleted test, demonstrably untested changed behavior, more than about 400 changed lines excluding generated or mechanical changes, or an exhausted retry budget. Record evidence or the unavailable evidence as a trigger. Coverage that the repository cannot measure is `not measurable` and alone does not trigger review. Controlled work always requires independent final review at high effort. A higher consequence follows the reclassification gate first. After corrections to a required review, an independent recheck is required before closure when any finding was `Blocker` or `Major`, or any was `Disputed`. When every finding was `Minor` or its correction is record-only, the author checks the corrected hunks and each disposition instead and records `Recheck: self · <reason>`; the task can then close. Controlled merge also needs developer and domain-owner approval.
 
 ## Task phases
 
@@ -147,41 +90,6 @@ grant approval. Apply the same review identities and relevant gates. If a
 required gate needs durable approval or evidence and the project has no place
 to keep it, ask where to record it before proceeding.
 
-## Verify
-
-`AGENTS.md` names the repository's verify entry point in two forms: full (for
-example `verify`) and fast (`verify --fast`: format, types, lint, affected tests).
-Agents, people and CI run the same entry point. CI's full run is the
-authoritative one.
-
-| Stage | Run |
-|---|---|
-| While implementing or fixing | The fast form when inputs changed |
-| Before Candidate | The checks relevant to the change, plus a final diff inspection. The full form only when CI is slow, flaky or unavailable for this change |
-| After corrections | The affected checks |
-| Before merge | Required CI green on the actual revision selected by the hosting policy |
-
-Record the check identity, actual tested SHA or tree, result and evidence link.
-Keep Candidate verification and hosting-policy merge checks separate. Record the
-actual CI revision even when it differs from Candidate. Reuse an earlier
-Candidate result across a record-only update only after comparing the reviewed
-subject and its approval and verification inputs. A task or review file change
-that changes any of those inputs needs fresh evidence. CI for another revision
-cannot meet the hosted merge gate. Pending, stale, unavailable and unknown
-results never count as passes.
-
-Run a Base check only when its result adds evidence, such as reproducing a bug,
-characterizing a refactor or distinguishing an existing failure. After fixes,
-rerun affected checks and justify reuse of unaffected results by comparing
-their inputs. If applicability is uncertain, rerun the check. Required CI
-still runs on the final merge subject. For Lightweight, use the relevant quick
-checks. A repository-owned completion hook can run fast verification when
-HEAD, staged or unstaged changes, untracked inputs or the verify toolchain
-change. Respect Decision needed and Blocked stops; the hook never replaces CI.
-Without a fast form, use the affected tests `TESTING.md` names. Without any entry
-point, use the commands `TESTING.md` names and record `Verify: none named` in
-Remaining Work as a gap for the developer. Never invent a command.
-
 ## Context economy
 
 Every model request re-reads the whole conversation, so each round trip and
@@ -190,8 +98,8 @@ each large read is paid again by every later request in the run.
 - Batch independent reads and searches into one message. Chain sequential
   commands that need no judgment between them into one command, for example
   format, the fast form of Verify and `git add`.
-- Read the task file once per run. After that, find a section by its heading
-  and read only that range. Read long code and test files by the ranges the step
+- Read only the task-file sections the phase needs, found by heading. Read a
+  short task file whole, and read each range once per run. Read long code and test files by the ranges the step
   or finding points to.
 - Update the task record with targeted edits to the sections that change. Never
   generate a script that rewrites the task file.
@@ -220,68 +128,3 @@ Read first: <instruction sections and canonical example paths>
 Summarize and link Remaining Work from `Next` and `Open` when it exists. Keep
 the details there.
 
-## Packet
-
-Use one screen for the PR description. Link evidence. Candidate is the verified
-change commit. Identify the PR head too if it differs.
-
-```markdown
-## Packet: <task> — <lane>
-Candidate: <sha>
-CI: none | pending | stale (<sha>) | <status>
-
-| AC | Check | On Base (where needed) | On Candidate |
-|---|---|---|---|
-| <criterion> | <test or probe> | <result or n/a> | <result and evidence link> |
-
-Risk paths and test integrity: <links to CI-owned results and reported SHAs>
-Files outside plan: none | <path — reason>
-Review triggers: <trigger · evidence> | none
-Review: pending | self | <vendor, model/effort, verdict and evidence link>
-- <finding> → <the plugin's recorded disposition>
-First pass: verify <yes | no | pending | unavailable>, review <yes | no | n/a> · Human minutes: spec <n> / review <n> / rework <n> | not recorded
-
-### For the human
-- Decisions the spec didn't cover: <list>
-- Hunks to read first: <path:lines — why>
-- Manual checks left: <checks and owners>
-```
-
-CI owns verify, risk-path and test-integrity results as PR checks or comments.
-Link them at their reported SHA and flag stale results. Label any local
-fallback as agent-reported and unverified by CI. The repository's Packet check
-should reject missing AC checks, unexplained integrity items or out-of-plan
-paths, and a Packet that claims current CI evidence for a different PR head. If the check is
-unavailable, record the gap and keep machine readiness outstanding. Lightweight
-uses its result line as the PR record and follows any required CI gates.
-
-Get first-pass results from review and CI history where
-available. Use the first attributable required verify result for the first proposed
-Candidate subject and the initial review (full coverage with zero Blockers or Majors).
-Report pending or unavailable evidence as such. If history cannot retain the
-first required verify result, link or record the check, SHA and outcome before
-retrying. Take human minutes from the
-developer when supplied.
-
-## Learning
-
-Use the repository's findings log for material findings, escaped bugs and
-repeated corrections. One line records the issue, lane, check that should have
-caught it and fix. If no log exists, flag the gap to the developer. Review
-recurring classes weekly. Prefer a failing test or type, then lint or CI,
-then a canonical example. Add a line to `AGENTS.md` only if those cannot
-prevent the recurrence. Remove rules that no longer serve a purpose.
-
-## Retry budget
-
-An attempt is a change made to fix an unexpected failure, then a rerun. The
-expected red of the First probe or a new test, a missing prerequisite, and rechecking availability without a fix do not count. Count attempts at
-the same failure across retry loops and resumes. Read the
-prior attempts before retrying. Record the command or reproducer, expected
-and actual results, what changed and why the attempt failed.
-
-After two attempts without new information, change strategy. Count the third failure only after the
-strategy change, then stop as `Blocked`. Keep the retry-budget evidence for `Review triggers`.
-Hand the reproducer, expected vs actual and prior attempts with their outcomes
-to the other vendor for read-only diagnosis. Any fresh write job after diagnosis
-needs the existing authorization. Keep the attempt history.

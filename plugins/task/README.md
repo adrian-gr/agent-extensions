@@ -29,7 +29,7 @@ A workflow for defining, planning, implementing and reviewing AI-assisted change
 
 ## Lanes
 
-`/task:definition` records a lane, by consequence: Lightweight, Standard or Controlled. The other phases follow it. Lightweight runs as one cycle with a one-line spec and result, relevant quick checks and self-review. It skips the full record, Handoff and Packet by default. A separate review runs on request. Controlled needs a plan audit by the other vendor and the developer's approval of that plan revision before implementation, a high-effort review by the vendor that didn't write the code, and an independent `recheck` of any fixes before closing. Any phase stops when it finds a higher consequence than the lane. Only the developer lowers a lane.
+`/task:definition` records a lane, by consequence: Lightweight, Standard or Controlled. The other phases follow it. Lightweight runs as one cycle with a one-line spec and result, relevant quick checks and self-review. It skips the full record, Handoff and Packet by default. A separate review runs on request. Controlled needs a plan audit by the other vendor and the developer's approval of that plan revision before implementation, a high-effort review by the vendor that didn't write the code, and an independent `recheck` of fixes to any `Blocker`, `Major` or disputed finding before closing; the author self-checks `Minor` or record-only fixes. Any phase stops when it finds a higher consequence than the lane. Only the developer lowers a lane.
 
 Standard approval and review triggers, risk-path/CODEOWNERS semantics and Controlled revision rules are defined in [Lane and approval](references/workflow-contract.md#lane-and-approval).
 
@@ -41,7 +41,7 @@ The skills follow the project's own rules instead of repeating them:
 - `AI_WORKFLOW.md` ("Define a task", "Plan implementation steps")
 - The task templates named by the project workflow
 - `TESTING.md`, `CODE_GUIDELINES.md`
-- A verify entry point with full and fast forms, named in `AGENTS.md`. See [Verify cadence and fallbacks](references/workflow-contract.md#verify).
+- A verify entry point with full and fast forms, named in `AGENTS.md`. See [Verify cadence and fallbacks](references/execution.md#verify).
 - Optional: `PRODUCT_REQUIREMENTS.md`, `IMPLEMENTATION_PLAN.md`, `ARCHITECTURE.md`, `FEATURE_IMPLEMENTATION.md`, `BACKEND_CONTRACTS.md`
 
 See [Where project docs are](references/workflow-contract.md#project-docs).
@@ -50,7 +50,7 @@ See [Where project docs are](references/workflow-contract.md#project-docs).
 
 Step reviews run only when the developer asks. `/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. It writes no files, so it also runs as a read-only subagent or a read-only Codex job. The session that launched it saves the returned document. For Standard and Controlled it updates Handoff and Packet after `final` or `recheck`.
 
-Evidence is tied to its subject. Standard and Controlled changes use a Candidate commit and a separate task record commit. Record-only changes keep the Candidate. See [Committed review](references/workflow-contract.md#committed-review) for revision selection and [Verify](references/workflow-contract.md#verify) for check applicability and hosted CI identity.
+Evidence is tied to its subject. Standard and Controlled changes use a Candidate commit and a separate task record commit. Record-only changes keep the Candidate. See [Committed review](references/review-contract.md#committed-review) for revision selection and [Verify](references/execution.md#verify) for check applicability and hosted CI identity.
 
 `/task:review-fixes` accepts any review document, so findings can also come from a project review skill, another tool or a person.
 

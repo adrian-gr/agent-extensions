@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, appendFileSync, existsSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import test from 'node:test';
 import {
-  RUN_COLUMNS, collect, configure, csv, exportCsv, finding, loadFindings, loadRuns, report, store,
+  RUN_COLUMNS, TASK_COLUMNS, collect, configure, csv, exportCsv, finding, importTask, loadFindings, loadRuns, loadTasks, report, store,
 } from '../../telemetry/telemetry.mjs';
 
 const SECRET = 'PROMPT-SECRET-never-stored';
@@ -150,4 +150,69 @@ test('report groups by any column with counts and coverage; export writes CSV wi
   const [runsCsv] = exportCsv(dir, join(dir, 'out'));
   assert.equal(readFileSync(runsCsv, 'utf8').split('\r\n')[0], RUN_COLUMNS.join(','));
   assert.equal(csv([{ a: 'x, "y"', b: null }], ['a', 'b']), 'a,b\r\n"x, ""y""",\r\n');
+});
+
+const packet = (verify, minutes) => `# T1\n\nLane: Standard   Base: abc\n\n## Packet: T1 — Standard\nCandidate: 0123abcd\n\n| AC | Check |\n|---|---|\n| ${SECRET} | x |\n\n`
+  + `Review: codex, gpt-x/high, approve\nFirst pass: verify ${verify}, review no · Human minutes: ${minutes}\n\n### For the human\n- none\n`;
+
+test('import reads the Packet into one task row; re-import adds nothing, a change appends and the latest wins', t => {
+  const { project } = fixture(t);
+  const dir = scratch(t);
+  const file = join(project, 'tasks', 't1.md');
+  assert.throws(() => importTask(dir, file), /has no Packet/);
+  writeFileSync(file, packet('yes', 'not recorded'));
+  assert.equal(importTask(dir, file).written, true);
+  assert.equal(importTask(dir, file).written, false);
+  writeFileSync(file, packet('no', 'spec 10 / review 5 / rework 0'));
+  assert.equal(importTask(dir, file).written, true);
+  const [row] = loadTasks(dir);
+  assert.deepEqual([row.project, row.task_id, row.lane, row.candidate, row.first_pass_verify, row.first_pass_review, row.spec_minutes, row.rework_minutes],
+    [basename(project), 'tasks/t1.md', 'standard', '0123abcd', 'no', 'no', 10, 0]);
+  const stored = readFileSync(join(dir, 'tasks.jsonl'), 'utf8');
+  assert.equal(stored.trim().split('\n').length, 2);
+  assert.ok(!stored.includes(SECRET), 'nothing but the Packet values is stored');
+  assert.deepEqual(Object.keys(JSON.parse(stored.split('\n')[0])), TASK_COLUMNS);
+  writeFileSync(file, packet('maybe', 'not recorded'));
+  assert.throws(() => importTask(dir, file), /unrecognized First pass/);
+  assert.throws(() => importTask(dir, join(project, 't1.md')), /not in a tasks\/ folder/);
+});
+
+test('report shows first pass, human minutes and per-vendor output per completed task', t => {
+  const { src, project } = fixture(t);
+  const dir = scratch(t);
+  store(dir, collect(src));
+  const file = join(project, 'tasks', 't1.md');
+  writeFileSync(file, packet('yes', 'spec 10 / review 5 / rework 1'));
+  importTask(dir, file);
+  // Claude runs on t1: 10 + 30 + 40 output, subagent 50; Codex: 20 (TH2 reports none).
+  assert.match(report(dir), /\| standard \| 1 \| 1 \| 1 \| 0 \| 1 \| 16 \| 130 \| 20 \|/);
+  assert.match(report(dir, { since: '2027-01-01' }), /\| lane \| tasks [^\n]*\n\|[-|]+\|$/m);
+  const files = exportCsv(dir, join(dir, 'out'));
+  assert.equal(readFileSync(files[2], 'utf8').split('\r\n')[0], TASK_COLUMNS.join(','));
+});
+
+test('a later collect keeps values the hosts no longer have: pruned job state, a moved task file', t => {
+  const { src, project } = fixture(t);
+  const dir = scratch(t);
+  store(dir, collect(src));
+  rmSync(join(src.jobs, 'demo-abc', 'jobs', 'task-1.json'));
+  rmSync(join(project, 'tasks', 't1.md'));
+  appendFileSync(join(src.claude, 'demo', `${S1}.jsonl`), `${JSON.stringify(request('g', 12, 'task:implementation', usage(1, 5, 0)))}\n`);
+  store(dir, collect(src));
+  const runs = byId(loadRuns(dir));
+  const job = runs[`codex:${TH1}`];
+  assert.deepEqual([job.parent_run_id, job.outcome, job.lane], [`claude:${S1}:2`, 'completed', 'standard']);
+  assert.deepEqual([runs[`claude:${S1}:3`].output_tokens, runs[`claude:${S1}:3`].lane], [45, 'standard']);
+});
+
+test('a resumed session\'s repeated requests stay with the session that started first, whatever the file times', t => {
+  const { src } = fixture(t);
+  const S2 = '22222222-2222-4222-8222-222222222222';
+  const resumed = join(src.claude, 'demo', `${S2}.jsonl`);
+  // Starts later, repeats request d of S1, adds its own request h; its file is made to look older than S1's.
+  jsonl(resumed, [{ type: 'user', timestamp: at(20), cwd: 'x' }, request('d', 4, undefined, usage(3, 30, 0)), request('h', 21, undefined, usage(1, 7, 0))]);
+  utimesSync(resumed, new Date(2020, 0, 1), new Date(2020, 0, 1));
+  const runs = byId(collect(src));
+  assert.equal(runs[`claude:${S1}:2`].output_tokens, 30);
+  assert.equal(runs[`claude:${S2}:main`].output_tokens, 7);
 });

@@ -31,7 +31,7 @@ with subagents under `<session-id>/subagents/agent-<id>.jsonl` and their
 - Not counted: the app's own side calls (prompt hooks, side questions) under
   `subagents/model-calls/`. The session's `cost-state` total can be higher.
 - **Retention:** Claude Code deletes transcripts after `cleanupPeriodDays`
-  (default 30). Run `collect` before then.
+  (default 30). Run `collect` before then, or raise it in `~/.claude/settings.json`.
 
 ## Codex CLI
 
