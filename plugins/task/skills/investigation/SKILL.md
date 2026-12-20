@@ -9,7 +9,7 @@ metadata:
 
 Read [Handoff](../../references/workflow-contract.md#handoff-block), the task contract and relevant repository instructions, selected template, source docs, code and tests. The developer definition and confirmed decisions govern scope. Investigation can edit only its owned fields and Handoff. Do not implement or mark acceptance checks complete while investigating.
 
-Trace every AC to its current behavior, paths/symbols, tests and gap. Name patterns to reuse. Baseline only when authorized and read-only. Check that the [Verify](../../references/workflow-contract.md#verify) commands and prerequisites exist. Keep absent checks and unknown behavior visible.
+Trace every AC to its current behavior, paths/symbols, tests and gap. Name patterns to reuse. Baseline only when authorized and read-only. Check that the [Verify](../../references/execution.md#verify) commands and prerequisites exist. Keep absent checks and unknown behavior visible.
 
 Use the [Plan core](../../references/workflow-contract.md#plan) and [Lane and approval](../../references/workflow-contract.md#lane-and-approval). For Lightweight, identify the affected path and quick check in the one-line
 record, then continue only if the one cycle is authorized. Use the template

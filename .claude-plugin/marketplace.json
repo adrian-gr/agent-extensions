@@ -8,7 +8,7 @@
     {
       "name": "task",
       "description": "Define tasks, investigate and plan their steps, implement authorized changes, review them, and address verified review findings.",
-      "version": "0.10.0",
+      "version": "0.11.0",
       "source": "./plugins/task",
       "category": "development"
     },
