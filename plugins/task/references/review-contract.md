@@ -41,7 +41,7 @@ the same evidence or next action on recheck.
 
 - A confirmed critical defect or mandatory security, legal or contractual breach
   blocks merge. A confirmed Blocker cannot be deferred.
-- Fix an unmet criterion or obtain a developer-approved revision on record.
+- At any severity, fix an unmet criterion or obtain a developer-approved revision on record.
 - Resolve disputes with evidence. The developer decides consequential disputes
   that remain open after recheck.
 - Record an accepted trade-off as Deferred with the developer's approval in the

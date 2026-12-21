@@ -75,9 +75,11 @@ In `recheck` mode, check only:
 
 ## Severity
 
-- `Blocker`: a criterion is not met, wrong behavior, a security or data-loss risk, a failure at the expected load, or a pending decision implemented.
-- `Major`: a required test is missing or can't fail, the scope is exceeded, the record claims evidence that the code no longer supports, or a project rule is broken.
-- `Minor`: code that should be smaller or should not exist, a small speed-up, a leftover that changes no behavior.
+Grade by consequence, not by which rule or criterion the finding cites. An unmet criterion, a broken project rule or a failure at the expected load can have any grade. Severity decides the [recheck](../../references/workflow-contract.md#review-triggers), never whether an unmet criterion gets fixed.
+
+- `Blocker`: data loss, a security risk, wrong results in supported use, or a pending decision implemented.
+- `Major`: an unmet criterion with a real but limited consequence, a required test that is missing or can't fail, exceeded scope, or a record that claims evidence it doesn't have.
+- `Minor`: a gap that fails safely and visibly, wording that needs correcting, or code that should be smaller or should not exist, with no wrong result or data change.
 
 ## Process
 
@@ -124,7 +126,7 @@ the spec, diff and evidence, as author claims to verify.
 
 ## Findings
 
-### F-1 · Blocker · The scanner stays paused after a lookup error
+### F-1 · Major · The scanner stays paused after a lookup error
 - Location: `auto-store-clients/lib/screens/scan/scan_screen.dart:88` · `_onBarcode`
 - Against: AC-2
 - Case: When the lookup throws a network error instead of returning `ProductNotFound`, `_onBarcode` returns before `controller.start()`. The camera stays paused, and the customer can't scan again.
@@ -132,7 +134,7 @@ the spec, diff and evidence, as author claims to verify.
 - If skipped: A short network drop leaves the customer stuck on the scan screen until they leave it.
 - Scope: In task scope
 
-### F-2 · Major · …
+### F-2 · Minor · …
 
 ## Proposed changes to the definition
 
