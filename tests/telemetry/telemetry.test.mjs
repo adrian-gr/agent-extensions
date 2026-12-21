@@ -184,11 +184,87 @@ test('report shows first pass, human minutes and per-vendor output per completed
   const file = join(project, 'tasks', 't1.md');
   writeFileSync(file, packet('yes', 'spec 10 / review 5 / rework 1'));
   importTask(dir, file);
-  // Claude runs on t1: 10 + 30 + 40 output, subagent 50; Codex: 20 (TH2 reports none).
-  assert.match(report(dir), /\| standard \| 1 \| 1 \| 1 \| 0 \| 1 \| 16 \| 130 \| 20 \|/);
+  // Claude runs on t1: 10 + 30 + 40 output, follow-ups in main 21, subagent 50; Codex: 20 (TH2 reports none).
+  assert.match(report(dir), /\| standard \| 1 \| 1 \| 1 \| 0 \| 1 \| 16 \| 151 \| 20 \|/);
   assert.match(report(dir, { since: '2027-01-01' }), /\| lane \| tasks [^\n]*\n\|[-|]+\|$/m);
   const files = exportCsv(dir, join(dir, 'out'));
   assert.equal(readFileSync(files[2], 'utf8').split('\r\n')[0], TASK_COLUMNS.join(','));
+});
+
+test('Human minutes: known parts are kept, unknown ones stay null, an unreadable value warns', t => {
+  const { project } = fixture(t);
+  const dir = scratch(t);
+  const file = join(project, 'tasks', 't1.md');
+  const load = minutes => {
+    writeFileSync(file, packet('yes', minutes));
+    const { row, warning } = importTask(dir, file);
+    return [row.spec_minutes, row.review_minutes, row.rework_minutes, warning && /Human minutes/.test(warning)];
+  };
+  assert.deepEqual(load('review 120'), [null, 120, null, null]);
+  assert.match(report(dir), /\| standard \| 1 \| 1 \| 1 \| 0 \| 1 \| 120 \|/);
+  assert.deepEqual(load('rework 3 / spec 10'), [10, null, 3, null]);
+  assert.deepEqual(load('not recorded'), [null, null, null, null]);
+  assert.deepEqual(load('120'), [null, null, null, true]);
+  assert.deepEqual(load('review 120 / lunch 30'), [null, null, null, true]);
+});
+
+// One session's rows as collect sees them; `lane` comes from tasks/t1.md (Standard).
+const S3 = '33333333-3333-4333-8333-333333333333';
+const say = (minute, project, text) => ({ type: 'user', timestamp: at(minute), cwd: project, message: { content: text } });
+const invoke = (minute, project, skill, args) => [
+  say(minute, project, `<command-name>/${skill}</command-name><command-args>${args}</command-args>`),
+  { type: 'user', timestamp: at(minute), cwd: project, invokedSkill: { name: skill } }];
+const tasksOf = (src, rows) => {
+  jsonl(join(src.claude, 'demo', `${S3}.jsonl`), rows);
+  return Object.fromEntries(collect(src).filter(run => run.run_id.includes(S3)).map(run => [run.run_id.split(':')[2], [run.task_id, run.lane]]));
+};
+const edit = path => ({ content: [{ type: 'tool_use', name: 'Edit', input: { file_path: path } }] });
+const T1 = ['tasks/t1.md', 'standard'];
+const NONE = [null, null];
+
+test('follow-up turns count for the session\'s only task, not for one of several or for work before it', t => {
+  const { src, project: p } = fixture(t);
+  const u = usage(1, 1, 0);
+  const one = [...invoke(20, p, 'task:review', 'tasks/t1.md final'), request('p', 21, 'task:review', u), request('q', 22, undefined, u)];
+  assert.deepEqual(tasksOf(src, one), { 1: T1, main: T1 });
+  assert.deepEqual(tasksOf(src, [...one, ...invoke(23, p, 'task:review', 'tasks/t2.md final'), request('r', 24, 'task:review', u)]),
+    { 1: T1, 2: ['tasks/t2.md', null], main: NONE });
+  assert.deepEqual(tasksOf(src, [say(18, p, 'Unrelated question'), request('o', 19, undefined, u), ...one]), { 1: T1, main: NONE });
+});
+
+test('a definition without a path gets the task file it edited; a pasted handoff gets the one it names', t => {
+  const { src, project: p } = fixture(t);
+  const u = usage(1, 1, 0);
+  const define = [...invoke(20, p, 'task:definition', 'Customers cannot scan again'), request('p', 21, 'task:definition', u, edit(join(p, 'tasks', 'TASK_TEMPLATE.md')))];
+  assert.deepEqual(tasksOf(src, define), { 1: NONE });
+  const edited = [...define, request('q', 22, undefined, u, edit(join(p, 'tasks', 't1.md')))];
+  assert.deepEqual(tasksOf(src, edited), { 1: T1, main: T1 });
+  assert.deepEqual(tasksOf(src, [...edited, request('r', 23, undefined, u, edit(join(p, 'tasks', 't2.md')))]), { 1: NONE, main: NONE });
+  assert.deepEqual(tasksOf(src, [say(20, p, 'Finish the merge work. Read `tasks/t1.md`.'), request('p', 21, undefined, u)]), { main: T1 });
+  assert.deepEqual(tasksOf(src, [say(20, p, 'Compare tasks/t1.md and tasks/t2.md'), request('p', 21, undefined, u)]), { main: NONE });
+  assert.deepEqual(tasksOf(src, [say(20, p, 'Tidy up'), request('p', 21, undefined, u, edit(join(p, 'tasks', 't1.md')))]), { main: NONE });
+});
+
+test('a session that moves on to a second task drops the task stored for its follow-ups', t => {
+  const { src, project: p, session } = fixture(t);
+  const dir = scratch(t);
+  store(dir, collect(src));
+  assert.deepEqual([byId(loadRuns(dir))[`claude:${S1}:main`].task_id], ['tasks/t1.md']);
+  appendFileSync(session, [...invoke(30, p, 'task:review', 'tasks/t2.md final'), request('z', 31, 'task:review', usage(1, 1, 0))].map(r => `${JSON.stringify(r)}\n`).join(''));
+  store(dir, collect(src));
+  const main = byId(loadRuns(dir))[`claude:${S1}:main`];
+  assert.deepEqual([main.task_id, main.lane], NONE);
+});
+
+test('a codex-collaborator run is not a repeat of the phase that called it', t => {
+  const { src, project: p } = fixture(t);
+  const dir = scratch(t);
+  const u = usage(1, 1, 0);
+  jsonl(join(src.claude, 'demo', `${S3}.jsonl`), [...invoke(20, p, 'task:review', 'tasks/t1.md final'), request('p', 21, 'task:review', u),
+    ...invoke(22, p, 'codex-collaborator:codex-collaborator', 'review tasks/t1.md final'), request('q', 23, 'codex-collaborator:codex-collaborator', u)]);
+  store(dir, collect(src));
+  const runs = byId(loadRuns(dir));
+  assert.deepEqual([runs[`claude:${S3}:1`].attempt, runs[`claude:${S3}:2`].attempt], [1, null]);
 });
 
 test('a later collect keeps values the hosts no longer have: pruned job state, a moved task file', t => {

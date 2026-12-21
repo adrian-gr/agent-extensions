@@ -28,7 +28,7 @@ node telemetry/telemetry.mjs finding --id <finding-id> --root-cause "Short cause
 ```
 
 - **`collect`** reads all the logs and appends new or changed runs to `runs.jsonl`. Running it again adds nothing. A session that grew since is appended again, and the latest row per `run_id` wins, but a value once stored is never replaced by an empty one: a Codex run keeps its parent and outcome after the plugin prunes its job list, and a run keeps its lane after its task file moves. A request a resumed session repeats counts for the session that started first. Run it after a task, or weekly: Claude Code deletes transcripts after `cleanupPeriodDays` (30 by default; set it higher in `~/.claude/settings.json`).
-- **`import`** reads a completed task's Packet (`Candidate:`, `First pass:` and `Human minutes:`) into `tasks.jsonl`, one row per task. Importing again adds nothing unless the values changed; the latest row wins. A task without a Packet is skipped, so `import tasks/*.md` works. Run it from the project, or give paths in its `tasks/` folder.
+- **`import`** reads a completed task's Packet (`Candidate:`, `First pass:` and `Human minutes:`) into `tasks.jsonl`, one row per task. Importing again adds nothing unless the values changed; the latest row wins. In `Human minutes:`, write the parts you know (`review 120`, or `spec 10 / review 5 / rework 0`): a part left out stays empty, and a value in any other form, such as a bare `120`, is skipped with a warning. A task without a Packet is skipped, so `import tasks/*.md` works. Run it from the project, or give paths in its `tasks/` folder.
 - **`report`** prints Markdown tables: by task, by phase (with each phase's share of the vendor's output), by model and effort, repeated runs, completed tasks, and findings. Every table has run counts, how many runs have complete usage, and medians. `--by workflow_version` compares plugin versions for a before/after experiment; a pair of date windows does the same for changes outside the plugins.
 - **`export`** writes `runs.csv`, `findings.csv` and `tasks.csv`, one row per run, finding or task with the columns below, for a spreadsheet, pandas or an AI analysis session.
 - **`finding`** records a review finding or workflow problem in `findings.jsonl`. Updates append a row with the same `finding_id`.
@@ -40,10 +40,10 @@ node telemetry/telemetry.mjs finding --id <finding-id> --root-cause "Short cause
 | `run_id` | `claude:<session>:<n>` for the n-th skill invocation, `claude:<session>:main` for work no skill made, `claude:<session>:agent-<id>` for a subagent, `codex:<thread>` for a Codex job |
 | `parent_run_id` | The run that started this one: a subagent's skill run, or a Codex job's Claude run while job state still exists |
 | `project` | Folder name of the working directory |
-| `task_id`, `step` | Task file path and step (`step 2`, `all`, `final`, `recheck`) from the skill arguments or Codex prompt |
+| `task_id`, `step` | Task file path and step (`step 2`, `all`, `final`, `recheck`) from the skill arguments or Codex prompt. Claude runs that name no task get the [session's task](#session-task) |
 | `lane` | `Lane:` line of the task file, read at collect time |
 | `phase`, `skill` | `definition`, `investigation`, `implementation`, `review`, `review-fixes`, `audit`, `recheck`, `diagnosis`, `subagent`; the skill or agent type |
-| `attempt` | n-th run of the same task, phase, step and vendor: values above 1 are retries or corrections. Computed by `report` and `export` |
+| `attempt` | n-th run of the same task, phase, step and vendor: values above 1 are retries or corrections. Computed by `report` and `export`. Empty for `codex-collaborator` runs, which continue the phase that called them |
 | `workflow_version` | `<plugin>@<version>` of the skill that ran; a Codex job inherits its parent's |
 | `claude_code_version`, `vendor`, `model`, `effort` | Settings that ran. Several models or efforts in one run are joined with `+` |
 | `started_at`, `ended_at`, `duration_s` | First and last request; seconds between them |
@@ -56,13 +56,22 @@ Finding columns: `finding_id`, `recorded_at`, `project`, `task_id`, `phase`, `ca
 
 Task columns: `project`, `task_id` (`tasks/<file>.md`), `lane`, `candidate`, `first_pass_verify` (`yes`, `no`, `pending`, `unavailable`), `first_pass_review` (`yes`, `no`, `n/a`), `spec_minutes`, `review_minutes`, `rework_minutes`, `imported_at`. The rest of the task file is never stored.
 
-The **Completed tasks** table groups imported tasks by lane. `verify_yes` of `verify_known` is the first-pass verification rate over tasks that report `yes` or `no`; the same for review. `median_human_min` adds the three minute values. `median_claude_output` and `median_codex_output` are the output tokens of all the task's runs, whatever the window: a run joins a task by project and `task_id`, so work in `main` without a task path is not counted. A task falls in a `--since`/`--until` window by its last run.
+The **Completed tasks** table groups imported tasks by lane. `verify_yes` of `verify_known` is the first-pass verification rate over tasks that report `yes` or `no`; the same for review. `median_human_min` adds the minute values that are known. `median_claude_output` and `median_codex_output` are the output tokens of all the task's runs, whatever the window: a run joins a task by project and `task_id`, so work with no [session task](#session-task) is not counted. A task falls in a `--since`/`--until` window by its last run.
+
+<a name="session-task"></a>
+**Session task.** Follow-up turns ("Save and fix") and a definition that creates its file name no task. They get the session's task when there is exactly one, from the first of these that names any:
+
+1. the arguments of the session's skill runs
+2. the session's first prompt, such as a pasted handoff
+3. the `tasks/` files changed with Edit or Write, when a task skill ran
+
+With several tasks the runs stay without one. So does `main` when it includes requests from before the task work started, unless the first prompt named the task. Unrelated work later in the session counts for the task, so start it in a new session.
 
 Unknown values are empty (`null`), never 0. Nothing else is stored: no prompts, skill arguments, transcripts or code.
 
 ## Reading the results
 
-- **Most of the output sits in `main` runs:** work happens outside the task skills, so per-phase numbers miss it. Start task work with the phase command.
+- **Most of the output sits in `main` runs:** work happens outside the task skills or in follow-up turns, so per-phase numbers miss it (phase `—`), even when it counts for a task. Start task work with the phase command.
 - **High `cache_read` per run:** long sessions re-send their context with every request. Start a fresh session per task step.
 - **Many runs with `attempt > 1`:** retries and corrections. Group findings by category to see what caused them.
 - **Review and audit phases with a large share and no findings:** a candidate for a lighter review trigger, but a risk-triggered review can be worth it even when it finds nothing (design §5).
