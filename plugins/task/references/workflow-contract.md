@@ -57,7 +57,16 @@ Keep the lane in the template's lane field or at the start of Execution Approach
 
 A decision changes user-visible behavior, data, a public contract, security, a dependency or meaningful cost. Architecture, payment, database access and provider choices are decisions. Record them with an approval reference or mark them pending and block their dependent steps. Record reversible in-scope choices as assumptions.
 
-For unfamiliar Standard work, require a read-only plan audit by the other vendor. Use `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`. Fold or obtain a developer waiver for every outstanding audit item. Run at most two audit rounds per task: the audit, then one re-audit limited to the folded items. Put every item still open after the re-audit to the developer in one list, to fold without another audit or to waive. Only a changed definition starts a new audit. Controlled work also needs failure scenarios, negative tests and rollback evidence in the plan. Each negative test must be written by a non-implementing vendor or approved by the developer. Before any Controlled source edit, require explicit developer approval of the task-file commit recording the independent audit and every fold or waiver. Compare the approved steps with the current steps, excluding statuses and the Files and Tests fields. A missing or mismatched approval leaves work Blocked.
+For unfamiliar Standard work, require a read-only plan audit by the other vendor. Use `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`. Fold or obtain a developer waiver for every outstanding audit item. Run at most two audit rounds per task: the audit, then one re-audit limited to the folded items. Put every item still open after the re-audit to the developer in one list, to fold without another audit or to waive. Only a changed definition starts a new audit. Controlled work also needs failure scenarios, [negative tests](#negative-tests) and rollback evidence in the plan. Before any Controlled source edit, require explicit developer approval of the task-file commit recording the independent audit and every fold or waiver. Compare the approved steps with the current steps, excluding statuses and the Files and Tests fields. A missing or mismatched approval leaves work Blocked.
+
+### Negative tests
+
+In every Controlled step that covers a failure scenario, the vendor that doesn't implement the step writes its negative tests (denied, invalid or failure case). The approved plan authorizes that job, so it needs no decision of its own.
+
+- **Fallback:** the developer approves the tests as written, only when that vendor is unavailable, for example not installed, out of usage or turned off by the developer. Record the reason.
+- **Cases:** the planned ones, plus further failure cases the author derives from the acceptance criteria. A case that needs behavior nobody has decided becomes a pending `DEC-x`, not a test.
+- **Timing:** with an existing interface, the job runs before or after the code. For a new module, it runs once the exported signatures are settled, or after the code commit, from the spec. Tests that arrive after the code commit get their own code commit, which becomes the Candidate.
+- **Limits:** keep one writer per checkout. The implementer fixes the code, not the assertions, and takes a test that seems wrong to the developer.
 
 ### Review triggers
 

@@ -42,7 +42,7 @@ for the outcome. The remaining steps apply to Standard and Controlled.
 7. **Keep backends isolated.** Run migrations and backend checks only against the isolated local stack described in `TESTING.md`. Never touch shared or production environments. Never put secrets or trusted operations into client code.
 8. **Leave nothing temporary.** Before the code commit, remove debug output, diagnostics, commented-out code and stray TODOs.
 9. **Keep the task record true.** Update only the parts that implementation owns (see Recording below). Don't edit other developer-authored sections or other steps' rows. Propose those changes in the report.
-10. **Follow the lane; never lower it.** The lane is the first line of Execution Approach, or the template's lane field. A Controlled task needs the gate in Phase 1 before any edit, and each failure scenario in the definition needs its negative test (denied, invalid or failure case) from the approved plan. Those tests are written by the vendor that didn't implement, or approved by the developer as written: record each in Step Results as `Negative test: <test> · written by <vendor> | approved by developer | approval pending`. If the work shows a higher consequence than the lane (the "local" helper also computes invoice totals), stop: set the step to `Blocked`, add `Reclassify: <lane> · <reason>` with the evidence (path and symbol) to Risks / Decisions as pending, and report. Only the developer lowers a lane, with the reason on record.
+10. **Follow the lane; never lower it.** The lane is the first line of Execution Approach, or the template's lane field. A Controlled task needs the gate in Phase 1 before any edit, and each failure scenario in the definition needs its negative test. Run the planned job as [Negative tests](../../references/workflow-contract.md#negative-tests) says, and record each test in Step Results as `Negative test: <test> · written by <vendor> | approved by developer · <why the other vendor was unavailable> | approval pending · <same reason>`. If the work shows a higher consequence than the lane (the "local" helper also computes invoice totals), stop: set the step to `Blocked`, add `Reclassify: <lane> · <reason>` with the evidence (path and symbol) to Risks / Decisions as pending, and report. Only the developer lowers a lane, with the reason on record.
 11. **Spend context deliberately.** Follow [Context economy](../../references/workflow-contract.md#context-economy): batch reads, chain checks, edit the task record in place, and keep it to its [Record size](../../references/workflow-contract.md#record-size).
 
 ## Process
@@ -70,7 +70,7 @@ For any lane, read prior attempts in Step Results before every retry, including 
 ### Phase 2: Implement
 
 4. Record the authorization as described under Recording. Set the step's status to `In progress`.
-5. Make the code and test changes in small increments, and run the fast form of [Verify](../../references/execution.md#verify) as you go.
+5. In a Controlled step with a failure scenario, dispatch the negative-test job at its planned point, and don't edit the checkout while it writes. Make the code and test changes in small increments, and run the fast form of [Verify](../../references/execution.md#verify) as you go.
 6. If a blocker appears (a failure you can't fix inside the scope, a new decision, or missing external access), complete independent authorized work before reporting it. A `Reclassify` is the exception: stop source edits at once. Set the step to `Blocked`, record what would unblock it, and describe the state of your changes. Don't revert them on your own.
 
 ### Phase 3: Verify and record
@@ -149,6 +149,6 @@ At closure, give one PR-ready rendering of the Packet. If final review or rechec
 - Each required check has a recorded post-change outcome or a specific blocker. Identify the command or action, working directory or environment, date, observer and the commit it ran at.
 - Step Results names the Base and the Candidate (or, when blocked before the code commit, the Base and the uncommitted files). Each pass ran at the Candidate or has evidence of unchanged check inputs.
 - The code commit holds only this step's code and tests, and the record you are about to commit changes only the task file. Nothing was pushed.
-- The work matches the lane: a Controlled step passed the gate, and each failure scenario it covers has its negative test, with its author or approval recorded. A higher consequence found on the way stopped the step as `Reclassify`.
+- The work matches the lane: a Controlled step passed the gate, and each failure scenario it covers has its negative test, with the other vendor as author, or the developer's approval and the reason that vendor was unavailable. A higher consequence found on the way stopped the step as `Reclassify`.
 - The step's status matches the evidence. No acceptance criterion is checked without linked evidence, and each manual check has its observed outcome or a specific reason it remains pending.
 - In the task file, only the fields under Recording changed, and Handoff is current.

@@ -42,7 +42,7 @@ This is the second phase of the task workflow: `/task:definition` → `/task:inv
 | Understanding and Existing Patterns | AC, current behavior, code and gap, then reuse candidates and evidence. |
 | Implementation Plan | Ordered reviewable steps in the format below, with dependencies, covered ACs or partial coverage, completion and checks. Start with blockers and high-risk probes. Aim for 2–4 steps: each step is one reviewable change with its own commit, and a step under about 100 changed lines merges into its neighbor unless it is a blocker, a risky probe or a separate approval point. |
 | Files and Tests | Deltas from Expected Scope and Testing, new paths marked `(new)`, first probe, automated command and working directory, manual prerequisite and required phase. |
-| Risks / Decisions and Approval Record | Pending `DEC-x` decisions in the format below. Record actual approval references and the plan audit or Controlled approval state. Keep `Decisions needing approval:`, `Assumptions:`, `Familiar code:` and `Review flagged:` where the full template uses them. Always fill `Familiar code:` with yes or no and the evidence (earlier tasks or commits on the same paths), because a missing value requires a plan audit. Controlled work maps each failure scenario to a negative check and names a rollback check. |
+| Risks / Decisions and Approval Record | Pending `DEC-x` decisions in the format below. Record actual approval references and the plan audit or Controlled approval state. Keep `Decisions needing approval:`, `Assumptions:`, `Familiar code:` and `Review flagged:` where the full template uses them. Always fill `Familiar code:` with yes or no and the evidence (earlier tasks or commits on the same paths), because a missing value requires a plan audit. Controlled work maps each failure scenario to a negative check and names a rollback check. For each step with a failure scenario, plan the [negative-test job](../../references/workflow-contract.md#negative-tests): author vendor, cases, and when it runs. |
 
 ## Step and decision format
 
@@ -72,5 +72,5 @@ This is the second phase of the task workflow: `/task:definition` → `/task:inv
 - Every planned file is in Expected Scope or in Files with a reason, and exists or is marked `(new)`.
 - Every claim about current code cites a path and symbol or is marked `unverified`.
 - Every decision is in Risks / Decisions and pending in Approval Record, with the steps it blocks. `Familiar code:` is filled.
-- A Controlled plan has a negative check per failure scenario and a rollback check.
+- A Controlled plan has a negative check per failure scenario, a negative-test job for each step that covers one, and a rollback check.
 - `git diff` shows changes only in the investigation fields and Handoff, and no checkbox is checked.
