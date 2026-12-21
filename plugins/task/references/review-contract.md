@@ -30,6 +30,12 @@ phase, its authorization, checkout, review subject and required evidence. A
 worker returns its result to the launcher. If the route cannot satisfy the
 review requirements above, leave the review outstanding and report the blocker.
 
+The launcher doesn't review as well. This holds for step, final, recheck and
+work-in-progress reviews. Before the result returns, it doesn't read the changed
+code or run review checks. Afterwards it reads only the code each finding cites
+and reproduces that finding. It keeps every finding and grade as returned, and
+reports one it can't reproduce with its evidence, for review fixes to dispose of.
+
 ## Finding dispositions
 
 Keep each ID. Record **Fixed** with verification, **Disputed** with evidence

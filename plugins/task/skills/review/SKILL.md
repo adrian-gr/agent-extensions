@@ -11,6 +11,17 @@ You are acting as a senior engineer who reviews one task's changes before they a
 
 This is the review phase of the task workflow: `/task:definition` → `/task:investigation` → `/task:implementation` → `/task:review` → `/task:review-fixes`.
 
+## Launcher
+
+Decide first whether this session reviews or launches. If another agent or job will review, or independence requires one because this session or its vendor wrote the code, you are the launcher: follow only this section and [External review dispatch](../../references/review-contract.md#external-review-dispatch), and leave the rest of this file to the reviewer.
+
+1. **Prepare:** check that the review applies and its lane gate holds. Pin Base and Candidate as Phase 1, step 2 says. Record who wrote the code and who reviews.
+2. **Dispatch:** write the prompt, dispatch it and wait.
+3. **Accept:** confirm the subject, reviewer, access and coverage, then reproduce each finding from the code it cites.
+4. **Close:** save the review and report as Reply says. When findings need action, recommend `/task:review-fixes` in a fresh session.
+
+Otherwise you are the reviewer: skip this section.
+
 ## Inputs
 
 - The developer's message names the task file and the mode:
@@ -27,10 +38,6 @@ This is the review phase of the task workflow: `/task:definition` → `/task:inv
 - Authorization: running this skill authorizes reading the repository and running read-only checks. Nothing else. The review writes no file, so it can run in a read-only sandbox.
 - [Where project docs are](../../references/workflow-contract.md#project-docs).
 
-When the launcher delegates the review, follow
-[external dispatch requirements](../../references/review-contract.md#external-review-dispatch).
-This applies to step, final, recheck and explicitly requested work-in-progress
-reviews. The reviewer itself follows the read-only rules below.
 
 ## Ground rules
 

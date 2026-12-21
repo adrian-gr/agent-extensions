@@ -67,7 +67,8 @@ when the route cannot establish the required provenance, permissions or model.
   needed to execute it. Keep the house prefix if the repository or developer
   specifies one. Use the [dispatch prompts](references/prompts.md) for the envelope
   and applicable stage insert.
-- Check the returned report against [repository evidence](references/evidence.md#verification-after-the-job).
+- For a review job, accept the result as [Review jobs](references/evidence.md#review-jobs)
+  says. For any other job, check the returned report against [repository evidence](references/evidence.md#verification-after-the-job).
   Attribute checks to the actual subject and require observed commands and
   results. Report gaps and conflicts. For UI work, report rendered fidelity,
   observed behavior and code-review evidence separately.

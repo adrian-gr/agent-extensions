@@ -46,6 +46,14 @@ Compare with the saved baseline diff where one exists. These commands are eviden
 not an attribution mechanism: report uncertainty instead of claiming ownership of
 changes that cannot be attributed.
 
+### Review jobs
+
+A review job changes nothing, so don't inspect the reviewed diff again. Confirm that
+the checkout and `git status --short -uall` match the baseline, and that the report
+names the pinned subject, the reviewer and its coverage. For a recorded task, then
+follow the phase's launcher rules. For a standalone review, read only the code each
+finding cites and reproduce that finding.
+
 ## Review snapshot
 
 For a committed review, use the resolved Base and Candidate supplied by the
