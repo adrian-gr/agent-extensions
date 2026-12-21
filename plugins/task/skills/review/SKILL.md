@@ -166,7 +166,7 @@ Coverage: Lookup handler, scanner lifecycle, widget tests and AC-2 evidence.
 
 ## Reply
 
-Return the review document for the launcher, without praise or an extra summary. Include the suggested save path: the project's review location, default `reviews/<task-slug>-<step-N|final|recheck>.md`, without overwriting earlier reviews. The launcher saves it, updates Packet and Handoff as [Task phases](../../references/workflow-contract.md#task-phases) says, and logs material findings under [Learning](../../references/review-contract.md#learning).
+Return the review document for the launcher, without praise or an extra summary. Include the suggested save path: the project's review location, default `reviews/<task-slug>-<step-N|final|recheck>.md`, without overwriting earlier reviews. The launcher saves it, updates and commits the record as [Task phases](../../references/workflow-contract.md#task-phases) says, and logs material findings under [Learning](../../references/review-contract.md#learning).
 
 Where findings need action, the next phase is `/task:review-fixes tasks/<task>.md <saved review path>`, then the recheck [Review triggers](../../references/workflow-contract.md#review-triggers) requires. Another full round requires a developer decision. Use [States](../../references/workflow-contract.md#states) if reporting the task state alongside the review evidence.
 

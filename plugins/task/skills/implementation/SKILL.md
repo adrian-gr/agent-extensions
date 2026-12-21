@@ -43,7 +43,7 @@ for the outcome. The remaining steps apply to Standard and Controlled.
 8. **Leave nothing temporary.** Before the code commit, remove debug output, diagnostics, commented-out code and stray TODOs.
 9. **Keep the task record true.** Update only the parts that implementation owns (see Recording below). Don't edit other developer-authored sections or other steps' rows. Propose those changes in the report.
 10. **Follow the lane; never lower it.** The lane is the first line of Execution Approach, or the template's lane field. A Controlled task needs the gate in Phase 1 before any edit, and each failure scenario in the definition needs its negative test (denied, invalid or failure case) from the approved plan. Those tests are written by the vendor that didn't implement, or approved by the developer as written: record each in Step Results as `Negative test: <test> · written by <vendor> | approved by developer | approval pending`. If the work shows a higher consequence than the lane (the "local" helper also computes invoice totals), stop: set the step to `Blocked`, add `Reclassify: <lane> · <reason>` with the evidence (path and symbol) to Risks / Decisions as pending, and report. Only the developer lowers a lane, with the reason on record.
-11. **Spend context deliberately.** Follow [Context economy](../../references/workflow-contract.md#context-economy): batch reads, chain checks, and edit the task record in place.
+11. **Spend context deliberately.** Follow [Context economy](../../references/workflow-contract.md#context-economy): batch reads, chain checks, edit the task record in place, and keep it to its [Record size](../../references/workflow-contract.md#record-size).
 
 ## Process
 
@@ -112,7 +112,7 @@ For any lane, read prior attempts in Step Results before every retry, including 
 Each finished step ends in two commits on the task branch, made under [Scoped commits](../../references/execution.md#scoped-commits).
 
 1. **Code commit:** the step's code and tests, nothing else, with a message like `<task-slug>: step N — <outcome>`. Run the available required checks described in ground rule 6 at that commit. A result that an uncommitted change could affect is diagnostic only, as [Write preflight](../../references/execution.md#write-preflight-and-resume) says. Use [Verify](../../references/execution.md#verify) after a correction. Keep first-pass evidence as described in [Packet](../../references/execution.md#packet). The last code commit is the **Candidate**, and every check names the commit it ran at.
-2. **Record commit:** only the task file, with `<task-slug>: step N record`.
+2. **Record commit:** only the task file, with `<task-slug>: step N record`. It includes any developer approval given since the last one.
 
 Keep Candidate on the last code commit across record-only changes. Confirm evidence is still applicable under [Verify](../../references/execution.md#verify).
 

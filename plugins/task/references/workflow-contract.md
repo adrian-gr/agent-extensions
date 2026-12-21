@@ -80,7 +80,11 @@ the authorized step, remaining steps or one cycle. Record Base and Candidate,
 actual checks, step status and Remaining Work. Review returns a read-only
 document. Review fixes records Reviewed and Candidate and all finding
 dispositions in Step Results, and invalidates affected evidence. The launcher
-saves authorized review artifacts, refreshes Handoff and Packet.
+saves authorized review artifacts. When findings need action, it saves only the
+review file, uncommitted: review fixes commits that file with the record of its
+fixes and refreshes Handoff and Packet. Otherwise, including after a clean
+recheck, the launcher refreshes Handoff and Packet and commits them with the
+review file in one record commit.
 One invocation owns a
 phase; an adapter must not start a parallel workflow over the same record.
 
@@ -103,8 +107,25 @@ each large read is paid again by every later request in the run.
   or finding points to.
 - Update the task record with targeted edits to the sections that change. Never
   generate a script that rewrites the task file.
-- Keep command output and logs out of the task file: link the evidence and
-  state the result in one line.
+- Keep the task file small, as [Record size](#record-size) says.
+
+### Record size
+
+State each fact once and link to it from anywhere else that needs it.
+
+- **Execution:** Step Results holds the outcome, Verification Results one line
+  per check, and the Packet links to them. Leave out command output, logs and
+  diagnostic mutation runs, unless a run changed a test.
+- **Plan:** a folded audit item keeps one line with its verdict and subject. A
+  decided `DEC-x` keeps the chosen option and its reason, without the other
+  options. Trim the plan before asking for approval, never after: the
+  Controlled gate compares approved steps with current ones.
+- **Always keep:** Base and Candidate, the approved plan revision, approval
+  evidence, finding dispositions, retry attempts and a regression test's
+  failing run.
+- **Commits:** keep code and record commits separate. A developer approval goes
+  in the next record commit, not its own. A saved review is committed as
+  [Task phases](#task-phases) says.
 
 ## Handoff block
 

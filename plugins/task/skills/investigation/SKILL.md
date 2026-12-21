@@ -34,7 +34,7 @@ This is the second phase of the task workflow: `/task:definition` → `/task:inv
 1. Read the Inputs. Leave the plan unwritten only when the definition prevents a reliable trace (missing, unapproved, materially contradictory or blocked), and report why. A pending decision found while tracing does not stop the plan: mark its dependent steps `Blocked` and keep the independent ones.
 2. Trace every AC to its current behavior, paths and symbols, tests and gap. Check that the [Verify](../../references/execution.md#verify) commands and prerequisites exist. Keep absent checks and unknown behavior visible.
 3. Plan with the [Plan core](../../references/workflow-contract.md#plan). For Lightweight, record the affected path and quick check in the one-line record. For the other lanes fill the table below: keep familiar Standard plans short, and add the template's full trace for unfamiliar Standard and Controlled work.
-4. For Standard and Controlled, write Handoff with the next check. Run the self-check and fix what fails. When unattended, write only authorized and unambiguous findings, risks and evidence.
+4. For Standard and Controlled, write Handoff with the next check. Before asking for approval, trim the plan as [Record size](../../references/workflow-contract.md#record-size) says. Run the self-check and fix what fails. When unattended, write only authorized and unambiguous findings, risks and evidence.
 5. Report. Continue only when the developer authorized implementation, the confirmed Lightweight or Standard lane permits it, and no decision, audit or reclassification is pending. Then apply `/task:implementation` to the authorized `one cycle`, named steps or `all`. Controlled work stops at its approval gate.
 
 | Template area | Record |
