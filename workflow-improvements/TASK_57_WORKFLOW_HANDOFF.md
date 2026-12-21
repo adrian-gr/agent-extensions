@@ -6,7 +6,9 @@ Written 2026-12-21 for a fresh session in `agent-extensions`. Task 57 is `tasks/
 **Goal:** make Controlled tasks cheaper without losing what worked: the independent final review found four real defects
 after 266 tests passed, and the first recheck found a regression caused by a fix.
 
-**State:** nothing below is implemented or approved. The baseline comes from one task, so treat causes as hypotheses.
+**State (2026-12-21):** items 1–5 are implemented in `task` 0.13.0 and `codex-collaborator` 0.10.0, but their effect
+isn't measured yet. Item 6 and D5 are open. "Current rule" below describes the versions before the change. The baseline
+comes from one task, so treat causes as hypotheses.
 
 ## Before you start
 
@@ -192,13 +194,13 @@ Run it in Git Bash. **Done when** the developer has chosen what to turn off and 
 
 ## Decisions for the developer
 
-| # | Question | Recommendation |
-|---|---|---|
-| D1 | Are items 1 and 4 handled as Controlled? | Yes: they change gates |
-| D2 | May a developer approval still replace Codex-written negative tests? | Only when Codex is unavailable, with the reason |
-| D3 | Is the new severity scale accepted, including Minor for failures that are safe and visible? | Yes, with the task 57 grades as the test |
-| D4 | Is `CI: see PR checks` enough as the merge evidence in the Packet? | Yes, unless an audit needs CI results in the repository |
-| D5 | Which connectors and skills can be turned off? | Decide after measuring each group |
+| # | Question | Recommendation | Decision (2026-12-21) |
+|---|---|---|---|
+| D1 | Are items 1 and 4 handled as Controlled? | Yes: they change gates | No. The developer lowered the lane to Standard, without a Codex audit or review, and gave no reason |
+| D2 | May a developer approval still replace Codex-written negative tests? | Only when Codex is unavailable, with the reason | As recommended |
+| D3 | Is the new severity scale accepted, including Minor for failures that are safe and visible? | Yes, with the task 57 grades as the test | Accepted |
+| D4 | Is `CI: see PR checks` enough as the merge evidence in the Packet? | Yes, unless an audit needs CI results in the repository | Yes |
+| D5 | Which connectors and skills can be turned off? | Decide after measuring each group | Open |
 
 ## Finishing the plugin changes
 

@@ -2,7 +2,7 @@
 name: implementation
 description: "This skill should be used when the developer runs /task:implementation or asks to \"implement step N\", \"implement the task\" or \"run one cycle\" for a task file in tasks/. It implements one authorized step, all remaining steps in order, or a one-cycle task: code and tests within the planned scope, required checks run, and the task record updated. Stops at the step boundary, or with `all` after the last step or at the first stop condition.\n"
 metadata:
-  version: "0.8.0"
+  version: "0.9.0"
 ---
 
 # Task implementation: authorized steps → code, tests and an updated task record

@@ -29,7 +29,7 @@ A workflow for defining, planning, implementing and reviewing AI-assisted change
 
 ## Lanes
 
-`/task:definition` records a lane, by consequence: Lightweight, Standard or Controlled. The other phases follow it. Lightweight runs as one cycle with a one-line spec and result, relevant quick checks and self-review. It skips the full record, Handoff and Packet by default. A separate review runs on request. Controlled needs a plan audit by the other vendor and the developer's approval of that plan revision before implementation, a high-effort review by the vendor that didn't write the code, and an independent `recheck` of fixes to any `Blocker`, `Major` or disputed finding before closing; the author self-checks `Minor` or record-only fixes. Any phase stops when it finds a higher consequence than the lane. Only the developer lowers a lane.
+`/task:definition` records a lane, by consequence: Lightweight, Standard or Controlled. The other phases follow it. Lightweight runs as one cycle with a one-line spec and result, relevant quick checks and self-review. It skips the full record, Handoff and Packet by default. A separate review runs on request. Controlled needs a plan audit by the other vendor and the developer's approval of that plan revision before implementation, [negative tests](references/workflow-contract.md#negative-tests) written by the vendor that doesn't implement the step, a high-effort review by the vendor that didn't write the code, and an independent `recheck` of fixes to any `Blocker`, `Major` or disputed finding before closing; the author self-checks `Minor` or record-only fixes. Any phase stops when it finds a higher consequence than the lane. Only the developer lowers a lane.
 
 Standard approval and review triggers, risk-path/CODEOWNERS semantics and Controlled revision rules are defined in [Lane and approval](references/workflow-contract.md#lane-and-approval).
 
@@ -48,9 +48,11 @@ See [Where project docs are](references/workflow-contract.md#project-docs).
 
 ## Reviews
 
-Step reviews run only when the developer asks. `/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. It writes no files, so it also runs as a read-only subagent or a read-only Codex job. The session that launched it saves the returned document. For Standard and Controlled it updates Handoff and Packet after `final` or `recheck`.
+Step reviews run only when the developer asks. `/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. It writes no files, so it also runs as a read-only subagent or a read-only Codex job. The session that launched it [doesn't review as well](references/review-contract.md#external-review-dispatch): it reproduces the returned findings and saves the document. When findings need action, run `/task:review-fixes` in a fresh session; it commits the review with the record of its fixes. Otherwise the launcher updates Handoff and Packet and commits them with the review.
 
-Evidence is tied to its subject. Standard and Controlled changes use a Candidate commit and a separate task record commit. Record-only changes keep the Candidate. See [Committed review](references/review-contract.md#committed-review) for revision selection and [Verify](references/execution.md#verify) for check applicability and hosted CI identity.
+Severity follows the consequence of a finding. It decides whether fixes need an independent recheck, not whether an unmet criterion gets fixed.
+
+Evidence is tied to its subject. Standard and Controlled changes use a Candidate commit and a separate task record commit. Record-only changes keep the Candidate. See [Committed review](references/review-contract.md#committed-review) for revision selection and [Verify](references/execution.md#verify) for check applicability. Hosted CI results stay on the PR, so a task reaches Mergeable without another commit.
 
 `/task:review-fixes` accepts any review document, so findings can also come from a project review skill, another tool or a person.
 
@@ -65,6 +67,8 @@ Use the [workflow contract](references/workflow-contract.md) with the selected t
 - **Cold resume.** Give a fresh session the task path. It reads `## Handoff` and its links first, confirms checkout and authorization, and finds the next action and check without chat history.
 - **New Candidate after fixes.** Begin with a Packet for the final Candidate. Review fixes produce a new Candidate and update the Packet, linking current evidence and marking stale lines. The read-only recheck reads it. The launcher fills `Review:` and gives one PR-ready rendering at closure.
 - **Docs-only plan.** A plan for a prose change passes with `First probe: n/a: <reason>`.
+- **Negative tests.** In a Controlled step with a failure scenario, expect the other vendor to write the planned cases and derive more from the criteria. With that vendor unavailable, expect the developer's approval and the reason on record. Without the reason, the review reports a `Major` finding.
+- **Launcher.** Delegate a final review. Expect no reading of the changed code before the result returns, and only the cited code after it.
 - **Controlled gate.** With an approval for a revision before the audit, implementation stays blocked until the developer explicitly approves the audited revision.
 
 ## Optional developer brief

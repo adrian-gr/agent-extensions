@@ -2,7 +2,7 @@
 name: review
 description: "This skill should be used when the developer runs /task:review or asks to \"review the task\", \"review step N\", \"do the final review\" or \"recheck the fixes\" for a task file in tasks/. It reviews the task's changes against its acceptance criteria, scope, decisions, verification record and the project's rules, and returns evidence-backed findings as a review document for /task:review-fixes. Writes no files.\n"
 metadata:
-  version: "0.8.0"
+  version: "0.9.0"
 ---
 
 # Task review: a task's changes → a review document with findings
@@ -13,14 +13,14 @@ This is the review phase of the task workflow: `/task:definition` → `/task:inv
 
 ## Launcher
 
-Decide first whether this session reviews or launches. If another agent or job will review, or independence requires one because this session or its vendor wrote the code, you are the launcher: follow only this section and [External review dispatch](../../references/review-contract.md#external-review-dispatch), and leave the rest of this file to the reviewer.
+Decide first whether this session reviews or launches. If a launcher dispatched you to review, you are the reviewer: skip this section. If another agent or job will review, or independence requires one because this session or its vendor wrote the code, you are the launcher: follow only this section and [External review dispatch](../../references/review-contract.md#external-review-dispatch), and leave the rest of this file to the reviewer.
 
 1. **Prepare:** check that the review applies and its lane gate holds. Pin Base and Candidate as Phase 1, step 2 says. Record who wrote the code and who reviews.
 2. **Dispatch:** write the prompt, dispatch it and wait.
 3. **Accept:** confirm the subject, reviewer, access and coverage, then reproduce each finding from the code it cites.
 4. **Close:** save the review and report as Reply says. When findings need action, recommend `/task:review-fixes` in a fresh session.
 
-Otherwise you are the reviewer: skip this section.
+In any other case you are the reviewer.
 
 ## Inputs
 
