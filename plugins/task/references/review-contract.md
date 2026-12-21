@@ -17,7 +17,7 @@ strength, then project rules and complexity. Ignore formatting and report only c
 `Review gate: satisfied | outstanding` with reasons, where the gate applies.
 It is outstanding when evidence, required coverage or dispositions are missing.
 Final and final recheck assess every required criterion and Definition of Done
-check. Pending merge CI remains a merge gate. Missing evidence of behavior
+check. Merge CI is a gate on the PR, so its absence from the task record is not a finding. Missing evidence of behavior
 keeps any affected criterion open. Legacy verdicts still require the same gate evidence.
 
 <a name="codex-dispatch-from-claude-code"></a>

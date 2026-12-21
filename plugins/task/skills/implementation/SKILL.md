@@ -118,7 +118,7 @@ Keep Candidate on the last code commit across record-only changes. Confirm evide
 
 At the final Candidate, confirm current evidence for every criterion and
 Definition of Done check under [Verify](../../references/execution.md#verify).
-Rerun affected or stale checks and link the required CI run or mark it pending.
+Rerun affected or stale checks. Hosted CI stays on the PR.
 
 The final review is a separate phase, governed by [Review triggers](../../references/workflow-contract.md#review-triggers). Run a step review only on request.
 - **Standard:** after the last step, self-review the whole task diff, from the first step's Base to the final Candidate, against the `AGENTS.md` scope and diff checks, the Definition of Done and the triggers. Record `Review triggers: <trigger · evidence>; … | none` in the last step's Step Results. If any fired, add `/task:review tasks/<task>.md final` to Remaining Work for the other vendor in a fresh context. If none fired, your self-review is the review.

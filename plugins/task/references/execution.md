@@ -38,8 +38,11 @@ authoritative one.
 | Before merge | Required CI green on the actual revision selected by the hosting policy |
 
 Record the check identity, actual tested SHA or tree, result and evidence link.
-Keep Candidate verification and hosting-policy merge checks separate. Record the
-actual CI revision even when it differs from Candidate. Reuse an earlier
+Keep Candidate verification and hosting-policy merge checks separate. The PR
+checks are the only record of hosted CI: don't copy its results or pending
+status into the task file, because each such commit makes a new head that needs
+CI again. A criterion that only hosted CI can prove names its PR check as the
+evidence. Read the results on the PR when reporting readiness. Reuse an earlier
 Candidate result across a record-only update only after comparing the reviewed
 subject and its approval and verification inputs. A task or review file change
 that changes any of those inputs needs fresh evidence. CI for another revision
@@ -66,13 +69,13 @@ change commit. Identify the PR head too if it differs.
 ```markdown
 ## Packet: <task> — <lane>
 Candidate: <sha>
-CI: none | pending | stale (<sha>) | <status>
+CI: see PR checks
 
 | AC | Check | On Base (where needed) | On Candidate |
 |---|---|---|---|
 | <criterion> | <test or probe> | <result or n/a> | <result and evidence link> |
 
-Risk paths and test integrity: <links to CI-owned results and reported SHAs>
+Risk paths and test integrity: see PR checks | <local fallback result>
 Files outside plan: none | <path — reason>
 Review triggers: <trigger · evidence> | none
 Review: pending | self | <vendor, model/effort, verdict and evidence link>
@@ -86,10 +89,10 @@ First pass: verify <yes | no | pending | unavailable>, review <yes | no | n/a> �
 ```
 
 CI owns verify, risk-path and test-integrity results as PR checks or comments.
-Link them at their reported SHA and flag stale results. Label any local
-fallback as agent-reported and unverified by CI. The repository's Packet check
-should reject missing AC checks, unexplained integrity items or out-of-plan
-paths, and a Packet that claims current CI evidence for a different PR head. If the check is
+The `CI:` line is fixed; write `CI: none` only when the repository has no hosted
+CI. Label any local fallback as agent-reported and unverified by CI. The
+repository's Packet check should reject missing AC checks and unexplained
+integrity items or out-of-plan paths. It reads CI from the PR, not from the Packet. If the check is
 unavailable, record the gap and keep machine readiness outstanding. Lightweight
 uses its result line as the PR record and follows any required CI gates.
 
@@ -98,8 +101,10 @@ available. Use the first attributable required verify result for the first propo
 Candidate subject and the initial review (full coverage with zero Blockers or Majors).
 Report pending or unavailable evidence as such. If history cannot retain the
 first required verify result, link or record the check, SHA and outcome before
-retrying. Take human minutes from the
-developer when supplied.
+retrying. Ask the developer for human minutes before the last record commit, and
+write `not recorded` without an answer. Don't make a commit only to fill in
+either value later: leave a pending first pass as `pending`. The telemetry import also
+reads an uncommitted edit.
 
 ## Retry budget
 

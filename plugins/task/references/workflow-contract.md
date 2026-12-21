@@ -19,7 +19,7 @@ evidence and preserve them when the template depends on them.
 | In progress | Definition, investigation or implementation is underway. |
 | Candidate | Implemented, relevant checks passed, diff self-reviewed, Base and Candidate evidence recorded. |
 | Ready for human | Required AI review and recheck are complete, dispositions resolved and the required PR record is complete and has passed any required completeness check. CI may still be running. |
-| Mergeable | Required CI passes for the exact candidate as merged into the current base, manual checks passed or have an authorized exception, and required approvals are recorded. |
+| Mergeable | The PR checks, read directly on the PR, show required CI passing for the exact candidate as merged into the current base. Manual checks passed or have an authorized exception, and required approvals are recorded. Reaching this state needs no commit. |
 | Decision needed | Work is paused on a developer decision. Record the question and what it blocks. |
 | Blocked | Name the missing prerequisite or failure and the next action. |
 
@@ -121,7 +121,7 @@ Keep it under the task title or in the template's Handoff field.
 Lane: <lane>   Base: <sha | none>   Candidate: <sha | none>   Worktree: <path>
 Done: <criteria with linked evidence>
 Next: <one next action and its verification command>
-Open: <pending decisions or blockers | none>
+Open: <pending decisions or blockers, not pending merge CI | none>
 Read first: <instruction sections and canonical example paths>
 ```
 
