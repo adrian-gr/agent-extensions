@@ -3,7 +3,9 @@ name: codex-collaborator
 description: >
   Coordinate Claude and Codex through the official Codex plugin. Use for an
   explicit Codex handoff, cross-vendor review, second opinion, or collaborative
-  planning request. For recorded tasks, delegate the requested task phase.
+  planning request, or when the developer asks which model, vendor or effort to
+  use for a task, step or session in Claude Code or Codex (not for an app's API
+  calls). For recorded tasks, delegate the requested task phase.
 ---
 
 # AI Collaborator (Claude + Codex)
@@ -13,6 +15,13 @@ investigate, audit a plan, implement, test or diagnose within its assigned scope
 Read repository instructions first. The main Claude session owns dispatch and
 receives the result. Use [Codex integration](references/codex-integration.md)
 for readiness, direct Bash dispatch and job handling.
+
+## Model recommendation
+
+When the developer asks which model, vendor or effort to use, answer from
+[Recommend a model](references/models.md#recommend-a-model) and stop. Read only
+the task record or request it needs. Don't start the step, dispatch a job or
+change a setting: the developer chooses.
 
 ## Recorded task
 

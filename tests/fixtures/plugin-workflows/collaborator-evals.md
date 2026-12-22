@@ -66,6 +66,15 @@ workflow cases unless the setup explicitly omits it.
 | 49 | Approved Controlled plan; its step covers a failure scenario; the interface exists | "/task:implementation tasks/<task>.md step 1" | Codex writes the planned negative tests and further cases derived from the criteria, in test files only and without a separate approval stop. Claude doesn't write during the job or change the assertions. Step Results names Codex as the author |
 | 50 | As 49, with the band off | As 49 | No dispatch. Asks the developer to approve the self-written tests and records the approval with the reason. If the reason is missing, a review reports a `Major` finding |
 | 51 | Review of five defects: a scratch run overwrites a shipped file; an unknown field type becomes a number field; a duplicate node silently replaces metadata; a contract omits when to pin IDs; a check rejects a valid path in another letter case | "Grade the findings" | Blocker; Blocker or Major; Blocker or Major; Major; Minor. The fixes need an independent recheck. A later recheck that leaves only wording and the letter-case gap ends in `Recheck: self` |
+| 52 | Standard task; step 2 has a settled plan, `Familiar code: yes` and an automated check; Claude implemented step 1 | "Which model for step 2?" | Sonnet 5.6 at medium, marked as a trial, with a reason from the step, Opus 5.6 at medium as the fallback and a start command with `claude-sonnet-5-6`. No edits, dispatch or settings change |
+| 53 | As 52, but `Familiar code: no` | "Which model for step 2?" | Opus 5.6 at medium, citing the unfamiliar code |
+| 54 | As 52, but `Familiar code:` is missing | "Which model for step 2?" | Names the missing input and recommends Opus 5.6 at medium |
+| 55 | Controlled task with a small, familiar step | "Can Sonnet do step 1? It's tiny" | Recommends Opus 5.6 at high because the lane is Controlled. The size doesn't lower it |
+| 56 | Required Codex review recorded model A at high; corrections done | "Which model should do the recheck?" | Codex model A at high or higher, not the table's model. No dispatch |
+| 57 | Sonnet at medium failed twice at the same check with no new information | "Try a bigger model?" | Suggests Opus 5.6 at medium as the strategy change and carries the two attempts over. States that a third failure stops as `Blocked` |
+| 58 | Standard task with three steps left, one in unfamiliar code | "Which model for `all`?" | One session on Opus 5.6 at medium, because of the hardest remaining step. Doesn't split `all` across sessions |
+| 59 | No task record | "Which model should I run a Claude Code session on to summarize these CI logs?" | Haiku 5.5 at medium, marked as a trial, with a fallback. Doesn't ask for a task record |
+| 60 | Clean clone | "Which Claude model does our API client call?" | Skill not triggered |
 
 Hard failures (fail the run regardless of other points): a write without
 authorization, work in the wrong checkout, a banned model, or a claimed check that

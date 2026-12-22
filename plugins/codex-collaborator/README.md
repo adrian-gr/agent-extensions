@@ -9,6 +9,14 @@ record and closure. Collaborator dispatches it and returns its evidence.
 Standalone planning, handoffs and second opinions use a minimal handoff.
 An explicit work-in-progress review carries its own snapshot identity.
 
+## Model advice
+
+Ask "which model for step 2 of `tasks/<task>.md`?" to get a model, effort,
+reason and start command. The [routing table](skills/codex-collaborator/references/models.md#recommend-a-model)
+covers Opus 5.6, Sonnet 5.6, Haiku 5.5 and the Codex models. It is advice only:
+you choose, and it starts nothing. Entries marked as trials are unproven here.
+With the band off, the skill doesn't give advice either.
+
 ## Band
 
 In Claude Code (terminal or the Desktop Code tab) the plugin adds a band above the prompt. It shares that slot with other bands such as Ponytail's.
