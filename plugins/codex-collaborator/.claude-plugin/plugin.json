@@ -1,6 +1,6 @@
 {
   "name": "codex-collaborator",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Claude-Codex workflow via the official Codex plugin for Claude Code: Claude plans and accepts; Codex investigates, implements, tests and reviews. Adds a band above the prompt to turn it on or off and pick the mode, Codex model and effort.",
   "author": {
     "name": "Adrian Grigorov"
