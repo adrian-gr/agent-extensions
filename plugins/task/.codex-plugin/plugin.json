@@ -1,6 +1,6 @@
 {
   "name": "task",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Define tasks, investigate and plan their steps, implement authorized changes, review them, and address verified review findings.",
   "author": {
     "name": "Adrian Grigorov"
