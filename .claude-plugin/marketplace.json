@@ -7,8 +7,8 @@
   "plugins": [
     {
       "name": "task",
-      "description": "Define tasks, investigate and plan their steps, implement authorized changes, review them, and address verified review findings.",
-      "version": "0.13.1",
+      "description": "Take a change from idea to reviewed pull request in one task file: define, plan, audit, implement, review, fix and recheck, with a skill that says what comes next.",
+      "version": "0.14.0",
       "source": "./plugins/task",
       "category": "development"
     },
@@ -49,8 +49,8 @@
     },
     {
       "name": "codex-collaborator",
-      "description": "Claude-Codex workflow via the official Codex plugin for Claude Code: Claude plans and accepts; Codex investigates, implements, tests and reviews.",
-      "version": "0.11.0",
+      "description": "Send single jobs from Claude Code to Codex through the official Codex plugin and check the results, and get advice on which model fits a step.",
+      "version": "0.12.0",
       "source": "./plugins/codex-collaborator",
       "category": "development"
     }

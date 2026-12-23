@@ -17,7 +17,7 @@ export const RUN_COLUMNS = ['schema_version', 'run_id', 'parent_run_id', 'projec
   'requests', 'source', 'coverage'];
 export const FINDING_COLUMNS = ['schema_version', 'finding_id', 'recorded_at', 'project', 'task_id', 'phase', 'category',
   'severity', 'problem', 'found_by_vendor', 'disposition', 'root_cause', 'root_cause_status'];
-// One row per completed task, from its Packet (plugins/task/references/execution.md#packet).
+// One row per completed task, from its Packet (plugins/task/references/record.md#packet).
 export const TASK_COLUMNS = ['schema_version', 'project', 'task_id', 'lane', 'candidate', 'first_pass_verify',
   'first_pass_review', 'spec_minutes', 'review_minutes', 'rework_minutes', 'imported_at'];
 // Phase from a prompt's or skill argument's opening words (workflow-baseline.mjs kind()).

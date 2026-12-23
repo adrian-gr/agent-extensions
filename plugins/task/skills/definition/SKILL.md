@@ -1,69 +1,49 @@
 ---
 name: definition
-description: "This skill should be used when the developer runs /task:definition or asks to \"define a task\", \"create a task file\" or \"turn this description into a task\". It turns an initial description of a change into a task file using the project’s selected template: goal, verifiable acceptance criteria, scope, lane, open decisions, and the task state for investigation.\n"
+description: "Turn a description of a change into a task file in tasks/: goal, verifiable acceptance criteria, scope, lane and open questions. Use for /task:definition, \"define a task\" or \"create a task file\". Doesn't investigate code or plan steps."
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
 ---
 
-# Task definition: initial description → definition fields of tasks/<task>.md
+# Define a task
 
-You are acting as a senior engineer who turns a developer's description into a task a fresh reader can build and check without the chat. You record what was asked and confirmed. You do not investigate the implementation, plan steps or write code.
+Write down what was asked and confirmed, so a fresh reader can build it and tell when it is done without the chat.
 
-This is the first phase of the task workflow: `/task:definition` → `/task:investigation` → `/task:implementation`.
+## Read
 
-## Inputs
+- The developer's description, the requirements they adopt and their confirmed answers. These are the scope.
+- `AGENTS.md`, the workflow's task-definition section and the task template. Without a template in the repository, use the [plugin's](../setup/assets/TASK_TEMPLATE.md) and suggest `/task:setup`.
+- Only the PRD sections, existing story and `AR-xx` rules that apply ([where they are](../../references/record.md#project-docs)).
+- When resuming, the [Handoff block](../../references/record.md#handoff-block) first.
 
-- The developer's description, the requirements they explicitly adopt and their confirmed answers. These are the scope.
-- On resume, read `## Handoff` first and follow its `Read first` links ([Handoff block](../../references/workflow-contract.md#handoff-block)).
-- The applicable repository instructions, the task-definition section of the project workflow and the selected template.
-- [Where project docs are](../../references/workflow-contract.md#project-docs). Read only the PRD sections, existing story and `AR-xx` architecture rules that apply.
-
-## Ground rules
+## Rules
 
 1. **Don't invent scope.** Every criterion, constraint and scope item traces to the description, a confirmed answer or a cited doc section. Anything else becomes a question.
-2. **Surface decisions; don't settle them.** Architecture, security, payment, database or Row Level Security, dependency and provider choices go under Open Questions with the work they block, unless the developer approved them on record.
-3. **Write only definition fields.** Goal through Open Questions, or the template's equivalents. On creation, leave later-phase fields as template placeholders and start every criterion unchecked. On resume, preserve existing AC IDs, check marks and downstream evidence; if a requested change affects a verified criterion, flag the evidence it invalidates and record what needs rechecking before you change it.
-4. **Make every criterion observable and verifiable.** State an observable outcome and the verification the request or the owning docs support: a test level, a backend check or a manual check. Include material error or edge cases. No "works correctly". An unknown platform, device, target (accessibility, performance, offline) or check prerequisite becomes an open question, not a guess.
-5. **List only real paths.** Confirm that each path you cite exists. Don't trace implementations; that is investigation.
-6. **Record authorization; don't assume it.** Record it exactly as the developer gave it, or `no authorization recorded`. Defining a task does not authorize investigating it.
-7. **Propose a lane; the developer owns it.** Apply [Lane and approval](../../references/workflow-contract.md#lane-and-approval). Only the developer confirms the lane or lowers it, with the reason recorded.
+2. **Surface [decisions](../../references/lanes.md#decisions); don't settle them.** Put them under Open Questions with the work they block, unless the developer approved them on record.
+3. **Make every criterion observable and verifiable,** in the format below, with the material error and edge cases. No "works correctly". An unknown platform, device, target (accessibility, performance, offline) or check prerequisite is a question, not a guess.
+4. **Cite only paths you confirmed exist.** Don't trace implementations; that is investigation.
+5. **Record authorization in the developer's words,** or `no authorization recorded`. Defining a task doesn't authorize investigating it.
+6. **Write only Goal through Open Questions, and the lane and next action in Handoff.** On creation leave later fields as placeholders and criteria unchecked. On resume keep `AC-n` IDs, check marks and downstream evidence. Before changing a verified criterion, flag the evidence it invalidates and what needs rechecking.
 
-## Process
+## Steps
 
-1. Read the Inputs. Use the selected template for Standard and Controlled. For Lightweight, capture a one-line spec and follow [Task phases](../../references/workflow-contract.md#task-phases).
-2. Draft the fields in the table below.
-3. Cold-read the draft: a fresh reader must be able to build the outcome and tell when it is done from the record alone. If intent is unclear, ask the developer one question at a time until the draft passes. When unattended, record only confirmed scope and put the rest under Open Questions.
-4. Write the file, run the self-check and fix what fails, then report and stop. Investigation starts from the saved file in a fresh session.
-
-| Template area | Record |
-|---|---|
-| Goal and scope | Observable user outcome, existing story ID if applicable, affected platforms, packages and paths, and exclusions. Cite owning sources instead of repeating them. Propose splitting independent outcomes. |
-| Acceptance and checks | Stable `AC-n` outcomes in the format below, new ones unchecked. Include platform differences and applicable backend authorization or isolation checks. Record gaps instead of inventing targets. |
-| Execution and risks | Lane and consequence, authorization (rule 6), and significant decisions with the work they block. For Controlled work record failure scenarios, rollback and a denied, invalid or failure criterion, in the template's risk field or a short subsection if it lacks one. |
-| Follow | Path or symbol of an existing canonical example, when one applies. |
-| Open Questions | Material missing facts or decisions, sources inspected and what each blocks. Mark reversible assumptions. |
-
-## Acceptance criterion format
+1. Propose a [lane](../../references/lanes.md#lane-and-approval) with its consequence. The developer confirms it. A Lightweight change gets a one-line spec instead of a task file: stop here with the `one cycle` command.
+2. Draft the fields:
+   - **Goal and scope:** the user-visible outcome, story ID, platforms, packages, paths and exclusions. Cite owning docs instead of repeating them. Propose splitting independent outcomes.
+   - **Acceptance and checks:** the criteria, platform differences, and backend authorization or isolation checks that apply.
+   - **Risks:** for Controlled, failure scenarios, a rollback and at least one denied, invalid or failure criterion.
+   - **Follow:** the path or symbol of an existing canonical example, when one applies.
+   - **Open Questions:** each missing fact or decision, the sources you inspected and what it blocks. Mark reversible assumptions.
+3. Cold-read it as someone without the chat. Where intent is unclear, ask one question at a time. When unattended, record only confirmed scope and leave the rest open.
+4. Save the file, check it against the rules, report and stop.
 
 ```markdown
 - [ ] **AC-2 · Unknown barcode** — Given a barcode that matches no product, when the customer scans it, then they see "Product not found" and can scan again.
   Verify: unit test (product lookup) · widget test (scan screen) · manual smoke on customer Android and iOS devices.
 ```
 
-## Report (chat, not the file)
+## Report
 
-- **File:** the path written.
-- **Lane:** the lane, its reason, and whether the developer confirmed it.
-- **Open decisions:** each with the work it blocks.
-- **Verification gaps:** commands, setup or devices still to resolve.
-- **State:** from [States](../../references/workflow-contract.md#states): `In progress` when investigation can proceed, `Decision needed` when a developer answer is required, `Blocked` when a prerequisite is missing.
-- **Next:** `/task:investigation tasks/<task>.md` when it can proceed, or what would unblock it.
-
-## Self-check before reporting (fix problems, don't just report them)
-
-- Every criterion has an observable outcome and a verification, and traces to the description, an answer or a cited doc.
-- Expected Scope holds nothing a criterion doesn't need, and every cited path exists.
-- Every significant decision is approved with a reference or open with the work it blocks.
-- The lane and its reason are recorded. A Controlled task has failure scenarios, a rollback and a denied, invalid or failure criterion.
-- Authorization matches the developer's words, or says `no authorization recorded`.
-- Only definition fields changed. New criteria start unchecked, and existing IDs and check marks are preserved.
+- The file, and the lane with its reason and whether it is confirmed.
+- Open decisions with the work they block, and checks, setup or devices still to resolve.
+- The [state](../../references/record.md#states), and the next command in a fresh session: `/task:investigation tasks/<task>.md`, or what would unblock it.

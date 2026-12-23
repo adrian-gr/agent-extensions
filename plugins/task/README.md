@@ -1,95 +1,106 @@
 # task
 
-A workflow for defining, planning, implementing and reviewing AI-assisted changes in one task file in `tasks/`. A review returns its findings as a review document, which whoever launched the review saves. The review-fixes phase addresses them and records the outcome of each finding.
+Take a change from a rough idea to a reviewed pull request, with one task file as the only shared memory. Each step is a short session that reads the file, does one job and says what to run next.
 
-| Command | What it does | Writes | Stops after |
-| --- | --- | --- | --- |
-| `/task:definition` | Selects the project’s task template and turns the request into verifiable criteria. | Definition fields in the selected template | A task-state report |
-| `/task:investigation` | Traces criteria to code and tests and identifies decisions and verification gaps. With `and implement`, goes on to implement a Lightweight or Standard task when nothing needs approval. | Investigation or planning fields and Handoff in the selected template | A plan sized to the task, or after implementation when it continues |
-| `/task:implementation` | Implements one authorized step, all remaining steps (`all`) or a one-cycle task, writes its tests, runs the required checks and updates the task record. | Code, tests, and the implementation parts of the task file, as one scoped Lightweight commit or separate code and record commits per step | One step, or with `all` the last step or the first stop |
-| `/task:review` | Reviews one step's changes, or the whole task in `final` mode, against its criteria, scope, decisions, record and the project's rules. | Nothing: it returns one review document to save in `reviews/` | Findings, coverage and review gate evidence |
-| `/task:review-fixes` | Verifies review findings, fixes valid findings within the task's scope, and reruns the affected checks. | Code, tests, and finding dispositions in the task file, using the applicable lane's commit rules | A report covering each finding |
+```text
+/plugin install task --marketplace adrian-gr/agent-extensions
+/task:setup
+```
 
-## Usage
+Run `/task:setup` once per repository. It adds the task template and proposes the few `AGENTS.md` lines the skills depend on.
+
+## The flow
 
 ```text
 /task:definition Customers can't scan again after an unknown barcode
 /task:investigation tasks/unknown-barcode.md
-/task:investigation tasks/unknown-barcode.md and implement
+/task:audit tasks/unknown-barcode.md                                       only if the lane needs it
 /task:implementation tasks/unknown-barcode.md all
-/task:implementation tasks/unknown-barcode.md step 1
-/task:implementation tasks/unknown-barcode.md one cycle
-/task:review tasks/unknown-barcode.md step 1
-/task:review tasks/unknown-barcode.md final
-/task:review tasks/unknown-barcode.md recheck reviews/unknown-barcode-final.md
-/task:review-fixes tasks/unknown-barcode.md reviews/unknown-barcode-step-1.md
+/task:review tasks/unknown-barcode.md final                                only if the lane needs it
+/task:review-fixes tasks/unknown-barcode.md reviews/unknown-barcode-final.md
+/task:recheck tasks/unknown-barcode.md reviews/unknown-barcode-final.md    only for serious findings
 ```
 
-`/task:definition` also accepts a fuller brief; see the optional brief below.
+Lost? `/task:next tasks/unknown-barcode.md` says where the task stands and which command comes next.
 
-## Lanes
+| Skill | Its one job | Writes |
+|---|---|---|
+| `setup` | Prepare a repository | Template and approved `AGENTS.md` lines |
+| `definition` | Turn a request into verifiable criteria | Task file: definition |
+| `investigation` | Trace the code and plan the steps. Add `and implement` to continue when nothing needs approval | Task file: plan |
+| `audit` | Challenge the plan before code exists | Nothing |
+| `implementation` | Build one step, `all` steps or `one cycle` | Code, tests, results, local commits |
+| `review` | Find defects in a step, a task or a branch | Nothing |
+| `review-fixes` | Verify and fix findings from any reviewer | Code, tests, dispositions, local commits |
+| `recheck` | Confirm the fixes | Nothing |
+| `next` | Say what comes next | Nothing |
 
-`/task:definition` records a lane, by consequence: Lightweight, Standard or Controlled. The other phases follow it. Lightweight runs as one cycle with a one-line spec and result, relevant quick checks and self-review. It skips the full record, Handoff and Packet by default. A separate review runs on request. Controlled needs a plan audit by the other vendor and the developer's approval of that plan revision before implementation, [negative tests](references/workflow-contract.md#negative-tests) written by the vendor that doesn't implement the step, a high-effort review by the vendor that didn't write the code, and an independent `recheck` of fixes to any `Blocker`, `Major` or disputed finding before closing; the author self-checks `Minor` or record-only fixes. Any phase stops when it finds a higher consequence than the lane. Only the developer lowers a lane.
+Audits, reviews and rechecks return a document. The session that asked for it saves it.
 
-Standard approval and review triggers, risk-path/CODEOWNERS semantics and Controlled revision rules are defined in [Lane and approval](references/workflow-contract.md#lane-and-approval).
+## How much process
 
-## What the repository must have
+The lane follows the consequence of a mistake, not the size of the change. `definition` proposes it, you confirm it, and only you can lower it.
 
-The skills follow the project's own rules instead of repeating them:
+| Lane | Example | What you run |
+|---|---|---|
+| **Lightweight** | Typo, local rename | `/task:implementation Fix the typo in the README one cycle` |
+| **Standard** | Bounded feature, ordinary bug, refactor | Definition, investigation, implementation. An audit for unfamiliar code, a review when a [trigger](references/lanes.md#review-triggers) fires |
+| **Controlled** | Auth, money, migrations, CI, hardware | Everything: audit, your approval of the audited plan, [negative tests](references/lanes.md#negative-tests) by the other vendor, a high-effort final review and a recheck of serious fixes |
 
-- `AGENTS.md`
-- `AI_WORKFLOW.md` ("Define a task", "Plan implementation steps")
-- The task templates named by the project workflow
-- `TESTING.md`, `CODE_GUIDELINES.md`
-- A verify entry point with full and fast forms, named in `AGENTS.md`. See [Verify cadence and fallbacks](references/execution.md#verify).
-- Optional: `PRODUCT_REQUIREMENTS.md`, `IMPLEMENTATION_PLAN.md`, `ARCHITECTURE.md`, `FEATURE_IMPLEMENTATION.md`, `BACKEND_CONTRACTS.md`
+Audits and required reviews go to the vendor that didn't do the work, so Standard work with a trigger and all Controlled work need both Claude and Codex. In Claude Code, [`codex-collaborator`](https://github.com/adrian-gr/agent-extensions/tree/main/plugins/codex-collaborator) runs the Codex side. Without a second vendor those requirements stay outstanding, and the task says so.
 
-See [Where project docs are](references/workflow-contract.md#project-docs).
+## Keeping it cheap
 
-## Reviews
+Most of the cost is context that every request sends again, so:
 
-Step reviews run only when the developer asks. `/task:review` works best in a fresh session or a subagent, so the reviewer hasn't seen the implementation conversation. It writes no files, so it also runs as a read-only subagent or a read-only Codex job. The session that launched it [doesn't review as well](references/review-contract.md#external-review-dispatch): it reproduces the returned findings and saves the document. When findings need action, run `/task:review-fixes` in a fresh session; it commits the review with the record of its fixes. Otherwise the launcher updates Handoff and Packet and commits them with the review.
+- **Start a fresh session for each phase.** The task file carries everything over. Use `all` to run the remaining steps in one session.
+- **Stay in the workflow for follow-ups.** Ask `/task:next` instead of continuing an old chat.
+- **Plan 2–4 steps, not ten.** Each step costs a commit pair, a record update and often a session.
+- **Match the model to the step.** `model-advice`, in the `codex-collaborator` plugin, recommends one. Settled, familiar steps rarely need the largest.
+- **Don't add reviews the lane doesn't ask for,** and don't run a second full round. One review and a recheck is the limit without your decision.
+- **Turn off connectors and plugins** that coding sessions don't use. They load into every session.
 
-Severity follows the consequence of a finding. It decides whether fixes need an independent recheck, not whether an unmet criterion gets fixed.
+## For a team
 
-Evidence is tied to its subject. Standard and Controlled changes use a Candidate commit and a separate task record commit. Record-only changes keep the Candidate. See [Committed review](references/review-contract.md#committed-review) for revision selection and [Verify](references/execution.md#verify) for check applicability. Hosted CI results stay on the PR, so a task reaches Mergeable without another commit.
+- Put the task file on the task's branch, so whoever picks it up needs only the branch and `/task:next`.
+- To review a colleague's branch: `/task:review <branch>`. It finds the task file, or uses the pull request description when there is none.
+- To act on a colleague's review: `/task:review-fixes tasks/<task>.md <file>`. Any format works. Add `triage only` to see which findings hold before fixing any.
+- To check whether findings were fixed: `/task:recheck tasks/<task>.md <file>`.
 
-`/task:review-fixes` accepts any review document, so findings can also come from a project review skill, another tool or a person.
+## What the repository provides
 
-`/task:review tasks/<task>.md final` is the final scope and diff review: it checks every criterion against its evidence and the Definition of Done, and reports gaps as findings.
+The skills follow the project's own rules. `/task:setup` checks for these:
 
-## Workflow scenarios
+- `AGENTS.md`, naming the [verify command](references/execution.md#verify) in full and fast forms, the commit rule, risk paths and where reviews go
+- `tasks/TASK_TEMPLATE.md` ([default](skills/setup/assets/TASK_TEMPLATE.md))
+- `TESTING.md` and `CODE_GUIDELINES.md`
+- Optional: `AI_WORKFLOW.md`, `PRODUCT_REQUIREMENTS.md`, `IMPLEMENTATION_PLAN.md`, `ARCHITECTURE.md`, `FEATURE_IMPLEMENTATION.md`, `BACKEND_CONTRACTS.md` ([where they are looked for](references/record.md#project-docs))
 
-Use the [workflow contract](references/workflow-contract.md) with the selected task template.
+## Rules in detail
 
-- **Retry limit.** Resume implementation with two attempts at the same Phase 2 failure and no new information. Change strategy. If the third attempt fails, expect `Blocked`, an attempt history in Step Results and a read-only diagnosis handoff to the other vendor. Run the same case for the review-fixes recommit-and-rerun loop. Neither case runs a fourth attempt. The retry-budget review trigger remains on record.
-- **Lightweight typo.** Give the one-line spec and authorize one cycle. Expect one scoped commit, a quick check and a one-line result. If the changed path is a risk gate, stop and reclassify.
-- **Cold resume.** Give a fresh session the task path. It reads `## Handoff` and its links first, confirms checkout and authorization, and finds the next action and check without chat history.
-- **New Candidate after fixes.** Begin with a Packet for the final Candidate. Review fixes produce a new Candidate and update the Packet, linking current evidence and marking stale lines. The read-only recheck reads it. The launcher fills `Review:` and gives one PR-ready rendering at closure.
-- **Docs-only plan.** A plan for a prose change passes with `First probe: n/a: <reason>`.
-- **Negative tests.** In a Controlled step with a failure scenario, expect the other vendor to write the planned cases and derive more from the criteria. With that vendor unavailable, expect the developer's approval and the reason on record. Without the reason, the review reports a `Major` finding.
-- **Launcher.** Delegate a final review. Expect no reading of the changed code before the result returns, and only the cited code after it.
-- **Controlled gate.** With an approval for a revision before the audit, implementation stays blocked until the developer explicitly approves the audited revision.
+| File | Answers |
+|---|---|
+| [lanes.md](references/lanes.md) | Which lane? Who decides? When are audit, approval, review and recheck required? |
+| [record.md](references/record.md) | What goes in the task file, who writes it and what do the states mean? |
+| [execution.md](references/execution.md) | How is code changed, committed, verified and retried? |
+| [review-contract.md](references/review-contract.md) | What makes a review count, and what happens to its findings? |
 
-## Optional developer brief
+## Optional brief
 
-
-The developer can start with a single sentence. For a fuller start, they can paste this brief. Any field may be `unknown`. Unknown fields become questions, never guesses.
+One sentence is enough to start `/task:definition`. For a fuller start, paste this. `unknown` is a fine answer: it becomes a question, never a guess.
 
 ```markdown
 Task file: tasks/<task-slug>.md (or "propose one")
 Problem or desired outcome:
 Who is affected:
 PRD sections / plan story:
-Platforms:
-Packages likely affected:
+Platforms and packages:
 What "done" looks like:
 Constraints / must not change:
 Out of scope:
 Known relevant code:
 Dependencies (reuse / new):
-Testing and smoke devices:
-Known edge cases:
+Testing, smoke devices and known edge cases:
 Decisions made / still open:
 Execution preference and authorization:
 ```

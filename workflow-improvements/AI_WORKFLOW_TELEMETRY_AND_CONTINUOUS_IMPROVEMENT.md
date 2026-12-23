@@ -25,7 +25,7 @@ Keep instrumentation deterministic, local by default, and unobtrusive. Do not ha
 
 The repository already has a useful foundation:
 
-- The final Packet records first-pass verification and review, and developer-reported human minutes (`plugins/task/references/workflow-contract.md`, Packet).
+- The final Packet records first-pass verification and review, and developer-reported human minutes (`plugins/task/references/record.md`, Packet).
 - Review documents, verification evidence and retry histories provide structured inputs for problem tracking.
 - v2 already specifies a findings log, an evaluation set, and an evidence-based adoption rule.
 

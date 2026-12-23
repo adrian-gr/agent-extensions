@@ -42,7 +42,7 @@ node telemetry/telemetry.mjs finding --id <finding-id> --root-cause "Short cause
 | `project` | Folder name of the working directory |
 | `task_id`, `step` | Task file path and step (`step 2`, `all`, `final`, `recheck`) from the skill arguments or Codex prompt. Claude runs that name no task get the [session's task](#session-task) |
 | `lane` | `Lane:` line of the task file, read at collect time |
-| `phase`, `skill` | `definition`, `investigation`, `implementation`, `review`, `review-fixes`, `audit`, `recheck`, `diagnosis`, `subagent`; the skill or agent type |
+| `phase`, `skill` | `definition`, `investigation`, `audit`, `implementation`, `review`, `review-fixes`, `recheck`, `next`, `setup`, `diagnosis`, `subagent`; the skill or agent type |
 | `attempt` | n-th run of the same task, phase, step and vendor: values above 1 are retries or corrections. Computed by `report` and `export`. Empty for `codex-collaborator` runs, which continue the phase that called them |
 | `workflow_version` | `<plugin>@<version>` of the skill that ran; a Codex job inherits its parent's |
 | `claude_code_version`, `vendor`, `model`, `effort` | Settings that ran. Several models or efforts in one run are joined with `+` |

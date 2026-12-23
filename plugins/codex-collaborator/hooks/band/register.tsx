@@ -50,7 +50,7 @@ export function settingsText(b: Band): string {
     return 'The developer turned codex-collaborator off in its band above the prompt. Do not dispatch to Codex. Say it is off and that the band turns it back on, then stop.'
   }
   const lines = [
-    `Mode: ${b.mode === 'auto' ? 'Auto (choose by consequence, section 1)' : `${cap(b.mode)} (the developer's choice, a floor: raise it when the consequence calls for more, section 1)`}.`,
+    `Mode: ${b.mode === 'auto' ? 'Auto (the task workflow picks the lane by consequence)' : `${cap(b.mode)} (the developer's choice, a floor: raise it when the consequence calls for more)`}.`,
     `Codex model: ${b.model || 'config default (leave --model unset)'}.`,
     `Codex effort: ${b.effort || 'configured default, subject to the stage minimum'}.`,
   ]

@@ -1,64 +1,84 @@
 # Review contract
 
-Committed review, finding dispositions and learning. Part of the [workflow contract](workflow-contract.md); load only the sections the current phase links or needs.
+What makes an audit, review or recheck count, and what happens to its findings.
+
+## Read-only work
+
+Reviewing authorizes reading and read-only checks only. Don't create or edit any file, commit, push or post on a pull request.
+
+- Use `git --no-optional-locks status`, `git diff --no-ext-diff --no-textconv` (diff converters need temp files a read-only sandbox refuses), `git show`, `git log`, `git blame` and searches.
+- Run existing analysis and tests, through the [Verify](execution.md#verify) entry point, only when the workspace matches the reviewed commit and their side effects fit the permissions. List any other check under Not checked.
+- Never run migrations, file-writing code generation, dependency installs, or anything against shared or remote environments.
+- Record `git --no-optional-locks status --short -uall` and `git diff HEAD --no-ext-diff --no-textconv | git hash-object --stdin` before you start and compare them at the end. Report any difference and leave the affected evidence outstanding.
 
 ## Committed review
 
-**Subject.** Resolve Base and Candidate to full commit IDs once.
+**Subject.** A review covers a pair of full commit IDs. Read code, callers, tests and checked-in rules at the Candidate (`git show <candidate>:<path>` or a matching checkout), and name the task-record revision you used.
 
-- **Step:** the recorded pair, even when later steps exist.
-- **Final:** the first step's Base through the latest task Candidate. If further changes affect its code, spec or verification inputs, identify the newly reviewed revision and mark earlier evidence stale as applicable.
-- **Recheck:** the fix entry's Reviewed and Candidate pair for the original review. A record-only fix keeps the same code revision; recheck dispositions and changed record evidence even with an empty code diff.
-- **Work in progress:** only when explicitly requested. It has its own identity and cannot satisfy a committed review gate.
+| Mode | Base | Candidate |
+|---|---|---|
+| Step | The step's recorded Base | The latest recorded for the step, even when later steps exist |
+| Final | The first step's Base | The latest recorded for the task |
+| Recheck | `Reviewed:` of the fix entry | `Candidate:` of the fix entry. Equal when only the record changed |
+| Work in progress | `HEAD` | The uncommitted work. Only on explicit request, and never satisfies a gate |
 
-Use an explicitly identified task-record snapshot for record and authorization fields. Read source, callers, tests and applicable checked-in rules at the pinned revision (`git show <candidate>:<path>` or an equivalent matching checkout). Record starting and ending checkout state. Optional checks require a matching workspace, predictable side effects compatible with its permissions and evidence attributable to the reviewed revision.
+- A Base or Candidate the developer or launcher names wins. Count a `Review fixes` entry that changed the code as a newer Candidate.
+- With no recorded Base, use the merge base with the pull request's base or the default branch, and say it is inferred.
+- A later record-only or unrelated commit doesn't move the Candidate. When later commits change the task's code, spec or check inputs, a pinned Candidate stays pinned and you report the newer revision as outstanding; an unpinned one moves, and earlier evidence is stale.
+- Uncommitted changes aren't part of the Candidate. List them under Not checked, and say whether they touch the task's files.
 
-**Independence.** Required review and recheck must use enforced read-only access, a fresh context and the vendor other than the author of the reviewed code. Recheck also uses the original reviewer's vendor and model. Controlled review and recheck run at high effort. If these conditions cannot be established, the required review remains outstanding.
+**Independence.** A required audit, review or recheck needs enforced read-only access, a fresh context, and the vendor that didn't write the reviewed work. A recheck also needs the original reviewer's vendor and model. Controlled review and recheck run at high effort. If any of this can't be established, the requirement stays outstanding.
 
-**Record** the task and mode, pinned subject and task-record snapshot, reviewer vendor/model/effort, fresh context and enforced access, coverage, findings, checks and gaps. Give each finding a stable `F-x` ID, severity, path and line, criterion or rule, concrete failure and smallest fix. Review in this order: behavior and criteria, security and integrity, test strength, then project rules and complexity. Ignore formatting and report only credible failures.
+**Gate.** Where a review is required, end it with `Review gate: satisfied | outstanding` and the reason. It is outstanding when evidence, coverage or dispositions are missing, or a confirmed Blocker or consequential dispute is unresolved. Missing evidence of behavior keeps its criterion open. Merge CI is a gate on the PR, so its absence from the task file is not a finding. An older review without this line needs the same evidence.
 
-**Gate.** End with `Coverage:` and, where the gate applies, `Review gate: satisfied | outstanding` with reasons. It is outstanding when evidence, required coverage or dispositions are missing. Final and final recheck assess every required criterion and Definition of Done check. Missing evidence of behavior keeps any affected criterion open. Merge CI is a gate on the PR, so its absence from the task record is not a finding. Legacy verdicts still require the same gate evidence.
+## Findings
 
-<a name="codex-dispatch-from-claude-code"></a>
+Record only what you can demonstrate: an input or situation, what happens, and what should happen, tied to a criterion, a project rule or plainly wrong behavior. Re-read the lines to confirm the case can occur. No case, no finding: put what you couldn't confirm under Not checked.
 
-### External review dispatch
+Grade by consequence, not by the rule or criterion a finding cites. Severity decides the recheck, never whether an unmet criterion gets fixed.
 
-The launching session owns external dispatch. Use the authorized host
-integration for command, model and permission details. Pass the selected task
-phase, its authorization, checkout, review subject and required evidence. A
-worker returns its result to the launcher. If the route cannot satisfy the
-review requirements above, leave the review outstanding and report the blocker.
+- `Blocker`: data loss, a security risk, wrong results in supported use, or a pending decision implemented.
+- `Major`: an unmet criterion with a real but limited consequence, a required test that is missing or can't fail, exceeded scope, or a record that claims evidence it doesn't have.
+- `Minor`: a gap that fails safely and visibly, wording that needs correcting, or code that should be smaller or not exist, with no wrong result or data change.
 
-The launcher doesn't review as well. This holds for step, final, recheck and
-work-in-progress reviews. Before the result returns, it doesn't read the changed
-code or run review checks. Afterwards it reads only the code each finding cites
-and reproduces that finding. It keeps every finding and grade as returned, and
-reports one it can't reproduce with its evidence, for review fixes to dispose of.
+```markdown
+### F-1 · Major · The scanner stays paused after a lookup error
+- Location: `auto-store-clients/lib/screens/scan/scan_screen.dart:88` · `_onBarcode`
+- Against: AC-2
+- Case: When the lookup throws a network error instead of returning `ProductNotFound`, `_onBarcode` returns before `controller.start()`. The camera stays paused, and the customer can't scan again.
+- Fix: Resume the scanner in a `finally` block in `_onBarcode`. One place, no new state.
+- If skipped: A short network drop leaves the customer stuck on the scan screen until they leave it.
+- Scope: In task scope
+```
+
+Number findings `F-1`, `F-2`, … by severity and fill in every field. Against is a criterion, a rule link or "behavior". Scope is `In task scope`, `Outside task scope` or `Needs decision`. Propose the smallest fix in the right place, preferably by removing code. Write plain, short sentences: no praise, style preferences or vague worries.
 
 ## Finding dispositions
 
-Keep each ID. Record **Fixed** with verification, **Disputed** with evidence
-(including proof it was already fixed at the reviewed revision), or **Deferred**
-with an owner. For an unresolved item, record its evidence or next action and
-report `Decision needed` or `Blocked` when it stops the task. Legacy
-`Already fixed`, `Unclear` and `Blocked` entries remain readable and require
-the same evidence or next action on recheck.
+Every finding keeps its ID and ends as one of:
 
-- A confirmed critical defect or mandatory security, legal or contractual breach
-  blocks merge. A confirmed Blocker cannot be deferred.
-- At any severity, fix an unmet criterion or obtain a developer-approved revision on record.
-- Resolve disputes with evidence. The developer decides consequential disputes
-  that remain open after recheck.
-- Record an accepted trade-off as Deferred with the developer's approval in the
-  Packet. Defer other non-blocking improvements with an owner or drop them with
-  the reason recorded against the ID.
+- **Fixed**, with verification.
+- **Disputed**, with evidence: a path and symbol, or output of a check you ran, including proof it was already fixed at the reviewed revision.
+- **Deferred**, with an owner.
+
+An unresolved finding gets no disposition: record its evidence and next action, and report `Decision needed` or `Blocked` when it stops the task. Older `Already fixed`, `Unclear` and `Blocked` entries stay readable and need the same evidence on recheck.
+
+- A confirmed Blocker can't be deferred. A confirmed critical defect or mandatory security, legal or contractual breach blocks merge.
+- At any severity, fix an unmet criterion or get a developer-approved revision on record.
+- The recheck tests a dispute's evidence. The developer decides one that stays open after it and touches a criterion, behavior, data or security.
+- An accepted trade-off is Deferred with the developer's approval in the Packet. Defer other non-blocking improvements with an owner, or drop them with the reason recorded against the ID.
+
+## External review dispatch
+
+For the session that launches an audit, review or recheck another agent will do. It doesn't review as well: before the result returns, it doesn't read the changed code or run review checks.
+
+1. **Prepare.** Check that the work applies and its lane gate holds. Pin the subject. Record who wrote it and who reviews (vendor, model, effort).
+2. **Dispatch** a fresh read-only context with the phase skill, its arguments, authorization, checkout, subject and required evidence. In Claude Code, `codex-collaborator` sends it to Codex; for Codex-written work, use a fresh Claude session or read-only subagent. Then wait.
+3. **Accept.** Confirm the subject, reviewer, access and coverage. Read only the code each finding cites and reproduce that finding. Keep every finding and grade as returned; report one you can't reproduce with your evidence, for review fixes to dispose of.
+4. **Close.** Save the document as [Who writes what](record.md#who-writes-what) says, in the project's review location, default `reviews/<task-slug>-<step-N|final|recheck>.md`, without overwriting an earlier one. When findings need action, recommend `/task:review-fixes` in a fresh session. An audit is folded into the plan instead.
+
+If the route can't meet the independence rules, leave the requirement outstanding and report the blocker.
 
 ## Learning
 
-Use the repository's findings log for material findings, escaped bugs and
-repeated corrections. One line records the issue, lane, check that should have
-caught it and fix. If no log exists, flag the gap to the developer. Review
-recurring classes weekly. Prefer a failing test or type, then lint or CI,
-then a canonical example. Add a line to `AGENTS.md` only if those cannot
-prevent the recurrence. Remove rules that no longer serve a purpose.
-
+Log material findings, escaped bugs and repeated corrections in the repository's findings log: the issue, lane, fix and the check that should have caught it, on one line. If there is no log, tell the developer. Review recurring classes weekly. Prevent them with a failing test or type first, then lint or CI, then a canonical example, and only then a line in `AGENTS.md`. Remove rules that no longer serve a purpose.

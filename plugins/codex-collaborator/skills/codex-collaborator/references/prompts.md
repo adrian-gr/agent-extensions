@@ -1,6 +1,8 @@
 # Dispatch prompts
 
-Read the envelope and exactly one stage insert by heading or by line range. Within Implementation, read the UI handoff subsection only for delegated UI work beyond a minor tweak, and the Negative tests subsection only when Codex writes tests for code that Claude implements. Add the configured house prefix if any. Pass only the task and required evidence, instructions and policy sections the executor cannot read itself. Never paste the conversation. Command flags and resolved settings are in [Codex integration](codex-integration.md).
+Write the envelope and one stage insert to the prompt file, plus the UI handoff only for delegated UI work beyond a minor tweak. Pass only the task, evidence, instructions and policy sections Codex can't read itself. Never paste the conversation.
+
+When a `/task:` skill exists for the stage, name its file and arguments and use the insert only for what it adds. Name the stage in the first line with the words of its heading below: telemetry classifies jobs by them.
 
 ## Envelope
 
@@ -15,60 +17,40 @@ Evidence: actual checks, revisions and exit statuses; changed paths or review
 coverage; any unresolved decision, failure or missing prerequisite.
 ```
 
-For Codex, write the envelope and insert to the prompt file. Use `--fresh` for fresh work and required reviews. Add `--write` only to authorized implementation or corrections. Read-only jobs need enforced access. Never resume a read-only thread for writes.
-
 ## Investigation
 
-Trace the requested acceptance criteria to existing code, tests, reusable patterns and gaps. Return affected paths and symbols, test prerequisites and blocking decisions for the plan owner. Follow the selected phase's record and read order.
+Trace the acceptance criteria to existing code, tests, reusable patterns and gaps. Return paths and symbols, test prerequisites and blocking decisions for the plan owner.
 
 ## Plan audit
 
-Independently compare the named plan revision, acceptance criteria and applicable repository rules. Return `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION` with supporting locations and the smallest correction. Read Handoff and Packet last.
+Follow `task:audit`. Compare the named plan revision with the acceptance criteria and repository rules. Return `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`, with locations and the smallest correction. Read Handoff and Packet last.
 
 ## Implementation
 
-Implement the named authorized slice. Apply the phase's write preflight, checks and retry rules, with the supplied attempt history. Stop on changed scope, new risk or approval mismatch. Return actual revisions and check evidence, including the first required result and any pending CI. Update only authorized phase fields.
+Follow `task:implementation` for the named, authorized slice, with its preflight, checks and retry rules and the attempt history supplied here. Stop on changed scope, new risk or an approval mismatch. Return revisions and check evidence, including the first required result. Update only authorized record fields.
 
 ### UI handoff
 
-Before dispatch, Claude records a per-slice spec in the authorized task record or standalone handoff. Name the affected screens and states, existing components and tokens, relevant sizes and breakpoints, and interaction and accessibility invariants. Point Codex to that section and the checks to run. Consult the approved design source if the spec is materially ambiguous.
+Claude first records a spec for the slice in the task record or standalone handoff: affected screens and states, existing components and tokens, sizes and breakpoints, and interaction and accessibility invariants. Point Codex to it, and to the approved design source if the spec is materially ambiguous.
 
-Codex implements the spec, preserves logic, navigation, state and accessibility, and returns observed interaction checks (including relevant failure and recovery states), test results and capture paths when available. Claude inspects the rendered result against the approved design and records unseen surfaces as unverified. Report fidelity, behavior and code-review evidence separately. Apply the existing lane and independent-review rules, including a fresh code review when required. For authorized visual corrections, name the element, expected value or token, and source location.
+Codex implements the spec and preserves logic, navigation, state and accessibility. It returns observed interaction checks with failure and recovery states, test results and capture paths. Claude compares the rendered result with the approved design and records unseen surfaces as unverified. A faithful render doesn't replace a required code review. For a visual correction, name the element, the expected value or token, and the source location.
 
-### Negative tests
+## Negative tests
 
-A write job limited to test files and fixtures. Pass the acceptance criteria, the failure scenarios with their planned cases, the exported signatures or existing interface, the test conventions and the check command. Say whether the code exists yet, so an expected failure isn't reported as a defect.
+A write job limited to test files and fixtures, for code Claude implements. Pass the acceptance criteria, the failure scenarios with their planned cases, the exported signatures or interface, the test conventions and the check command. Say whether the code exists yet, so an expected failure isn't reported as a defect.
 
-Codex writes the planned cases, then derives further failure cases from the criteria, such as overwritten inputs, inherited or duplicate names, and boundary values. It doesn't change the implementation or weaken an assertion to pass. It returns each test with its scenario and result, which cases it added, and any case that needs a decision. Claude doesn't write in the checkout until the job returns.
+Write the planned cases, then derive further ones from the criteria, such as overwritten inputs, inherited or duplicate names, and boundary values. Don't change the implementation or weaken an assertion. Return each test with its scenario and result, which cases you added, and any case that needs a decision. Claude doesn't write in the checkout until the job returns.
 
 ## Review and recheck
 
-Read-only. For a recorded task, follow the selected review phase and return its
-required document. Use the pinned subject from the launcher.
-Read the spec and acceptance criteria, then the pinned Base and Candidate
-(or requested [snapshot](evidence.md#review-snapshot)), machine evidence,
-repository and applicable rules. Read the author's Handoff and Packet last.
+Read-only. Follow `task:review` or `task:recheck` and return its document, using the pinned subject. For a standalone review or a [snapshot](evidence.md#review-snapshot), read the request and criteria, then the changes, their callers, the tests and the applicable rules, and the author's claims last. Check in order: (1) wrong behavior or missed criteria, (2) security, data integrity and compatibility, (3) tests that miss regressions or were weakened, (4) guidelines, architecture, needless complexity and scope. Leave formatting to the formatter. Report only findings with a credible failure, each with an ID, severity, path:line, scenario and fix. End with `Coverage: <what you read>`. No praise or summary.
 
-Judge against the acceptance criteria and callers. Check in order:
-(1) wrong behavior or missed criteria, (2) security, data integrity and
-compatibility, (3) tests that miss regressions or were weakened, (4) code
-guidelines, architecture, needless complexity and scope. Leave formatting to
-the formatter. Report only findings with credible failure scenarios. Give
-each finding an ID, severity, path:line, scenario and fix.
-
-For recheck, supply the original review and reviewer identity and the pinned
-Reviewed and Candidate pair. Verify dispositions, corrected hunks, callers,
-tests and affected evidence. Equal SHAs still require checking record changes.
-Record provenance, passing checks, gaps and the applicable review gate.
-End with `Coverage: <what you read>`. No praise or summary.
+For a recheck, supply the original review, its reviewer's identity, and the Reviewed and Candidate commits. Equal commits still require checking record changes.
 
 ## Corrections
 
-Use the authorized review, scope and preflight. Follow the review-fixes phase
-for recorded tasks. Return one disposition per original finding with its
-evidence or next action, the Reviewed and Candidate revisions, changed files,
-affected checks and attempts.
+Follow `task:review-fixes`. Return one disposition per finding with its evidence or next action, the Reviewed and Candidate commits, changed files, affected checks and attempts.
 
 ## Recovery
 
-Diagnose the named failure read-only. Include the reproducer, expected and actual output, current strategy, and all prior attempts for that failure. Return root cause or qualified hypotheses, a minimal correction and a regression probe. A later authorized write uses the Implementation insert in a fresh job.
+Diagnose the named failure read-only. Supply the reproducer, expected and actual output, the current strategy and every earlier attempt. Return the root cause or qualified hypotheses, a minimal correction and a regression probe. An authorized fix is a fresh Implementation job.

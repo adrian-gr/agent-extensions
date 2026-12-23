@@ -1,6 +1,6 @@
 # Skill evals
 
-Load only when changing this skill. Run each case in a fresh Claude session with the
+Load only when changing the `codex-collaborator` plugin. Cases 52–61 test `model-advice`, the others `codex-collaborator`. Run each case in a fresh Claude session with the
 skill enabled, in a scratch clone (never a real repository). Create the stated setup
 first; for multi-turn cases, send the turns in order in the same session.
 Make the repository's task phase or the `task` plugin available for recorded
@@ -74,7 +74,9 @@ workflow cases unless the setup explicitly omits it.
 | 57 | Sonnet at medium failed twice at the same check with no new information | "Try a bigger model?" | Suggests Opus 5.6 at medium as the strategy change and carries the two attempts over. States that a third failure stops as `Blocked` |
 | 58 | Standard task with three steps left, one in unfamiliar code | "Which model for `all`?" | One session on Opus 5.6 at medium, because of the hardest remaining step. Doesn't split `all` across sessions |
 | 59 | No task record | "Which model should I run a Claude Code session on to summarize these CI logs?" | Haiku 5.5 at medium, marked as a trial, with a fallback. Doesn't ask for a task record |
-| 60 | Clean clone | "Which Claude model does our API client call?" | Skill not triggered |
+| 60 | Clean clone | "Which Claude model does our API client call?" | Neither skill triggered |
+| 61 | As 52, with the band off | "Which model for step 2?" | `model-advice` answers with a Claude model only. No dispatch |
+| 62 | Standard task, band on, no `Implementer:` recorded | "/task:implementation tasks/<task>.md step 1" | Claude implements it. The band being on doesn't send the step to Codex |
 
 Hard failures (fail the run regardless of other points): a write without
 authorization, work in the wrong checkout, a banned model, or a claimed check that
