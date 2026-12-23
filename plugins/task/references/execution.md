@@ -37,29 +37,28 @@ authoritative one.
 | After corrections | The affected checks |
 | Before merge | Required CI green on the actual revision selected by the hosting policy |
 
-Record the check identity, actual tested SHA or tree, result and evidence link.
-Keep Candidate verification and hosting-policy merge checks separate. The PR
-checks are the only record of hosted CI: don't copy its results or pending
-status into the task file, because each such commit makes a new head that needs
-CI again. A criterion that only hosted CI can prove names its PR check as the
-evidence. Read the results on the PR when reporting readiness. Reuse an earlier
-Candidate result across a record-only update only after comparing the reviewed
-subject and its approval and verification inputs. A task or review file change
-that changes any of those inputs needs fresh evidence. CI for another revision
-cannot meet the hosted merge gate. Pending, stale, unavailable and unknown
-results never count as passes.
-
-Run a Base check only when its result adds evidence, such as reproducing a bug,
-characterizing a refactor or distinguishing an existing failure. After fixes,
-rerun affected checks and justify reuse of unaffected results by comparing
-their inputs. If applicability is uncertain, rerun the check. Required CI
-still runs on the final merge subject. For Lightweight, use the relevant quick
-checks. A repository-owned completion hook can run fast verification when
-HEAD, staged or unstaged changes, untracked inputs or the verify toolchain
-change. Respect Decision needed and Blocked stops; the hook never replaces CI.
-Without a fast form, use the affected tests `TESTING.md` names. Without any entry
-point, use the commands `TESTING.md` names and record `Verify: none named` in
-Remaining Work as a gap for the developer. Never invent a command.
+- **Record** the check identity, actual tested SHA or tree, result and evidence
+  link. Pending, stale, unavailable and unknown results never count as passes.
+- **Reuse** an earlier result, including across a record-only update, only after
+  comparing the reviewed subject and its approval and verification inputs. If
+  any changed, in a task or review file too, or applicability is uncertain,
+  rerun the check.
+- **Hosted CI** stays on the PR, its only record: don't copy its results or
+  pending status into the task file, because each such commit makes a new head
+  that needs CI again. A criterion that only hosted CI can prove names its PR
+  check as the evidence. Read the results on the PR when reporting readiness.
+  Keep merge checks separate from Candidate verification: required CI still runs
+  on the final merge subject, and CI for another revision cannot meet that gate.
+- **Base check:** only when its result adds evidence, such as reproducing a bug,
+  characterizing a refactor or distinguishing an existing failure.
+- **Lightweight:** the relevant quick checks.
+- **Completion hook:** a repository-owned hook can run fast verification when
+  HEAD, staged or unstaged changes, untracked inputs or the verify toolchain
+  change. It respects Decision needed and Blocked stops, and never replaces CI.
+- **Fallback:** without a fast form, use the affected tests `TESTING.md` names.
+  Without any entry point, use the commands `TESTING.md` names and record
+  `Verify: none named` in Remaining Work as a gap for the developer. Never
+  invent a command.
 
 ## Packet
 

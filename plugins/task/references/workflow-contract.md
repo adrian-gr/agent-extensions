@@ -51,13 +51,27 @@ Controlled and unfamiliar Standard work add the plugin's full investigation fiel
 
 ## Lane and approval
 
-Classify by consequence. A typo, local rename or mechanical update with a small blast radius is Lightweight and uses one cycle. A bounded feature, ordinary bug or refactor is Standard. Auth, money, migration or data integrity, public contracts, CI, hooks, approval gates, hardware control and high-impact architectural changes are Controlled. An agent workflow change is Controlled only when it changes an approval gate, a permission or what runs unattended; other internal tooling, telemetry and documentation are Standard. A repository-designated risk path is Controlled. A CODEOWNERS match identifies owners unless repository instructions explicitly designate the match as a risk gate. Record the designation and consequence when escalating.
+Classify by consequence:
 
-Keep the lane in the template's lane field or at the start of Execution Approach. Mark proposals as such. Any phase that discovers higher consequence stops and records or proposes `Reclassify: <lane> · <reason>` with evidence, according to its write permissions. Resume only after the developer confirms the new lane and supplies its required definition and approvals. Only the developer can lower a lane, with the reason recorded.
+- **Lightweight:** a typo, local rename or mechanical update with a small blast radius. Uses one cycle.
+- **Standard:** a bounded feature, ordinary bug or refactor. Also internal tooling, telemetry, documentation and agent workflow changes, unless listed as Controlled.
+- **Controlled:** auth, money, migration or data integrity, public contracts, CI, hooks, approval gates, hardware control, high-impact architectural changes and repository-designated risk paths. An agent workflow change is Controlled only when it changes an approval gate, a permission or what runs unattended.
 
-A decision changes user-visible behavior, data, a public contract, security, a dependency or meaningful cost. Architecture, payment, database access and provider choices are decisions. Record them with an approval reference or mark them pending and block their dependent steps. Record reversible in-scope choices as assumptions.
+A CODEOWNERS match identifies owners; it is a risk gate only when repository instructions explicitly say so. Record the designation and consequence when escalating.
 
-For unfamiliar Standard work, require a read-only plan audit by the other vendor. Use `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`. Fold or obtain a developer waiver for every outstanding audit item. Run at most two audit rounds per task: the audit, then one re-audit limited to the folded items. Put every item still open after the re-audit to the developer in one list, to fold without another audit or to waive. Only a changed definition starts a new audit. Controlled work also needs failure scenarios, [negative tests](#negative-tests) and rollback evidence in the plan. Before any Controlled source edit, require explicit developer approval of the task-file commit recording the independent audit and every fold or waiver. Compare the approved steps with the current steps, excluding statuses and the Files and Tests fields. A missing or mismatched approval leaves work Blocked.
+**Lane changes.** Keep the lane in the template's lane field or at the start of Execution Approach, and mark proposals as such. Any phase that discovers higher consequence stops and records or proposes `Reclassify: <lane> · <reason>` with evidence, according to its write permissions. Resume only after the developer confirms the new lane and supplies its required definition and approvals. Only the developer can lower a lane, with the reason recorded.
+
+**Decisions.** A decision changes user-visible behavior, data, a public contract, security, a dependency or meaningful cost; architecture, payment, database access and provider choices always count. Record it with an approval reference, or mark it pending and block its dependent steps. Record reversible in-scope choices as assumptions.
+
+**Plan audit.** Unfamiliar Standard work and all Controlled work need a read-only plan audit by the other vendor, which returns `APPROVED`, `ISSUES` or `NEEDS_CLARIFICATION`.
+
+- Fold every outstanding item or obtain a developer waiver for it.
+- Run at most two rounds per task: the audit, then one re-audit limited to the folded items. Put every item still open to the developer in one list, to fold without another audit or to waive. Only a changed definition starts a new audit.
+
+**Controlled gate.** The plan also needs failure scenarios, [negative tests](#negative-tests) and rollback evidence. Before any source edit:
+
+1. Require explicit developer approval of the task-file commit that records the independent audit and every fold or waiver.
+2. Compare the approved steps with the current steps, excluding statuses and the Files and Tests fields. A missing or mismatched approval leaves work Blocked.
 
 ### Negative tests
 
@@ -70,38 +84,40 @@ In every Controlled step that covers a failure scenario, the vendor that doesn't
 
 ### Review triggers
 
-Lightweight work self-reviews. Standard work needs an independent final review when any trigger fires on the full task delta: a recorded developer flag, an internal contract or dependency-manifest change, a weakened, skipped or deleted test, demonstrably untested changed behavior, more than about 400 changed lines excluding generated or mechanical changes, or an exhausted retry budget. Record evidence or the unavailable evidence as a trigger. Coverage that the repository cannot measure is `not measurable` and alone does not trigger review. Controlled work always requires independent final review at high effort. A higher consequence follows the reclassification gate first. After corrections to a required review, an independent recheck is required before closure when any finding was `Blocker` or `Major`, or any was `Disputed`. When every finding was `Minor` or its correction is record-only, the author checks the corrected hunks and each disposition instead and records `Recheck: self · <reason>`; the task can then close. Controlled merge also needs developer and domain-owner approval.
+- **Lightweight:** self-review.
+- **Standard:** an independent final review when any of these fires on the full task delta. Record the evidence for each; unavailable evidence is itself a trigger.
+  - a recorded developer flag
+  - an internal contract or dependency-manifest change
+  - a weakened, skipped or deleted test
+  - demonstrably untested changed behavior; coverage the repository cannot measure is `not measurable` and alone is no trigger
+  - more than about 400 changed lines, excluding generated or mechanical changes
+  - an exhausted retry budget
+- **Controlled:** always an independent final review at high effort. Merge also needs developer and domain-owner approval.
+
+A higher consequence follows the reclassification gate first.
+
+**Recheck.** After corrections to a required review, an independent recheck is required before closure when any finding was `Blocker`, `Major` or `Disputed`. When every finding was `Minor` or its correction is record-only, the author checks the corrected hunks and each disposition instead and records `Recheck: self · <reason>`; the task can then close.
 
 ## Task phases
 
-The task lifecycle owns task records. Use the repository template and established
-task phase entrypoint if available. Otherwise use this contract and the same
-field boundaries. **Lightweight** uses a one-line spec and a one-line result
-with the check and outcome. Record authorization, checkout identity and any
-blocker only as needed for a safe handoff. Skip the full template, Handoff,
-Packet and separate record commit by default; use one scoped commit
-when authorized. Follow explicit repository requirements.
+Use the repository template and established task phase entrypoint if available, otherwise this contract with the same field boundaries. One invocation owns a phase; an adapter must not start a parallel workflow over the same record.
 
-For Standard and Controlled, definition writes only developer-authored definition fields
-from confirmed input. Investigation traces each criterion to code and checks,
-then records the plan, open decisions and Handoff. Implementation works only on
-the authorized step, remaining steps or one cycle. Record Base and Candidate,
-actual checks, step status and Remaining Work. Review returns a read-only
-document. Review fixes records Reviewed and Candidate and all finding
-dispositions in Step Results, and invalidates affected evidence. The launcher
-saves authorized review artifacts. When findings need action, it saves only the
-review file, uncommitted: review fixes commits that file with the record of its
-fixes and refreshes Handoff and Packet. Otherwise, including after a clean
-recheck, the launcher refreshes Handoff and Packet and commits them with the
-review file in one record commit.
-One invocation owns a
-phase; an adapter must not start a parallel workflow over the same record.
+**Lightweight** uses a one-line spec and a one-line result with the check and outcome. Record authorization, checkout identity and any blocker only as needed for a safe handoff. Skip the full template, Handoff, Packet and separate record commit by default; use one scoped commit when authorized. Follow explicit repository requirements.
 
-Without a project task record, keep a transient handoff with objective, scope,
-checkout, planned checks, approval and outcome. Do not invent a task record or
-grant approval. Apply the same review identities and relevant gates. If a
-required gate needs durable approval or evidence and the project has no place
-to keep it, ask where to record it before proceeding.
+**Standard and Controlled:**
+
+- **Definition** writes only developer-authored definition fields, from confirmed input.
+- **Investigation** traces each criterion to code and checks, then records the plan, open decisions and Handoff.
+- **Implementation** works only on the authorized step, remaining steps or one cycle. It records Base and Candidate, actual checks, step status and Remaining Work.
+- **Review** returns a read-only document.
+- **Review fixes** records Reviewed, Candidate and all finding dispositions in Step Results, and invalidates affected evidence.
+
+The launcher saves authorized review artifacts:
+
+- When findings need action, it saves only the review file, uncommitted. Review fixes commits that file with the record of its fixes and refreshes Handoff and Packet.
+- Otherwise, including after a clean recheck, the launcher refreshes Handoff and Packet and commits them with the review file in one record commit.
+
+**Without a project task record,** keep a transient handoff with objective, scope, checkout, planned checks, approval and outcome. Do not invent a task record or grant approval. Apply the same review identities and relevant gates. If a required gate needs durable approval or evidence and the project has no place to keep it, ask where to record it before proceeding.
 
 ## Context economy
 
