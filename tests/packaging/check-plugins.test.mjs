@@ -30,13 +30,13 @@ test('staged catalogs and packages reject broken paths, anchors and versions', t
     finally { writeFileSync(path, initial); }
   };
   mutate('plugins/task/skills/definition/SKILL.md',
-    text => text.replace('workflow-contract.md#handoff-block', 'missing.md#handoff-block'), /Missing packaged link/);
+    text => text.replace('record.md#handoff-block', 'missing.md#handoff-block'), /Missing packaged link/);
   mutate('plugins/task/skills/definition/SKILL.md',
     text => text.replace('#handoff-block', '#missing-anchor'), /Missing anchor/);
   mutate('.claude-plugin/marketplace.json', text => text.replace(/"version": "[^"]+"/, '"version": "0.0.0"'),
     /Catalog version mismatch/);
   mutate('plugins/codex-collaborator/skills/codex-collaborator/SKILL.md',
-    text => text.replace('references/codex-integration.md', '../../../task/references/workflow-contract.md'),
+    text => text.replace('references/codex-integration.md', '../../../task/references/lanes.md'),
     /Missing packaged link/);
 });
 
@@ -48,6 +48,6 @@ test('manual skill-only install resolves the shared task contract outside skills
   cpSync(join(task, 'references'), join(root, 'references'), { recursive: true });
   const skill = join(root, 'skills/definition');
   const sourceText = readFileSync(join(skill, 'SKILL.md'), 'utf8');
-  const path = sourceText.match(/\]\((\.\.\/\.\.\/references\/workflow-contract\.md)#handoff-block\)/)[1];
+  const path = sourceText.match(/\]\((\.\.\/\.\.\/references\/record\.md)#handoff-block\)/)[1];
   assert.match(readFileSync(resolve(skill, path), 'utf8'), /^## Handoff block$/m);
 });

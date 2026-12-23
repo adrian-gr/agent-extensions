@@ -18,6 +18,8 @@ These fixtures use invented data and record excerpts. Copy them into a disposabl
 
 Run both deterministic suites with `node --test tests/requirements-prototype/coverage.test.mjs tests/fixtures/plugin-workflows/git-offset.test.mjs`. The prototype interaction smoke needs a browser. The full task, one-cycle and legacy review records are inputs for future host runs, with the [collaborator evaluation cases](collaborator-evals.md) covering companion-dependent cases.
 
+The [task skill cases](task-evals.md) cover the `task` plugin.
+
 The [Milestone 2 cases](milestone-2.md) pair the same fixtures across installed configurations. Its [snapshot suite](../../codex-collaborator/review-snapshot.test.mjs) runs locally with Node and Git.
 
 The [Milestone 3 cases](milestone-3.md) cover packaging, authoring, dispatch, run evidence and the prototype paths. The [package tests](../../packaging/check-plugins.test.mjs) include the documented manual-copy layout.

@@ -17,6 +17,7 @@ with subagents under `<session-id>/subagents/agent-<id>.jsonl` and their
 | `attributionSkill` | The skill a request worked for. Requests without it go to the session's `main` run. |
 | `invokedSkill.name` | A skill invocation: one run starts here. |
 | `<command-args>` of a slash command, `Skill` tool `args` | Task path and step. The text is read, never stored. |
+| First user prompt, `Edit` and `Write` `file_path` | The [session's task](README.md#session-task) when no skill arguments name one. Only the task path is stored. |
 | `Base directory for this skill: …/cache/<marketplace>/<plugin>/<version>/skills/…` | `workflow_version`, as `<plugin>@<version>`. |
 | `effort`, `message.model`, `cwd`, `version` | Settings, project, Claude Code version. |
 

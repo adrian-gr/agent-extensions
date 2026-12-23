@@ -1,9 +1,18 @@
 # Model and effort
 
-Resolve each eligible route once per unchanged checkout, config/profile, band and phase. Resolve again after settings change or a hook denial. Keep the existing developer ban on Claude Fable and GPT Astra in all stages.
+How to settle the model and effort of a job. Which model suits a step is `model-advice`.
 
-1. **Model.** A recheck requires the original reviewer's recorded, allowed model, passed explicitly. Otherwise use the developer's explicit model or approved plan, then the current band selection for a direct companion `task`, then that route's effective configured default. Include `CODEX_HOME`, the active profile and project overrides when resolving defaults. Check model availability using the installed route and account model list when available. Stop if eligibility is unknown or the model is unavailable. An unknown original reviewer cannot be substituted without a developer decision and a new eligible review.
-2. **Effort.** Controlled review and recheck require high effort or higher. For direct companion `task`, the band effort is a floor. Honor explicit developer choices that meet both floors. If an explicit choice is below a floor, surface the conflict before dispatch. Without an explicit choice use the band value raised to the stage minimum, otherwise the effective configured default raised to that minimum. If the route cannot prove the minimum, use a supported explicit qualifying value or leave required review outstanding. For other tasks a missing non-required effort can be recorded as unknown.
-3. **Dispatch and record.** Pass `--model` for any selected override, and `--effort` for any explicit or floor-selected value. Leave flags unset when a qualifying configured default applies. Do not retry with a guessed slug or silently switch model. Record the observed effective vendor/model/effort from dispatch or resolved config. Label unverifiable values `unknown`. If observed settings violate a gate, the resulting review cannot count.
+Resolve each route once per unchanged checkout, configuration, band and phase, and again after settings change or the hook refuses a call.
 
-For Claude use a fresh, enforceably read-only context for required review. A named model on a subagent or session is usable only if the host can establish effective model and required effort. Stock `/codex:review` is supplementary and does not inherit direct-task band enforcement.
+1. **Model.** Claude Fable and GPT Astra are banned in every stage. Take the first that applies:
+   1. for a recheck, the original reviewer's recorded model, passed explicitly. If it is unknown, the developer decides or a new eligible review is needed; don't substitute one;
+   2. the developer's explicit choice or the approved plan;
+   3. the band's model, for a direct companion `task`;
+   4. the route's configured default, resolved with `CODEX_HOME`, the active profile and project overrides.
+
+   Check availability against the installed route and the account's model list when you can. Stop if eligibility is unknown or the model is unavailable.
+2. **Effort.** Controlled review and recheck need high or above, and the band's effort is a floor for a direct companion `task`. Use the explicit choice when it meets both floors, and raise a conflict before dispatch when it doesn't. Otherwise use the band's value, or the configured default, raised to the stage minimum. If the route can't prove the minimum, pass a supported value that meets it or leave the required review outstanding.
+3. **Pass** `--model` for any selected override and `--effort` for any explicit or raised value. Leave a flag unset when a qualifying default applies. Never retry with a guessed slug or switch models silently.
+4. **Record** the vendor, model and effort observed at dispatch or in the resolved configuration, and `unknown` for what you can't verify. A review whose observed settings break a gate doesn't count.
+
+**On the Claude side,** a required review needs a fresh context with enforced read-only access. A named model on a subagent or session counts only if the host can establish the model and effort that ran. Stock `/codex:review` is supplementary and gets no band enforcement.

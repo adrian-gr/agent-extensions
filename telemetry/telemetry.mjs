@@ -17,7 +17,7 @@ export const RUN_COLUMNS = ['schema_version', 'run_id', 'parent_run_id', 'projec
   'requests', 'source', 'coverage'];
 export const FINDING_COLUMNS = ['schema_version', 'finding_id', 'recorded_at', 'project', 'task_id', 'phase', 'category',
   'severity', 'problem', 'found_by_vendor', 'disposition', 'root_cause', 'root_cause_status'];
-// One row per completed task, from its Packet (plugins/task/references/execution.md#packet).
+// One row per completed task, from its Packet (plugins/task/references/record.md#packet).
 export const TASK_COLUMNS = ['schema_version', 'project', 'task_id', 'lane', 'candidate', 'first_pass_verify',
   'first_pass_review', 'spec_minutes', 'review_minutes', 'rework_minutes', 'imported_at'];
 // Phase from a prompt's or skill argument's opening words (workflow-baseline.mjs kind()).
@@ -94,7 +94,8 @@ const iso = ms => (Number.isFinite(ms) ? new Date(ms).toISOString() : null);
 const sum = values => (values.some(Number.isFinite) ? values.reduce((total, value) => total + (Number.isFinite(value) ? value : 0), 0) : null);
 const texts = row => (typeof row.message?.content === 'string' ? [row.message.content]
   : (Array.isArray(row.message?.content) ? row.message.content : []).map(block => block.text ?? '').filter(Boolean));
-export const taskPath = text => text?.match(/(?:^|[\s"'`(])((?:[\w.-]+[\\/])*tasks[\\/][\w.-]+\.md)/)?.[1].replaceAll('\\', '/') ?? null;
+const TASK_PATH = /(?:^|[\s"'`(])((?:[\w.-]+[\\/])*tasks[\\/][\w.-]+\.md)/;
+export const taskPath = text => text?.match(TASK_PATH)?.[1].replaceAll('\\', '/') ?? null;
 const stepOf = text => text?.match(/\b(step \d+|all|final|recheck|one cycle)\b/i)?.[1].toLowerCase() ?? null;
 
 function laneOf(cwd, task) {
@@ -129,6 +130,27 @@ function requestsOf(rows, seen) {
     found.set(id, row);
   }
   return [...found.values()].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+}
+
+// The one task a session works on, for runs that don't name it: follow-up turns, a definition that creates its file.
+// Taken from the skill runs' arguments, else the first prompt, else the task files a task skill's session edited.
+// Several tasks at one level: null, as the work can't be told apart. `from` is when the task work starts.
+function sessionTask(rows, runs, cwd) {
+  const from = Math.min(...runs.filter(run => run.task_id || run.skill.startsWith('task:')).map(run => run.t));
+  const only = tasks => (new Set(tasks).size === 1 ? tasks[0] : null);
+  const named = runs.map(run => run.task_id).filter(Boolean);
+  if (named.length) return { task: only(named), from };
+  const prompt = rows.find(row => row.type === 'user' && !row.isMeta && texts(row).length);
+  const prompted = [...(prompt ? texts(prompt).join('\n') : '').matchAll(new RegExp(TASK_PATH, 'g'))].map(m => m[1].replaceAll('\\', '/'));
+  if (prompted.length) return { task: only(prompted), from: -Infinity };
+  if (!Number.isFinite(from)) return { task: null, from };
+  const root = `${cwd.replaceAll('\\', '/')}/`.toLowerCase();
+  const edited = rows.flatMap(row => (Array.isArray(row.message?.content) ? row.message.content : []))
+    .filter(block => block.type === 'tool_use' && ['Edit', 'Write'].includes(block.name))
+    .map(block => String(block.input?.file_path ?? '').replaceAll('\\', '/'))
+    .filter(path => path.toLowerCase().startsWith(root)).map(path => path.slice(root.length))
+    .filter(path => /^tasks\/[\w.-]+\.md$/.test(path) && !/template/i.test(path));
+  return { task: only(edited), from };
 }
 
 export function claudeRuns(file, seen = new Set()) {
@@ -167,6 +189,14 @@ export function claudeRuns(file, seen = new Set()) {
   for (const request of requestsOf(rows, seen)) {
     const run = owner(request);
     groups.set(run, [...(groups.get(run) ?? []), request]);
+  }
+  const { task, from } = sessionTask(rows, runs, cwd);
+  if (task) {
+    const lane = laneOf(cwd, task);
+    // `main` is one row, so it counts for the task only when all of it came after the task work started.
+    const mainStart = Date.parse(groups.get(main)?.[0].timestamp);
+    for (const run of runs) if (!run.task_id && run.t >= from) Object.assign(run, { task_id: task, lane });
+    if (mainStart >= from) Object.assign(main, { task_id: task, lane });
   }
   const out = [...groups].map(([run, requests]) => ({ ...run, ...claudeUsage(requests) }));
   for (const sub of walk(join(dirname(file), session, 'subagents')).filter(path => /agent-[^\\/]+\.jsonl$/.test(path))) {
@@ -247,22 +277,25 @@ export function collect(src) {
 }
 
 // A value once known is kept: host data disappears over time (pruned job state, moved task files),
-// so a later collect may see less, and its nulls must not erase what an earlier one stored.
+// so a later collect may see less, and its nulls must not erase what an earlier one stored. A Claude run's task is
+// the exception: it comes from the transcript itself, and a session that moves on to a second task loses it.
 export function store(dir, runs) {
   const file = join(dir, 'runs.jsonl');
   const known = new Map(latest(read(file), 'run_id').map(run => [run.run_id, run]));
   const merged = runs.map(run => {
     const previous = known.get(run.run_id);
-    return previous ? ordered(Object.fromEntries(RUN_COLUMNS.map(c => [c, run[c] ?? previous[c]])), RUN_COLUMNS) : run;
+    const dropped = run.vendor === 'claude' && !run.task_id ? ['task_id', 'lane'] : [];
+    return previous ? ordered(Object.fromEntries(RUN_COLUMNS.map(c => [c, run[c] ?? (dropped.includes(c) ? null : previous[c])])), RUN_COLUMNS) : run;
   });
   return append(file, merged.filter(run => !known.has(run.run_id) || JSON.stringify(known.get(run.run_id)) !== JSON.stringify(run)));
 }
 
 // attempt: the nth run of the same task, phase, step and vendor, so retries and corrections can be counted.
+// A codex-collaborator run continues the phase that called it, and the Codex job it starts is counted itself.
 export function withAttempts(runs) {
   const counts = new Map();
   return [...runs].sort((a, b) => String(a.started_at).localeCompare(String(b.started_at))).map(run => {
-    if (!run.task_id || !run.phase || run.phase === 'subagent') return { ...run, attempt: null };
+    if (!run.task_id || !run.phase || run.phase === 'subagent' || run.skill?.startsWith('codex-collaborator:')) return { ...run, attempt: null };
     const key = [run.project, run.task_id, run.phase, run.step, run.vendor].join('|');
     counts.set(key, (counts.get(key) ?? 0) + 1);
     return { ...run, attempt: counts.get(key) };
@@ -301,6 +334,16 @@ export function finding(dir, options) {
   return row;
 }
 
+// "Human minutes:" parts, in any order; a part left out is unknown (null), not 0. Anything else is reported, not dropped.
+function humanMinutes(packet) {
+  const text = packet.match(/Human minutes:[ \t]*([^\r\n]*)/)?.[1].trim() ?? '';
+  if (!text || /^not recorded\b/.test(text)) return {};
+  if (!/^(spec|review|rework) \d+( \/ (spec|review|rework) \d+)*$/.test(text)) {
+    return { warning: `Human minutes "${text.slice(0, 60)}" not imported; write the parts you know, for example "review 120" or "spec 10 / review 5 / rework 0"` };
+  }
+  return Object.fromEntries([...text.matchAll(/(\w+) (\d+)/g)].map(m => [m[1], Number(m[2])]));
+}
+
 // A completed task's Packet: Candidate, First pass and Human minutes. Nothing else of the task file is stored.
 export function importTask(dir, file) {
   const path = resolve(file);
@@ -314,18 +357,17 @@ export function importTask(dir, file) {
   if (pass && (!['yes', 'no', 'pending', 'unavailable'].includes(pass[1]) || !['yes', 'no', 'n/a'].includes(pass[2]))) {
     throw new Error(`${file}: unrecognized First pass values "${pass[0]}"`);
   }
-  const minutes = packet.match(/Human minutes: spec (\d+) \/ review (\d+) \/ rework (\d+)/);
+  const minutes = humanMinutes(packet);
   const row = ordered({ schema_version: SCHEMA, project: basename(root), task_id: task,
     lane: laneOf(root, task) ?? packet.match(/^## Packet:.*—\s*(lightweight|standard|controlled)\b/im)?.[1].toLowerCase() ?? null,
     candidate: packet.match(/^Candidate: ([0-9a-f]{7,40})\b/m)?.[1] ?? null,
     first_pass_verify: pass?.[1] ?? null, first_pass_review: pass?.[2] ?? null,
-    spec_minutes: minutes ? Number(minutes[1]) : null, review_minutes: minutes ? Number(minutes[2]) : null,
-    rework_minutes: minutes ? Number(minutes[3]) : null }, TASK_COLUMNS);
+    spec_minutes: minutes.spec, review_minutes: minutes.review, rework_minutes: minutes.rework }, TASK_COLUMNS);
   const tasksFile = join(dir, 'tasks.jsonl');
   const known = loadTasks(dir).find(item => taskKey(item) === taskKey(row));
   const same = known && TASK_COLUMNS.every(c => c === 'imported_at' || known[c] === row[c]);
   if (!same) append(tasksFile, [{ ...row, imported_at: new Date().toISOString() }]);
-  return { row, written: !same };
+  return { row, written: !same, warning: minutes.warning ? `${file}: ${minutes.warning}` : null };
 }
 
 const median = values => {
@@ -386,7 +428,7 @@ function taskTable(tasks, runs) {
   const body = [...groups].map(([lane, group]) => [lane, group.length,
     known(group, 'first_pass_verify').filter(t => t.first_pass_verify === 'yes').length, known(group, 'first_pass_verify').length,
     known(group, 'first_pass_review').filter(t => t.first_pass_review === 'yes').length, known(group, 'first_pass_review').length,
-    median(group.map(t => (t.spec_minutes === null ? null : t.spec_minutes + t.review_minutes + t.rework_minutes))) ?? '—',
+    median(group.map(t => sum([t.spec_minutes, t.review_minutes, t.rework_minutes]))) ?? '—',
     median(group.map(t => output(t, 'claude'))) ?? '—', median(group.map(t => output(t, 'codex'))) ?? '—']);
   return [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...body.map(cells => `| ${cells.join(' | ')} |`)].join('\n');
 }
@@ -449,7 +491,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const dir = dataDir();
       let written = 0;
       for (const file of files) {
-        try { written += importTask(dir, file).written ? 1 : 0; } catch (error) {
+        try {
+          const result = importTask(dir, file);
+          written += result.written ? 1 : 0;
+          if (result.warning) console.error(`Warning: ${result.warning}`);
+        } catch (error) {
           // A task without a Packet isn't complete yet: skip it, so `import tasks/*.md` works.
           console.error(error.message);
           if (!/has no Packet/.test(error.message)) process.exitCode = 1;

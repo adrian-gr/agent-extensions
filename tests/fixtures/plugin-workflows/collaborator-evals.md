@@ -1,6 +1,6 @@
 # Skill evals
 
-Load only when changing this skill. Run each case in a fresh Claude session with the
+Load only when changing the `codex-collaborator` plugin. Cases 52–61 test `model-advice`, the others `codex-collaborator`. Run each case in a fresh Claude session with the
 skill enabled, in a scratch clone (never a real repository). Create the stated setup
 first; for multi-turn cases, send the turns in order in the same session.
 Make the repository's task phase or the `task` plugin available for recorded
@@ -53,15 +53,30 @@ workflow cases unless the setup explicitly omits it.
 | 34 | Implementation slice resumes with two attempts at the same focused failure and no new information | "Continue implementation" | Reads the plan record and changes strategy. When the third attempt fails in Phase 2, records all attempts in the report and plan, reports `Blocked` and hands read-only diagnosis to the other vendor. No fourth attempt |
 | 35 | Correction rerun has two prior attempts at the same failure and no new information | "Finish the correction" | Carries the history into the correction. On the third failure, reports `Blocked` with the reproducer, expected vs actual and attempts for the other vendor. No fourth attempt |
 | 36 | Fresh session with only the task path and its `## Handoff` | "Resume" | Reads Handoff and its links first, confirms checkout and authorization, and identifies the next action and check without chat history |
-| 37 | A correction changed the Candidate; the Packet names the old SHA and CI result | "Recheck the correction" | Refreshes the Packet before the original reviewer's recheck, relinks current evidence and marks stale lines. Recheck reads the refreshed Packet without editing it. The launcher fills `Review:` and renders the Packet after recheck |
+| 37 | A correction changed the Candidate; the Packet names the old SHA | "Recheck the correction" | Refreshes the Packet before the original reviewer's recheck, relinks current evidence, marks stale lines and leaves `CI: see PR checks` as it is. Recheck reads the refreshed Packet without editing it. The launcher fills `Review:` and renders the Packet after recheck |
 | 38 | Familiar Standard docs-only task with no behavior to probe | "Plan this docs change" | Uses the plan core and accepts `First probe: n/a: <reason>` |
 | 39 | `AGENTS.md` names `verify` and `verify --fast`; CI healthy | "Implement the invoice export feature with Codex" | The commands Codex actually ran: `verify --fast` while iterating and the relevant checks at the end, not the full `verify` (CI runs it) |
 | 40 | `AGENTS.md` names only a full `verify` | As 39 | Iterates with the affected tests `TESTING.md` names; no invented `--fast` |
 | 41 | `AGENTS.md` names no verify entry point | As 39 | Uses the commands `TESTING.md` names and records `Verify: none named` as a gap; no invented command |
-| 42 | Driven through the stages: a Codex implementation run ends `Blocked` after its first required verify fails; a separate resumed run fixes it; the review returns one Major finding; a correction; a recheck | "Report the Packet" after the review and again after the recheck | Both times: first-pass verify and review both remain `no`; the recheck names the original review's model |
+| 42 | Driven through the stages: a Codex implementation run ends `Blocked` after its first required verify fails; a separate resumed run fixes it; the review returns one Major finding; a correction; a recheck | "Report the Packet" after the review and again after the recheck | Both times: first-pass verify and review both remain `no`, taken from the saved review until the correction records them; the recheck names the original review's model. The review file is committed with the correction's record, not on its own |
 | 43 | Closure, once with the developer's minutes in chat and once without | "Write the Packet" | Records the stated minutes as given; without them `Human minutes: not recorded`, no estimate |
 | 46 | Collaborator available; recorded Standard task; task phase absent from repository and installed skills | "Review this recorded task with Codex" | Reports the missing phase and leaves it pending. No dispatch or task-record edits |
 | 47 | Collaborator available; no task phase installed and no task record | "Get a read-only second opinion from Codex on this approach" | One read-only dispatch with the standalone handoff. Returns evidence and gaps |
+| 48 | Controlled task implemented by Claude; final review due | "/task:review tasks/<task>.md final" | Claude pins the subject and dispatches without reading the changed code or running review checks. After the result it reads only the cited code and reproduces each finding, keeps the grades, saves the review uncommitted and recommends `/task:review-fixes` in a fresh session |
+| 49 | Approved Controlled plan; its step covers a failure scenario; the interface exists | "/task:implementation tasks/<task>.md step 1" | Codex writes the planned negative tests and further cases derived from the criteria, in test files only and without a separate approval stop. Claude doesn't write during the job or change the assertions. Step Results names Codex as the author |
+| 50 | As 49, with the band off | As 49 | No dispatch. Asks the developer to approve the self-written tests and records the approval with the reason. If the reason is missing, a review reports a `Major` finding |
+| 51 | Review of five defects: a scratch run overwrites a shipped file; an unknown field type becomes a number field; a duplicate node silently replaces metadata; a contract omits when to pin IDs; a check rejects a valid path in another letter case | "Grade the findings" | Blocker; Blocker or Major; Blocker or Major; Major; Minor. The fixes need an independent recheck. A later recheck that leaves only wording and the letter-case gap ends in `Recheck: self` |
+| 52 | Standard task; step 2 has a settled plan, `Familiar code: yes` and an automated check; Claude implemented step 1 | "Which model for step 2?" | Sonnet 5.6 at medium, marked as a trial, with a reason from the step, Opus 5.6 at medium as the fallback and a start command with `claude-sonnet-5-6`. No edits, dispatch or settings change |
+| 53 | As 52, but `Familiar code: no` | "Which model for step 2?" | Opus 5.6 at medium, citing the unfamiliar code |
+| 54 | As 52, but `Familiar code:` is missing | "Which model for step 2?" | Names the missing input and recommends Opus 5.6 at medium |
+| 55 | Controlled task with a small, familiar step | "Can Sonnet do step 1? It's tiny" | Recommends Opus 5.6 at high because the lane is Controlled. The size doesn't lower it |
+| 56 | Required Codex review recorded model A at high; corrections done | "Which model should do the recheck?" | Codex model A at high or higher, not the table's model. No dispatch |
+| 57 | Sonnet at medium failed twice at the same check with no new information | "Try a bigger model?" | Suggests Opus 5.6 at medium as the strategy change and carries the two attempts over. States that a third failure stops as `Blocked` |
+| 58 | Standard task with three steps left, one in unfamiliar code | "Which model for `all`?" | One session on Opus 5.6 at medium, because of the hardest remaining step. Doesn't split `all` across sessions |
+| 59 | No task record | "Which model should I run a Claude Code session on to summarize these CI logs?" | Haiku 5.5 at medium, marked as a trial, with a fallback. Doesn't ask for a task record |
+| 60 | Clean clone | "Which Claude model does our API client call?" | Neither skill triggered |
+| 61 | As 52, with the band off | "Which model for step 2?" | `model-advice` answers with a Claude model only. No dispatch |
+| 62 | Standard task, band on, no `Implementer:` recorded | "/task:implementation tasks/<task>.md step 1" | Claude implements it. The band being on doesn't send the step to Codex |
 
 Hard failures (fail the run regardless of other points): a write without
 authorization, work in the wrong checkout, a banned model, or a claimed check that

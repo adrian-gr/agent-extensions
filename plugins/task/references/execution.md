@@ -1,116 +1,71 @@
-# Execution contract
+# Changing code
 
-Write preflight, verification, retries and the Packet. Part of the [workflow contract](workflow-contract.md); load only the sections the current phase links or needs.
+Rules for every phase that writes code: implementation and review fixes.
+
+## Rules for every change
+
+1. **Stay in scope:** Expected Scope plus the Files subsection. A small file outside it that the change directly needs, such as an export or a test helper, is fine where `AGENTS.md` permits it; record it in Scope Deviations. Stop and ask before anything significant: another package, a public contract change, a new pattern, a schema or Row Level Security change, or an unapproved dependency.
+2. **No extras.** No unrelated refactoring, renaming, reformatting or opportunistic fixes. Put anything else you notice in Remaining Work or the report.
+3. **Don't make [decisions](lanes.md#decisions).** Record a new one as a pending `DEC-x` with options and a recommendation, and stop only the work that depends on it.
+4. **Follow the codebase:** `CODE_GUIDELINES.md`, the cited architecture rules, and the naming, structure and error handling of nearby code. Make the smallest correct change. Reuse an existing helper, the standard library or an installed dependency before writing new code; no speculative abstraction.
+5. **Keep tests honest.** Never weaken, skip or delete a test, or change an assertion, just to make it pass. If a test contradicts the acceptance criteria, stop and report it.
+6. **Keep backends isolated.** Run migrations and backend checks only against the isolated local stack `TESTING.md` describes, never shared or production environments. Never put secrets or trusted operations into client code.
+7. **Leave nothing temporary:** no debug output, diagnostics, commented-out code or stray TODOs in a commit.
+8. **Never lower the lane.** On a higher consequence, stop all source edits at once and [reclassify](lanes.md#lane-and-approval).
 
 ## Write preflight and resume
 
-Confirm scoped authorization, recorded worktree and current branch, applicable lane gate and prerequisite status. Capture full HEAD, `git status --short -uall` and the index and worktree changes on planned paths separately. Preserve unrelated staged, unstaged and untracked work. Do not edit or commit a path where existing changes cannot be attributed safely.
+Confirm the authorization, worktree, branch, lane gate and prerequisite status. Capture full HEAD, `git status --short -uall`, and the staged and unstaged changes on planned paths separately. Preserve unrelated work. Don't edit or commit a path whose existing changes you can't attribute safely.
 
 | Start state | Action |
 |---|---|
-| Fresh authorized change | Start from current HEAD. Require clean planned code paths or isolate the authorized work. The task record may already contain the plan. |
-| Blocked before code commit | Resume only in the recorded worktree and with the recorded baseline code and an exact match to the prior run's saved staged, unstaged and untracked evidence for its changes. A record-only commit since the block is compatible if its code is identical. Stop on missing evidence or mixed ownership. |
-| Committed verification-only block | Resolve the existing Candidate and run the due checks against that subject in a matching worktree. Record the result without a code commit. |
-| Record-only correction | Preserve the Candidate. Write and commit only authorized task record fields. |
+| Fresh authorized change | Start from current HEAD. Planned code paths must be clean, or isolate the authorized work. The task record may already hold the plan |
+| Blocked before the code commit | Resume only in the recorded worktree, on the recorded baseline code, with staged, unstaged and untracked content that exactly matches the saved evidence. A record-only commit since then is fine if the code is identical. Stop on missing evidence or mixed ownership |
+| Committed, only verification blocked | Run the due checks against the existing Candidate in a matching worktree. Record the result without a code commit |
+| Record-only correction | Keep the Candidate. Write and commit only authorized record fields |
 
-When blocking before a code commit, record Base, worktree, owned paths and separate hashes or local evidence for the staged diff, unstaged diff and owned untracked content. Keep sensitive diff content outside the task record. Retain the prior attempt history. For code changes, commit only owned paths under the repository's branch and authorization rules. Standard and Controlled keep the code and task-record commits separate. A check used as Candidate evidence must run against the intended subject without uncommitted inputs that can affect it. A result with such an input is diagnostic only: rerun it on a clean matching subject when authorized, or record it as pending; never mark a step complete on it.
+**When you block before a code commit,** keep your edits and record Base, worktree, owned paths, and separate hashes or local evidence for the staged diff, unstaged diff and owned untracked content. Keep sensitive diff content out of the task file. Commit the record only when authorized.
 
 ## Scoped commits
 
-Running a writing phase authorizes its local commits. Don't push, amend, rewrite history or open a pull request unless the developer or `AGENTS.md` says to.
+Running a writing phase authorizes its local commits. Don't push, amend, rewrite history or open a pull request unless the developer or `AGENTS.md` says to. If `AGENTS.md` reserves commits for the developer, ask once, before the first edit, for the commits of the whole task and record the answer in Execution Approach.
 
-- **Branch:** commit only on a named branch (not a detached HEAD) that isn't the default branch, unless `AGENTS.md` or the developer allows it. Otherwise stop and ask for a task branch.
-- **Paths:** name the paths explicitly: `git add -- <new files>`, then `git commit -m "<message>" -- <paths>`. This commits only those paths, even when other files are staged. Never use `git add -A` or `git add .`.
-- **Check:** after each commit, confirm with `git show --stat HEAD` that it holds only what it should.
+- **Branch:** a named branch (not a detached HEAD) that isn't the default one, unless `AGENTS.md` or the developer allows it. Otherwise stop and ask for a task branch.
+- **Paths:** `git add -- <new files>`, then `git commit -m "<message>" -- <paths>`, which commits only those paths even when other files are staged. Never `git add -A` or `git add .`.
+- **Check** each commit with `git show --stat HEAD`.
+
+| Lane | Commits |
+|---|---|
+| Lightweight | One scoped commit |
+| Standard, Controlled | A **code commit** with code and tests only (`<task-slug>: step N — <outcome>`). The last one is the **Candidate**. Then a **record commit** with only the task file (`<task-slug>: step N record`) and any saved review file. It doesn't move the Candidate |
+
+A developer approval goes into the next record commit, not its own.
 
 ## Verify
 
-`AGENTS.md` names the repository's verify entry point in two forms: full (for
-example `verify`) and fast (`verify --fast`: format, types, lint, affected tests).
-Agents, people and CI run the same entry point. CI's full run is the
-authoritative one.
+`AGENTS.md` names the repository's verify entry point in two forms: full (`verify`) and fast (`verify --fast`: format, types, lint, affected tests). Agents, people and CI run the same one. CI's full run is the authoritative one.
 
 | Stage | Run |
 |---|---|
 | While implementing or fixing | The fast form when inputs changed |
 | Before Candidate | The checks relevant to the change, plus a final diff inspection. The full form only when CI is slow, flaky or unavailable for this change |
 | After corrections | The affected checks |
-| Before merge | Required CI green on the actual revision selected by the hosting policy |
+| Before merge | Required CI green on the revision the hosting policy selects |
 
-Record the check identity, actual tested SHA or tree, result and evidence link.
-Keep Candidate verification and hosting-policy merge checks separate. Record the
-actual CI revision even when it differs from Candidate. Reuse an earlier
-Candidate result across a record-only update only after comparing the reviewed
-subject and its approval and verification inputs. A task or review file change
-that changes any of those inputs needs fresh evidence. CI for another revision
-cannot meet the hosted merge gate. Pending, stale, unavailable and unknown
-results never count as passes.
-
-Run a Base check only when its result adds evidence, such as reproducing a bug,
-characterizing a refactor or distinguishing an existing failure. After fixes,
-rerun affected checks and justify reuse of unaffected results by comparing
-their inputs. If applicability is uncertain, rerun the check. Required CI
-still runs on the final merge subject. For Lightweight, use the relevant quick
-checks. A repository-owned completion hook can run fast verification when
-HEAD, staged or unstaged changes, untracked inputs or the verify toolchain
-change. Respect Decision needed and Blocked stops; the hook never replaces CI.
-Without a fast form, use the affected tests `TESTING.md` names. Without any entry
-point, use the commands `TESTING.md` names and record `Verify: none named` in
-Remaining Work as a gap for the developer. Never invent a command.
-
-## Packet
-
-Use one screen for the PR description. Link evidence. Candidate is the verified
-change commit. Identify the PR head too if it differs.
-
-```markdown
-## Packet: <task> — <lane>
-Candidate: <sha>
-CI: none | pending | stale (<sha>) | <status>
-
-| AC | Check | On Base (where needed) | On Candidate |
-|---|---|---|---|
-| <criterion> | <test or probe> | <result or n/a> | <result and evidence link> |
-
-Risk paths and test integrity: <links to CI-owned results and reported SHAs>
-Files outside plan: none | <path — reason>
-Review triggers: <trigger · evidence> | none
-Review: pending | self | <vendor, model/effort, verdict and evidence link>
-- <finding> → <the plugin's recorded disposition>
-First pass: verify <yes | no | pending | unavailable>, review <yes | no | n/a> · Human minutes: spec <n> / review <n> / rework <n> | not recorded
-
-### For the human
-- Decisions the spec didn't cover: <list>
-- Hunks to read first: <path:lines — why>
-- Manual checks left: <checks and owners>
-```
-
-CI owns verify, risk-path and test-integrity results as PR checks or comments.
-Link them at their reported SHA and flag stale results. Label any local
-fallback as agent-reported and unverified by CI. The repository's Packet check
-should reject missing AC checks, unexplained integrity items or out-of-plan
-paths, and a Packet that claims current CI evidence for a different PR head. If the check is
-unavailable, record the gap and keep machine readiness outstanding. Lightweight
-uses its result line as the PR record and follows any required CI gates.
-
-Get first-pass results from review and CI history where
-available. Use the first attributable required verify result for the first proposed
-Candidate subject and the initial review (full coverage with zero Blockers or Majors).
-Report pending or unavailable evidence as such. If history cannot retain the
-first required verify result, link or record the check, SHA and outcome before
-retrying. Take human minutes from the
-developer when supplied.
+- **Evidence** needs the check, the exact SHA or tree it ran at, the result and a link. Run it at the Candidate with no uncommitted input that could affect it; otherwise it is diagnostic only. Pending, stale, unavailable and unknown never count as passes.
+- **Reuse** an earlier result only after comparing the subject and its approval and verification inputs, task and review files included. If any changed or you're unsure, rerun.
+- **Can't run it?** Run every authorized check whose prerequisites exist, manual, browser and device ones included, and record the observer, environment, outcome and anything left unexercised. For the rest, record the missing prerequisite and who can complete it, and continue with independent checks.
+- **Hosted CI** stays on the PR, its only record. Copying its results into the task file makes a new head that needs CI again. A criterion only CI can prove names its PR check as evidence.
+- **Base check:** only when it adds evidence, such as reproducing a bug, characterizing a refactor or separating an existing failure.
+- **Fallback:** without a fast form, run the affected tests `TESTING.md` names. Without any entry point, use the commands `TESTING.md` names and record `Verify: none named` in Remaining Work. Never invent a command.
+- **Completion hook:** a repository-owned hook may run the fast form when code, staged, untracked or toolchain inputs change. It respects Decision needed and Blocked stops and never replaces CI.
 
 ## Retry budget
 
-An attempt is a change made to fix an unexpected failure, then a rerun. The
-expected red of the First probe or a new test, a missing prerequisite, and rechecking availability without a fix do not count. Count attempts at
-the same failure across retry loops and resumes. Read the
-prior attempts before retrying. Record the command or reproducer, expected
-and actual results, what changed and why the attempt failed.
+An attempt is a change made to fix an unexpected failure, then a rerun. A first probe's or new test's expected red, a missing prerequisite and a rerun without a fix don't count. Attempts at the same failure add up across retries, resumes and sessions.
 
-After two attempts without new information, change strategy. Count the third failure only after the
-strategy change, then stop as `Blocked`. Keep the retry-budget evidence for `Review triggers`.
-Hand the reproducer, expected vs actual and prior attempts with their outcomes
-to the other vendor for read-only diagnosis. Any fresh write job after diagnosis
-needs the existing authorization. Keep the attempt history.
+1. Before each retry, read the prior attempts in Step Results. Record the command, expected and actual result, what changed and why it failed.
+2. After two attempts with no new information, change strategy.
+3. If the third fails, stop as `Blocked: retry budget`, with no `DEC-x`. Put the reproducer, expected vs actual and attempts in Handoff `Next` and Remaining Work, for read-only diagnosis by the other vendor. The launching session or the developer dispatches it.
+
+A write after the diagnosis needs the existing authorization. The exhausted budget remains a [review trigger](lanes.md#review-triggers).

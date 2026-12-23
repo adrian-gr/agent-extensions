@@ -5,13 +5,13 @@ marketplace for Claude Code and Codex.
 
 | Plugin | Skills | What it does |
 | --- | --- | --- |
-| `task` | `definition`, `investigation`, `implementation`, `review`, `review-fixes` | Define a task, plan and implement its steps, review them, and address verified review findings. See [plugins/task](plugins/task/README.md). |
+| `task` | `setup`, `definition`, `investigation`, `audit`, `implementation`, `review`, `review-fixes`, `recheck`, `next` | Take a change from idea to reviewed pull request in one task file. Start with [plugins/task](plugins/task/README.md). |
 | `milestone-planning` | `milestone-planning` | `PRODUCT_REQUIREMENTS.md` → `IMPLEMENTATION_PLAN.md` with stories and milestones. |
 | `architecture` | `architecture` | Requirements + plan → `ARCHITECTURE.md` and ADRs. |
 | `docstail` | `docstail` | Create, simplify, review or audit repository documentation. |
 | `visual-design` | `visual-design` | Create, refine or critique visual design. |
 | `requirements-prototype` | `requirements-prototype` | Clickable HTML/CSS/JS prototype traced to a product spec. |
-| `codex-collaborator` | `codex-collaborator` | Claude plans and accepts; Codex investigates, implements, tests and reviews. Claude Code only; needs the [Codex plugin](https://github.com/openai/codex-plugin-cc). |
+| `codex-collaborator` | `codex-collaborator`, `model-advice` | Send single jobs to Codex and check the results; get model advice for a step. Claude Code only; needs the [Codex plugin](https://github.com/openai/codex-plugin-cc). See [plugins/codex-collaborator](plugins/codex-collaborator/README.md). |
 
 ## Install
 
@@ -41,11 +41,15 @@ codex plugin add task@agent-extensions
 Hermes installs skills, not plugins. Install each skill by its path:
 
 ```text
+hermes skills install adrian-gr/agent-extensions/plugins/task/skills/setup
 hermes skills install adrian-gr/agent-extensions/plugins/task/skills/definition
 hermes skills install adrian-gr/agent-extensions/plugins/task/skills/investigation
+hermes skills install adrian-gr/agent-extensions/plugins/task/skills/audit
 hermes skills install adrian-gr/agent-extensions/plugins/task/skills/implementation
 hermes skills install adrian-gr/agent-extensions/plugins/task/skills/review
 hermes skills install adrian-gr/agent-extensions/plugins/task/skills/review-fixes
+hermes skills install adrian-gr/agent-extensions/plugins/task/skills/recheck
+hermes skills install adrian-gr/agent-extensions/plugins/task/skills/next
 hermes skills install adrian-gr/agent-extensions/plugins/milestone-planning/skills/milestone-planning
 hermes skills install adrian-gr/agent-extensions/plugins/architecture/skills/architecture
 hermes skills install adrian-gr/agent-extensions/plugins/docstail/skills/docstail
@@ -54,7 +58,7 @@ hermes skills install adrian-gr/agent-extensions/plugins/requirements-prototype/
 ```
 
 Skills land in `~/.hermes/skills/` without a plugin prefix, so the `task` skills are
-`definition`, `investigation`, `implementation`, `review` and `review-fixes`.
+`setup`, `definition`, `review` and so on.
 Copy `plugins/task/references/` to `~/.hermes/references/`, beside `skills/`.
 
 **Other agents**: each skill is a plain [Agent Skills](https://agentskills.io) folder at
@@ -98,7 +102,8 @@ the Claude manifest and marketplace entry.
 ## Maintainer checks
 
 The [collaborator evaluation cases](tests/fixtures/plugin-workflows/collaborator-evals.md)
-define the scenarios and expected outcomes for paired host runs in scratch checkouts.
+and the [task cases](tests/fixtures/plugin-workflows/task-evals.md)
+define the scenarios and expected outcomes for host runs in scratch checkouts.
 
 Edit task lifecycle policy in `plugins/task/references/`. Edit Claude–Codex
 dispatch in the collaborator skill and its references. Run the package check,
