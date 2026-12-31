@@ -2,7 +2,7 @@
 name: implementation
 description: "Implement authorized steps of a planned task in tasks/: code, tests, required checks and an updated task record. Use for /task:implementation, \"implement step N\", \"implement the task\", `all` for every remaining step, or \"one cycle\" for a small change."
 metadata:
-  version: "0.10.0"
+  version: "0.12.0"
 ---
 
 # Implement task steps
@@ -21,7 +21,7 @@ Build exactly what is authorized, prove it with checks and keep the task record 
 
 - The task file, [by section](../../references/record.md#reading): Handoff, Goal, Acceptance Criteria, Expected Scope, Execution Approach, the current step with its Files and Tests, Risks / Decisions, Approval Record, Remaining Work. Earlier results only when the step depends on or retries them.
 - [Project docs](../../references/record.md#project-docs): `AGENTS.md`, `CODE_GUIDELINES.md`, the `TESTING.md` sections the checks use, and the architecture rules the task cites.
-- The code this step touches, the pattern named in Existing Patterns, and their tests. Don't re-investigate the task.
+- The code this step touches, the pattern named in Existing Patterns, and their tests. Don't re-investigate the task, but before changing what existing code does, search for callers, tests and stored data the plan missed. Keep them working within the approved scope; otherwise the scope, decision and lane rules decide.
 
 Follow the [rules for every change](../../references/execution.md#rules-for-every-change). No work from later steps.
 
@@ -46,7 +46,7 @@ Stop before editing, and record what would unblock it, unless:
 
 ### 3. Verify and record
 
-1. Review your own diff for scope, extras and leftovers, and fix what you find.
+1. Review your own diff against the [rules for every change](../../references/execution.md#rules-for-every-change), [compare old and new](../../references/execution.md#compare-old-and-new) when you changed existing code, and fix what you find.
 2. Make the code commit and run the required checks at it. After a correction, commit again and rerun the affected checks.
 3. Update the [result fields](../../references/record.md#result-fields) and Handoff. Before the record commit, confirm that every required check has a result or a named blocker, that statuses and checked criteria match linked evidence, and that a Controlled step has its negative tests.
 4. Make the record commit and confirm with `git status` that nothing is left over.
@@ -55,7 +55,7 @@ Stop before editing, and record what would unblock it, unless:
 ### 4. After the last step
 
 1. Confirm current evidence for every criterion and Definition of Done check at the final Candidate, and rerun stale ones.
-2. Self-review the whole task diff, from the first step's Base, and record the [review triggers](../../references/lanes.md#review-triggers).
+2. Self-review the whole task diff, from the first step's Base, and record the [review triggers](../../references/lanes.md#review-triggers). Then look for bugs outside the task: go through every function in the files it touches, the unchanged ones too, and through the real output you produced, and ask whether an ordinary, short or empty input gives what the name and docs promise. An existing test or old output that shows the behavior doesn't make it right. Write `Noticed, not changed:` in Remaining Work: at most three, each with `path:line` and its consequence, or `none`. Don't fix them.
 3. When a review is required, add `/task:review tasks/<task>.md final` to Remaining Work for the other vendor in a fresh context, at high effort for Controlled. You can't run it yourself. When no trigger fired on a Standard task, your self-review is the review.
 4. Write the [Packet](../../references/record.md#packet).
 
@@ -76,4 +76,5 @@ A full task file marked for one cycle uses the steps above, with its numbered pl
 - The [state](../../references/record.md#states), and each step run with its status and any stop condition.
 - Changed files with one line each. Checks with results; pending manual checks with owner and device; failures that existed before.
 - Criteria now checked or partly covered. Scope deviations, new decisions and proposed changes to other sections.
+- **Noticed, not changed:** the problems recorded in Remaining Work, or `none`. Always include this line.
 - The next command: the next step in a fresh session or `all`, the required review, or that the task can close. When it can close, include the Packet as the PR description.

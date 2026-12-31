@@ -22,6 +22,11 @@ export const TASK_COLUMNS = ['schema_version', 'project', 'task_id', 'lane', 'ca
   'first_pass_review', 'spec_minutes', 'review_minutes', 'rework_minutes', 'imported_at'];
 // Phase from a prompt's or skill argument's opening words (workflow-baseline.mjs kind()).
 const PHASES = { implement: 'implementation', recovery: 'diagnosis', review: 'review', recheck: 'recheck', audit: 'audit' };
+// The `engineering` skills that do the work of a `task` phase, so the two workflows can be compared.
+const ENGINEERING_PHASES = { 'engineering:define': 'definition', 'engineering:investigate': 'investigation',
+  'engineering:implement': 'implementation', 'engineering:code-check': 'review' };
+// Phase of a skill that does task work, null for any other skill.
+const taskPhase = skill => (skill.startsWith('task:') ? skill.slice(5) : ENGINEERING_PHASES[skill] ?? null);
 const TOKENS = ['input_tokens','cache_read_tokens', 'cache_write_tokens', 'output_tokens', 'reasoning_tokens'];
 // Design §4.2 categories; severity and disposition follow the workflow contract.
 const CHOICES = {
@@ -133,10 +138,11 @@ function requestsOf(rows, seen) {
 }
 
 // The one task a session works on, for runs that don't name it: follow-up turns, a definition that creates its file.
-// Taken from the skill runs' arguments, else the first prompt, else the task files a task skill's session edited.
+// Taken from the skill runs' arguments, else the first prompt, else the task files edited in the session of a skill
+// that does task work (taskPhase).
 // Several tasks at one level: null, as the work can't be told apart. `from` is when the task work starts.
 function sessionTask(rows, runs, cwd) {
-  const from = Math.min(...runs.filter(run => run.task_id || run.skill.startsWith('task:')).map(run => run.t));
+  const from = Math.min(...runs.filter(run => run.task_id || taskPhase(run.skill) !== null).map(run => run.t));
   const only = tasks => (new Set(tasks).size === 1 ? tasks[0] : null);
   const named = runs.map(run => run.task_id).filter(Boolean);
   if (named.length) return { task: only(named), from };
@@ -179,7 +185,7 @@ export function claudeRuns(file, seen = new Set()) {
     const given = args.filter(a => a.skill === inv.skill && a.t <= inv.t + 1000).at(-1)?.text ?? '';
     const task = taskPath(given);
     return { ...base, run_id: `claude:${session}:${n + 1}`, skill: inv.skill, t: inv.t,
-      phase: inv.skill.startsWith('task:') ? inv.skill.slice(5) : PHASES[kind(given)] ?? null, task_id: task, step: stepOf(given),
+      phase: taskPhase(inv.skill) ?? PHASES[kind(given)] ?? null, task_id: task, step: stepOf(given),
       lane: task ? laneOf(cwd, task) : null,
       workflow_version: versions.find(v => v.skill === inv.skill && v.t >= inv.t - 1000)?.version ?? null };
   });

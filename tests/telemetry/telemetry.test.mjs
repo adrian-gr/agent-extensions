@@ -245,6 +245,40 @@ test('a definition without a path gets the task file it edited; a pasted handoff
   assert.deepEqual(tasksOf(src, [say(20, p, 'Tidy up'), request('p', 21, undefined, u, edit(join(p, 'tasks', 't1.md')))]), { main: NONE });
 });
 
+const MATCHING = { 'engineering:define': 'task:definition', 'engineering:investigate': 'task:investigation',
+  'engineering:implement': 'task:implementation', 'engineering:code-check': 'task:review' };
+
+test('engineering skills get the phase of the matching task skill, whatever their arguments say', t => {
+  const { src, project: p } = fixture(t);
+  const phaseOf = (skill, args) => {
+    jsonl(join(src.claude, 'demo', `${S3}.jsonl`), [...invoke(20, p, skill, args), request('p', 21, skill, usage(1, 1, 0))]);
+    return byId(collect(src))[`claude:${S3}:1`].phase;
+  };
+  for (const [skill, matching] of Object.entries(MATCHING)) {
+    for (const args of ['', 'Implement tasks/t1.md step 1', 'Review tasks/t1.md']) assert.equal(phaseOf(skill, args), matching.slice(5), `${skill} ${args}`);
+  }
+  // Any other skill keeps the phase guessed from its arguments.
+  assert.equal(phaseOf('engineering:proactive', 'Implement the export'), 'implementation');
+  assert.equal(phaseOf('engineering:proactive', ''), null);
+});
+
+test('engineering skills that name no task are credited like the matching task skill; proactive is not', t => {
+  const { src, project: p } = fixture(t);
+  const u = usage(1, 1, 0);
+  const editing = skill => [...invoke(20, p, skill, 'Customers cannot scan again'), request('p', 21, skill, u, edit(join(p, 'tasks', 't1.md'))), request('q', 22, undefined, u)];
+  // The run without a path marks where the task work starts, so the follow-up before the named run counts too.
+  const namedLater = skill => [...editing(skill), ...invoke(23, p, 'task:review', 'tasks/t1.md final'), request('r', 24, 'task:review', u)];
+  const afterOther = skill => [say(18, p, 'Unrelated question'), request('o', 19, undefined, u), ...editing(skill)];
+  const twoTasks = skill => [...editing(skill), request('r', 23, undefined, u, edit(join(p, 'tasks', 't2.md')))];
+  for (const [skill, matching] of Object.entries(MATCHING)) {
+    assert.deepEqual(tasksOf(src, editing(skill)), { 1: T1, main: T1 }, skill);
+    assert.deepEqual(tasksOf(src, namedLater(skill)), { 1: T1, 2: T1, main: T1 }, skill);
+    for (const rows of [editing, namedLater, afterOther, twoTasks]) assert.deepEqual(tasksOf(src, rows(skill)), tasksOf(src, rows(matching)), `${skill} ${rows.name}`);
+  }
+  assert.deepEqual(tasksOf(src, editing('engineering:proactive')), { 1: NONE, main: NONE });
+  assert.deepEqual(tasksOf(src, namedLater('engineering:proactive')), { 1: NONE, 2: T1, main: NONE });
+});
+
 test('a session that moves on to a second task drops the task stored for its follow-ups', t => {
   const { src, project: p, session } = fixture(t);
   const dir = scratch(t);

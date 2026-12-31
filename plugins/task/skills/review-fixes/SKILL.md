@@ -2,7 +2,7 @@
 name: review-fixes
 description: "Verify the findings of a code review, fix the valid ones with regression tests and record what happened to each. Use for /task:review-fixes, \"fix the review findings\", \"address the review\" or \"apply the review comments\", with a review from any tool or person."
 metadata:
-  version: "0.10.0"
+  version: "0.11.0"
 ---
 
 # Fix review findings
@@ -43,7 +43,7 @@ Stop here, with the dispositions recorded or reported, when nothing has an autho
 
 ### 3. Verify and record
 
-1. Review your own diff, make the code commit and run the affected checks at it, final-review fixes included. A record-only correction makes no code commit and keeps the Candidate.
+1. Review your own diff, [compare old and new](../../references/execution.md#compare-old-and-new), make the code commit and run the affected checks at it, final-review fixes included. A record-only correction makes no code commit and keeps the Candidate.
 2. In Step Results, write one `Review fixes (<review document>) — Outcome` entry, and update it if the same review is processed again. If `AGENTS.md` or the template names another place for findings, use that:
    - `Reviewed: <the review's Candidate, or unknown> · Candidate: <your last code commit>` and the steps whose code changed;
    - a table: `Finding | Severity | Disposition | Change or evidence`.
@@ -56,5 +56,6 @@ Lightweight uses one scoped commit and a one-line result, with the dispositions 
 
 - The [state](../../references/record.md#states), the disposition table, and changed files with one line each.
 - Checks with results, pending manual checks with owner and device, and failures that existed before.
+- **Noticed, not changed:** at most three problems outside the task, each with `path:line` and its consequence, or `none`.
 - What needs the developer: unresolved findings, accepted trade-offs, proposed changes to the definition.
 - The next command. The [recheck rule](../../references/lanes.md#recheck) decides between `/task:recheck tasks/<task>.md <review document>` in a fresh context with the original reviewer's vendor and model, and a recorded self-check. After a review nobody required, the recheck is optional. Then any remaining steps, or closing with the Packet.

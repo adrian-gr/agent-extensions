@@ -57,7 +57,8 @@ In every Controlled step that covers a failure scenario, the vendor that doesn't
 Standard triggers, checked on the full task delta with evidence for each. Evidence you can't get is itself a trigger.
 
 - a developer flag, recorded as `Review flagged:`
-- an internal contract or dependency-manifest change
+- a changed internal contract (signature, return value or stored format) used by code outside the diff that no passing test exercises. Name that code. When tests exercise every user of it, this trigger doesn't fire. Users outside the repository are a question for the lane
+- a changed dependency manifest
 - a weakened, skipped or deleted test
 - demonstrably untested changed behavior; coverage the repository cannot measure is `not measurable` and alone is no trigger
 - more than about 400 changed lines, excluding generated or mechanical changes

@@ -11,6 +11,7 @@ marketplace for Claude Code and Codex.
 | `docstail` | `docstail` | Create, simplify, review or audit repository documentation. |
 | `visual-design` | `visual-design` | Create, refine or critique visual design. |
 | `requirements-prototype` | `requirements-prototype` | Clickable HTML/CSS/JS prototype traced to a product spec. |
+| `engineering` | `define`, `investigate`, `implement`, `proactive`, `code-check` | Take a change from request to checked code; needs no other plugin. `define` questions a rough request and writes the definition part of a task file. `investigate` traces the code, compares approaches, tries to break its own plan and writes the investigation part. `implement` builds the planned steps, proves each one and stops when the plan is wrong. `proactive` thinks ahead while building a change without a task file: callers, reuse, failures, tests. `code-check` answers eleven plain questions about finished code, especially AI-generated, or reviews a finished task, and is read-only. |
 | `codex-collaborator` | `codex-collaborator`, `model-advice` | Send single jobs to Codex and check the results; get model advice for a step. Claude Code only; needs the [Codex plugin](https://github.com/openai/codex-plugin-cc). See [plugins/codex-collaborator](plugins/codex-collaborator/README.md). |
 
 ## Install
@@ -55,6 +56,11 @@ hermes skills install adrian-gr/agent-extensions/plugins/architecture/skills/arc
 hermes skills install adrian-gr/agent-extensions/plugins/docstail/skills/docstail
 hermes skills install adrian-gr/agent-extensions/plugins/visual-design/skills/visual-design
 hermes skills install adrian-gr/agent-extensions/plugins/requirements-prototype/skills/requirements-prototype
+hermes skills install adrian-gr/agent-extensions/plugins/engineering/skills/define
+hermes skills install adrian-gr/agent-extensions/plugins/engineering/skills/investigate
+hermes skills install adrian-gr/agent-extensions/plugins/engineering/skills/implement
+hermes skills install adrian-gr/agent-extensions/plugins/engineering/skills/proactive
+hermes skills install adrian-gr/agent-extensions/plugins/engineering/skills/code-check
 ```
 
 Skills land in `~/.hermes/skills/` without a plugin prefix, so the `task` skills are
