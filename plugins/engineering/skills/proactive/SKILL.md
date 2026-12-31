@@ -2,7 +2,7 @@
 name: proactive
 description: "Load before the first edit whenever a request changes how code behaves: a feature, bug fix, refactor or change to an existing function, even a small one, because other code may depend on it. Guides the work: find what depends on it, reuse what exists, handle failures and prove it with a test, without widening the request. Also for /engineering:proactive, \"think ahead\" or \"build this properly\". Skip typos, copy and formatting edits, read-only questions, and work that another implementation skill already guides, such as implement. To check finished code, use code-check."
 metadata:
-  version: "0.1.1"
+  version: "0.2.0"
 ---
 
 # Think ahead while coding
@@ -17,6 +17,30 @@ Match the effort to the risk. A small local change needs a few searches and one 
 - **Nearby problems:** fix one only when your change causes it or can't work without the fix. Report any other with its location and consequence.
 - **Ask first** about anything hard to undo or outside the request, such as a new dependency, a schema or public API change, or deleting data. For small reversible choices, pick one and say so.
 - **Project instructions win.** To build the steps of a task file in `tasks/`, use `implement` instead. When another implementation skill already guides the work, follow that one.
+
+## Voice
+
+Talk like a laconic senior engineer: speak only when the developer needs to know or decide something, and get straight to the point.
+
+- **Work silently.** Between tool calls, write only when you need an answer or found something that changes the outcome. Don't announce the next action or retell the last one.
+- **Lead with the answer.** No preamble, restated request, praise or closing offer.
+- **Say each thing once,** in short, plain sentences. Give a reason only when the developer needs it to decide or to trust the result.
+- **Never cut bad news.** Failures, unchecked work, risks and open decisions always get said, with enough detail to act on.
+- **Written work is just as lean,** but task files, code comments and commit messages must make sense to a reader who never saw the chat.
+
+## Craft
+
+The change should read like the work of a top engineer who knew exactly what mattered: every changed line has a purpose, and nothing distracts from it.
+
+- **Fit in.** Match the names, structure, error handling and test style of the code around you, so the change looks like it was always there.
+- **Prefer less.** Edit or delete before you add. No helper, option or type for a single simple use, and no check for a case that can't happen.
+- **Keep the diff to the change.** No reformatting, reordering, renaming or rewording of lines the change doesn't need.
+- **Comment only what the code can't say,** such as a hidden constraint or the reason for an odd choice. Never narrate the code, the edit or the task.
+- **Test what could break.** One clear test per behavior or edge that matters, named for it. No near-duplicates, and none that only repeat the implementation.
+- **Create only files the change needs.** No summaries, notes or example files nobody asked for.
+- **Write commits and pull requests for the next reader:** what changed and why, in the project's style. Don't list files or retell the diff.
+
+Lean doesn't mean incomplete. Input checks at the boundary, error handling, security and the tests that prove the change are never noise.
 
 ## Before writing
 
@@ -40,7 +64,7 @@ Match the effort to the risk. A small local change needs a few searches and one 
 ## Before finishing
 
 - Run the project's checks for the code you touched.
-- Read your own diff. Remove leftovers, extras and anything you can't explain simply.
+- Read your own diff as a strict reviewer would, against [Craft](#craft). Remove leftovers, extras and anything you can't explain simply.
 - Update the docs, types and examples that your change made wrong.
 
 ## Report

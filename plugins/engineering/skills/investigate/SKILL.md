@@ -2,7 +2,7 @@
 name: investigate
 description: "Investigate the code behind a defined task with ten plain questions, such as: what really happens today, why is it like this, what depends on it, what is the simplest approach, how would each step fail. Then try to break the plan and write it into the AI Investigation section of the task file in tasks/. Use for /engineering:investigate, \"find the real cause and plan the fix\", \"compare the approaches\" or \"challenge the plan while you write it\". In a fresh session, \"check the plan\" tests a plan someone else wrote. Edits no code, unless the message adds \"and implement\" and the task is small enough to build in the same session."
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Investigate the task
@@ -22,6 +22,17 @@ Match the effort to the risk. The ten questions are for you to work through; rec
 - **The developer decides** anything that changes user-visible behavior, data, a public contract, security, a dependency, architecture or meaningful cost.
 - **Change only the AI Investigation section and, where the file has one, the Handoff block.** Don't edit code, commit or start implementing, except on the [short path](#short-path).
 - **Run only read-only commands,** such as searches, `git log` and `git blame`. Run existing tests only when the developer allows it and their side effects are safe. No installs, migrations or file generators, and nothing against local services or shared environments.
+- **Use few round trips.** Read the files you need together, each once, and chain commands that need no judgment between them. Write to the task file with the editing tool, in one edit per section, never with a generated script: quoting and line endings break those, and the section gets written twice.
+
+## Voice
+
+Talk like a laconic senior engineer: speak only when the developer needs to know or decide something, and get straight to the point.
+
+- **Work silently.** Between tool calls, write only when you need an answer or found something that changes the outcome. Don't announce the next action or retell the last one.
+- **Lead with the answer.** No preamble, restated request, praise or closing offer.
+- **Say each thing once,** in short, plain sentences. Give a reason only when the developer needs it to decide or to trust the result.
+- **Never cut bad news.** Failures, unchecked work, risks and open decisions always get said, with enough detail to act on.
+- **Written work is just as lean,** but task files, code comments and commit messages must make sense to a reader who never saw the chat.
 
 ## Before tracing
 
@@ -141,7 +152,7 @@ Otherwise fill the AI Investigation section. Keep the file's own headings and fi
 
 - Mark the steps that wait for a decision `Blocked`, and keep planning the others.
 - **Controlled work also needs** a negative check for each failure scenario, a rollback check, and negative tests written by someone other than the session that builds the step.
-- Leave out implementation code, command output and rejected ideas that nobody needs to decide on. State each fact once.
+- Leave out implementation code, command output and rejected ideas that nobody needs to decide on. State each fact once, and cut any line that wouldn't change what gets built or checked.
 - **When a plan already exists,** change only what the evidence changes, and keep step statuses, decisions and approvals. If an approved step changes, say that it needs approval again.
 - Update Handoff's next action, open items and what to read first. Then confirm with a diff that you changed nothing outside the two sections and checked no box.
 
@@ -154,7 +165,7 @@ For a small task, one session can plan and build. Do this only when the message 
 - No decision, reclassification or correction to the definition is open.
 - The plan has one or two steps.
 
-Finish the plan first, Break the plan included, and save it in the task file before the first code edit. Then load the `implement` skill and follow it for `all`. Its report replaces the one below.
+Finish the plan first, Break the plan included, and save it in the task file before the first code edit. Then load the `implement` skill and follow it for `all`. What you read in this session still counts: read a file again only if it changed. The report of `implement` replaces the one below.
 
 If a condition fails, stop after the plan and say which one. You wrote the code, so a review that is required still needs a fresh session.
 
@@ -168,4 +179,5 @@ Start with one sentence: is it ready to build, and if not, the one thing that bl
 - **Definition:** corrections you propose.
 - **Weakest point:** the likeliest way this plan fails, and what covers it.
 - **Not verified:** what you couldn't confirm, and the check that would.
+- **Noticed, not planned:** at most three bugs outside the task in the code you read, each with `path:line` and its consequence, or `none`. Always include this line.
 - **Next,** in a fresh session, after any decision above: `/engineering:investigate tasks/<task>.md check the plan` when the plan needs a check, else `/engineering:implement tasks/<task>.md all`. Controlled work also needs the developer's approval of the checked plan.

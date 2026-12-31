@@ -5,7 +5,7 @@ Rules for every phase that writes code: implementation and review fixes.
 ## Rules for every change
 
 1. **Stay in scope:** Expected Scope plus the Files subsection. A small file outside it that the change directly needs, such as an export or a test helper, is fine where `AGENTS.md` permits it; record it in Scope Deviations. Stop and ask before anything significant: another package, a public contract change, a new pattern, a schema or Row Level Security change, or an unapproved dependency.
-2. **No extras.** No unrelated refactoring, renaming, reformatting or opportunistic fixes. Put any other problem you notice in Remaining Work or the report, with its location and consequence.
+2. **No extras.** No unrelated refactoring, renaming, reformatting or opportunistic fixes. Report any other problem you notice instead, with its location and consequence.
 3. **Don't make [decisions](lanes.md#decisions).** Record a new one as a pending `DEC-x` with options and a recommendation, and stop only the work that depends on it.
 4. **Follow the codebase:** `CODE_GUIDELINES.md`, the cited architecture rules, and the naming, structure and error handling of nearby code. Make the smallest correct change. Reuse an existing helper, the standard library or an installed dependency before writing new code; no speculative abstraction.
 5. **Use only what exists.** Confirm each unfamiliar function, option, endpoint, config key, environment variable and package in the installed version, from its source, types or official documentation, never from memory. No invented values or stubs presented as finished work.
@@ -14,6 +14,14 @@ Rules for every phase that writes code: implementation and review fixes.
 8. **Keep backends isolated.** Run migrations and backend checks only against the isolated local stack `TESTING.md` describes, never shared or production environments. Never put secrets or trusted operations into client code.
 9. **Leave the diff clean.** No debug output, diagnostics, commented-out code or stray TODOs in a commit, and nothing you can't explain simply. Update the docs, types and examples in scope that the change made wrong.
 10. **Never lower the lane.** On a higher consequence, stop all source edits at once and [reclassify](lanes.md#lane-and-approval).
+
+## Compare old and new
+
+When you replaced or rewrote existing code, run the old and the new version on the same odd inputs before you call it done. The new tests prove what should change; this shows what shouldn't have.
+
+- **Inputs:** every value that reaches the changed code, from files, configuration and callers: empty, missing, badly formed, of another type (a number or `null` where text is expected), repeated, and with an extra or missing ending.
+- **Old version:** the step's Base, or `Reviewed:` for a review fix, loaded in memory (`git show <sha>:<path>`) or in a system temporary folder, never inside the repository. Remove what you created.
+- **Result:** every difference must be one the criteria ask for. Otherwise keep the old behavior, with a test, or treat it as a [decision](lanes.md#decisions). Record one line in Verification Results with the inputs compared.
 
 ## Write preflight and resume
 

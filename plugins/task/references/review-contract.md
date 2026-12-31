@@ -38,9 +38,11 @@ Record only what you can demonstrate: an input or situation, what happens, and w
 
 Grade by consequence, not by the rule or criterion a finding cites. Severity decides the recheck, never whether an unmet criterion gets fixed.
 
+Then weigh how likely the case is with the project's real inputs and users, judged from its data, docs and task. A wrong result that needs an input nobody there is likely to use is `Minor`; say in Case why it is rare. Being rare never lowers data loss, a security risk, money or a pending decision implemented.
+
 - `Blocker`: data loss, a security risk, wrong results in supported use, or a pending decision implemented.
 - `Major`: an unmet criterion with a real but limited consequence, a required test that is missing or can't fail, exceeded scope, or a record that claims evidence it doesn't have.
-- `Minor`: a gap that fails safely and visibly, wording that needs correcting, or code that should be smaller or not exist, with no wrong result or data change.
+- `Minor`: a gap that fails safely and visibly, wording that needs correcting, code that should be smaller or not exist, or a wrong result only in a rare case as above.
 
 ```markdown
 ### F-1 · Major · The scanner stays paused after a lookup error

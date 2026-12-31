@@ -2,7 +2,7 @@
 name: definition
 description: "Turn a description of a change into a task file in tasks/: goal, verifiable acceptance criteria, scope, lane and open questions. Use for /task:definition, \"define a task\" or \"create a task file\". Doesn't investigate code or plan steps."
 metadata:
-  version: "0.7.0"
+  version: "0.8.0"
 ---
 
 # Define a task
@@ -35,7 +35,7 @@ Write down what was asked and confirmed, so a fresh reader can build it and tell
    - **Follow:** the path or symbol of an existing canonical example, when one applies.
    - **Open Questions:** each missing fact or decision, the sources you inspected and what it blocks. Mark reversible assumptions.
 3. Cold-read it as someone without the chat. Where intent is unclear, ask one question at a time. When unattended, record only confirmed scope and leave the rest open.
-4. Save the file, check it against the rules, report and stop.
+4. Save the file, check it against the rules, report and [stop](#stop-here).
 
 ```markdown
 - [ ] **AC-2 · Unknown barcode** — Given a barcode that matches no product, when the customer scans it, then they see "Product not found" and can scan again.
@@ -47,3 +47,11 @@ Write down what was asked and confirmed, so a fresh reader can build it and tell
 - The file, and the lane with its reason and whether it is confirmed.
 - Open decisions with the work they block, and checks, setup or devices still to resolve.
 - The [state](../../references/record.md#states), and the next command in a fresh session: `/task:investigation tasks/<task>.md`, or what would unblock it.
+
+## Stop here
+
+This session ends with the task file, also when the developer's answers arrive in a later message and say "plan and build it" or "go ahead". Those words authorize the next session, not this one:
+
+1. Record them under Execution Approach and update the task file.
+2. Don't load the investigation or implementation skill, edit code or tests, or commit.
+3. End the report with the next command and: "Run this in a fresh session. No code was changed."

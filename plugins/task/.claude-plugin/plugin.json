@@ -1,6 +1,6 @@
 {
   "name": "task",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "Take a change from idea to reviewed pull request in one task file: define, plan, audit, implement, review, fix and recheck, with a skill that says what comes next.",
   "author": {
     "name": "Adrian Grigorov"

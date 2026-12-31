@@ -8,7 +8,7 @@
     {
       "name": "task",
       "description": "Take a change from idea to reviewed pull request in one task file: define, plan, audit, implement, review, fix and recheck, with a skill that says what comes next.",
-      "version": "0.15.0",
+      "version": "0.16.0",
       "source": "./plugins/task",
       "category": "development"
     },
@@ -50,7 +50,7 @@
     {
       "name": "engineering",
       "description": "Five skills for sound code, especially AI-generated: question a request and define the task (define), investigate the code and challenge the plan (investigate), build the plan and prove each step (implement), think ahead on a change without a task file (proactive), and check finished code against eleven plain questions (code-check).",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "./plugins/engineering",
       "category": "development"
     },

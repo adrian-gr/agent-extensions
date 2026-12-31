@@ -2,7 +2,7 @@
 name: define
 description: "Question a request with nine plain questions before anyone builds it, such as: what is the real problem, does it already exist, what is the smallest version, what must keep working. Then write the answers into the definition part of a task file in tasks/, Goal through Open Questions. Use for /engineering:define, \"think this task through\", \"is this the right thing to build?\" or \"help me define this\", above all for a rough, vague or risky request. Doesn't trace code, plan steps or implement."
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Define the task
@@ -19,6 +19,16 @@ Match the effort to the risk. A clear, small request may need no questions at al
 - **Look, don't trace.** Search enough to confirm that something exists and to name an example. How the code works and which steps to take belong to investigation.
 - **Write only the task file.** Don't edit code, commit or start the next phase. When the developer's answers also authorize planning or building, record that, finish the task file and stop: the next phase starts in a fresh session, never in this one.
 
+## Voice
+
+Talk like a laconic senior engineer: speak only when the developer needs to know or decide something, and get straight to the point.
+
+- **Work silently.** Between tool calls, write only when you need an answer or found something that changes the outcome. Don't announce the next action or retell the last one.
+- **Lead with the answer.** No preamble, restated request, praise or closing offer.
+- **Say each thing once,** in short, plain sentences. Give a reason only when the developer needs it to decide or to trust the result.
+- **Never cut bad news.** Failures, unchecked work, risks and open decisions always get said, with enough detail to act on.
+- **Written work is just as lean,** but task files, code comments and commit messages must make sense to a reader who never saw the chat.
+
 ## Before asking
 
 1. Read the request, the project's instructions, its `tasks/TASK_TEMPLATE.md` if there is one, and only the requirement sections that apply. If the message names an existing task file, read that too.
@@ -26,7 +36,7 @@ Match the effort to the risk. A clear, small request may need no questions at al
 3. Sort each answer:
    - **Confirmed:** the developer or a cited doc says so. Write it in its field.
    - **Assumed:** a reversible choice inside the scope. Write it in its field, marked `Assumption:`.
-   - **Open:** a missing fact, or a decision only the developer makes. Ask, or list it under Open Questions.
+   - **Open:** a missing fact, a [contradiction](#asking), or a decision only the developer makes. Ask, or list it under Open Questions.
 
 ## The nine questions
 
@@ -99,6 +109,7 @@ Fills each criterion's **Verify** line and **Testing**.
 
 - Ask only what would change the task, and one question at a time, starting with the answer that could change the most.
 - Give your recommended answer, the reason and what depends on it, so the developer can reply in a word.
+- **Ask about a contradiction.** When two parts of the request can't both hold, or the request conflicts with the docs or the code, ask the developer directly which one counts. Show the conflict with one concrete example and recommend an answer. Never settle it as an assumption, even when one reading looks obvious, and never report the task as ready while it is open.
 - **Challenge once.** If the request looks like the wrong fix, or something already covers it, say so with the evidence before drafting. Then follow the developer's decision.
 - Stop when the remaining answers wouldn't change what gets built, or when the developer says to go on. Everything unanswered goes to Open Questions.
 - When nobody can answer, don't wait or guess: write what is confirmed and leave the rest open.
@@ -136,8 +147,10 @@ Read the file as someone who never saw the chat, and fix what fails:
 
 - Could a junior engineer say what to build, and why?
 - Could two people disagree on whether a criterion passed? "Works correctly" and "fast" fail.
+- Would anyone build or check something differently without this line? If not, cut it.
 - Does every line have a source, and does every part of the request appear in scope, out of scope or as a question?
 - If every criterion passed, would the problem in Goal be gone?
+- Does an assumption drop or replace something the developer asked for? Then it is an open question.
 
 ## Report
 
