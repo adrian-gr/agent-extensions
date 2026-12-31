@@ -1,0 +1,9 @@
+{
+  "name": "engineering",
+  "version": "0.1.0",
+  "description": "Two skills for sound code, especially AI-generated: think ahead while building a change (proactive), and check finished code against eleven plain questions (code-check).",
+  "author": {
+    "name": "Adrian Grigorov"
+  },
+  "license": "Apache-2.0"
+}

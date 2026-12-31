@@ -8,7 +8,7 @@
     {
       "name": "task",
       "description": "Take a change from idea to reviewed pull request in one task file: define, plan, audit, implement, review, fix and recheck, with a skill that says what comes next.",
-      "version": "0.14.0",
+      "version": "0.15.0",
       "source": "./plugins/task",
       "category": "development"
     },
@@ -46,6 +46,13 @@
       "version": "0.2.2",
       "source": "./plugins/requirements-prototype",
       "category": "design"
+    },
+    {
+      "name": "engineering",
+      "description": "Two skills for sound code, especially AI-generated: think ahead while building a change (proactive), and check finished code against eleven plain questions (code-check).",
+      "version": "0.1.0",
+      "source": "./plugins/engineering",
+      "category": "development"
     },
     {
       "name": "codex-collaborator",

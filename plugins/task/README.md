@@ -60,6 +60,10 @@ Most of the cost is context that every request sends again, so:
 - **Don't add reviews the lane doesn't ask for,** and don't run a second full round. One review and a recheck is the limit without your decision.
 - **Turn off connectors and plugins** that coding sessions don't use. They load into every session.
 
+## Without a task file
+
+The task skills already look ahead before coding and question the result in review. For a change that has no task file, the [`engineering`](https://github.com/adrian-gr/agent-extensions/tree/main/plugins/engineering) plugin does this on its own: `proactive` while you build, `code-check` afterwards. Don't add them to a task phase; they repeat its rules and satisfy no task gate.
+
 ## For a team
 
 - Put the task file on the task's branch, so whoever picks it up needs only the branch and `/task:next`.

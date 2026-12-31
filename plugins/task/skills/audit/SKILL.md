@@ -2,7 +2,7 @@
 name: audit
 description: "Audit a task's implementation plan before any code is written and return APPROVED, ISSUES or NEEDS_CLARIFICATION. Use for /task:audit, \"audit the plan\" or \"run the audit\" on a task file in tasks/. Read-only."
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Audit a plan
@@ -17,7 +17,9 @@ If your session or vendor wrote the plan, or another agent will audit it, you ar
 2. Check that:
    - each claim about current behavior holds at its cited path and symbol;
    - the steps together meet every criterion, in an order that works, and each has a completion condition and a check that would fail if the behavior broke;
-   - callers, data, permissions and error cases the change affects are covered;
+   - callers, data, permissions and error cases the change affects are covered, including a dependency that is slow, missing or returns nothing;
+   - for a bug, the plan fixes the cause and not only the symptom;
+   - the functions, options, endpoints and packages it relies on exist in the version it uses or proposes, from source, types or official documentation. List what you can't confirm under Not checked;
    - no decision is hidden as an assumption, and the lane matches the consequence;
    - the plan reuses what exists and has nothing the criteria don't need;
    - for Controlled, each failure scenario has a negative check and a test author, and the rollback works.

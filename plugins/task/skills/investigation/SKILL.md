@@ -2,7 +2,7 @@
 name: investigation
 description: "Trace a defined task in tasks/ to the code and write its implementation plan: steps, files, tests, decisions and risks. Use for /task:investigation, \"investigate the task\" or \"plan the task\". Implements only when the request says so and nothing needs approval."
 metadata:
-  version: "0.9.0"
+  version: "0.10.0"
 ---
 
 # Plan a task
@@ -18,13 +18,13 @@ Find out how the code works today and plan the smallest set of reviewable steps 
 
 1. **Change nothing but the investigation fields and Handoff.** Run only read-only commands: searches, `git log`, `git blame`, listing scripts. Run existing analysis or tests as a baseline only when authorized and their side effects are acceptable. Never run migrations, generators that write files, installs, or anything against local services or remote environments.
 2. **The definition is the contract.** If the trace shows it is wrong or incomplete, report the proposed change; don't edit it.
-3. **Every claim about current behavior cites a path and symbol,** or is marked `unverified`. Never record an approval that wasn't given or a result you didn't run.
+3. **Every claim about current behavior cites a path and symbol,** or is marked `unverified`. Confirm every unfamiliar function, option, endpoint and package the plan relies on in the version it uses or proposes, from source, types or official documentation, not from memory; else mark it `unverified` too. Never record an approval that wasn't given or a result you didn't run.
 4. **Plan on the closest existing pattern** and name it. A new pattern, layer or library is a [decision](../../references/lanes.md#decisions), and names the requirement the existing approach can't meet.
 5. **If the consequence is higher than the lane,** [reclassify](../../references/lanes.md#lane-and-approval) and stop.
 
 ## Steps
 
-1. Trace each criterion to its current behavior, code, tests and gap. Confirm that the [Verify](../../references/execution.md#verify) commands and prerequisites exist. If the definition is missing, unapproved or contradictory enough to prevent a reliable trace, report that instead of planning.
+1. Trace each criterion to its current behavior, code, tests and gap. For a bug, find the cause, not only the place it shows. Search for everything that uses what will change (callers, tests, stored data, other packages) and note in the plan what must keep working. Confirm that the [Verify](../../references/execution.md#verify) commands and prerequisites exist. If the definition is missing, unapproved or contradictory enough to prevent a reliable trace, report that instead of planning.
 2. Write the plan. Every lane needs the core:
    - **Change:** files or symbols and intent.
    - **Reuse:** the existing pattern or helper.
