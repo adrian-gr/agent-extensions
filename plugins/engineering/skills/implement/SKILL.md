@@ -89,6 +89,7 @@ When unsure which one it is, take the more serious one. Don't undo or discard un
 ### 7. What did I break or leave behind?
 
 - Run the tests of everything that uses what you changed.
+- When you replaced or rewrote existing code, run the old and the new version on the same odd inputs: empty, missing, badly formed, and with an extra or missing ending. Take the old version from the step's Base, in a temporary folder outside the project. Every difference must be one the criteria ask for. Otherwise keep the old behavior, with a test, or treat it as a [decision](#when-the-plan-meets-a-surprise).
 - Read your whole diff. Remove debug output, commented-out code, stubs and stray edits. Update the docs, types and examples the change made wrong.
 
 ### 8. Could I explain every changed line to a junior?
@@ -128,7 +129,14 @@ With `all`, start the next step only when this one's due checks passed. Stop at 
 
 1. Go through every criterion and Definition of Done item. Is there current evidence for each at the final Candidate? Is the problem in Goal gone?
 2. Read the diff of the whole task as one change.
-3. Record `Review triggers:` in the last step's results, each with its evidence, or `none`. A trigger is: a developer flag, a changed internal contract or dependency manifest, a weakened or removed test, changed behavior without a test, more than about 400 changed lines, a third failed attempt, or evidence you couldn't get.
+3. Record `Review triggers:` in the last step's results, each with its evidence, or `none`. A trigger is:
+   - a developer flag
+   - a changed internal contract (signature, return value or stored format) used by code outside the diff that no passing test exercises. Name that code. Systems outside the repository are a question for the lane, not this trigger
+   - a changed dependency manifest
+   - a weakened or removed test, or changed behavior without a test
+   - more than about 400 changed lines
+   - a third failed attempt
+   - a trigger above that you couldn't check. A manual check that is waiting for its owner isn't a trigger; it stays under Remaining Work
 4. A trigger, and all Controlled work, needs an independent review: `code-check` in a fresh session, preferably with a different model. Your own check is not that review. Until its result is [recorded](#after-a-review), list it under Remaining Work.
 5. Write the pull request description in the Summary section; add the section if the file has none. If the project's template prescribes its own format, use that.
 
