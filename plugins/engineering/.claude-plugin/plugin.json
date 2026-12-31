@@ -1,7 +1,7 @@
 {
   "name": "engineering",
-  "version": "0.1.0",
-  "description": "Two skills for sound code, especially AI-generated: think ahead while building a change (proactive), and check finished code against eleven plain questions (code-check).",
+  "version": "0.2.0",
+  "description": "Five skills for sound code, especially AI-generated: question a request and define the task (define), investigate the code and challenge the plan (investigate), build the plan and prove each step (implement), think ahead on a change without a task file (proactive), and check finished code against eleven plain questions (code-check).",
   "author": {
     "name": "Adrian Grigorov"
   },

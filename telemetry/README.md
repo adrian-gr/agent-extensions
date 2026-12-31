@@ -42,7 +42,7 @@ node telemetry/telemetry.mjs finding --id <finding-id> --root-cause "Short cause
 | `project` | Folder name of the working directory |
 | `task_id`, `step` | Task file path and step (`step 2`, `all`, `final`, `recheck`) from the skill arguments or Codex prompt. Claude runs that name no task get the [session's task](#session-task) |
 | `lane` | `Lane:` line of the task file, read at collect time |
-| `phase`, `skill` | `definition`, `investigation`, `audit`, `implementation`, `review`, `review-fixes`, `recheck`, `next`, `setup`, `diagnosis`, `subagent`; the skill or agent type |
+| `phase`, `skill` | `definition`, `investigation`, `audit`, `implementation`, `review`, `review-fixes`, `recheck`, `next`, `setup`, `diagnosis`, `subagent`; the skill or agent type. Four `engineering` skills count under the matching [`task` phase](#engineering-phases) |
 | `attempt` | n-th run of the same task, phase, step and vendor: values above 1 are retries or corrections. Computed by `report` and `export`. Empty for `codex-collaborator` runs, which continue the phase that called them |
 | `workflow_version` | `<plugin>@<version>` of the skill that ran; a Codex job inherits its parent's |
 | `claude_code_version`, `vendor`, `model`, `effort` | Settings that ran. Several models or efforts in one run are joined with `+` |
@@ -58,12 +58,15 @@ Task columns: `project`, `task_id` (`tasks/<file>.md`), `lane`, `candidate`, `fi
 
 The **Completed tasks** table groups imported tasks by lane. `verify_yes` of `verify_known` is the first-pass verification rate over tasks that report `yes` or `no`; the same for review. `median_human_min` adds the minute values that are known. `median_claude_output` and `median_codex_output` are the output tokens of all the task's runs, whatever the window: a run joins a task by project and `task_id`, so work with no [session task](#session-task) is not counted. A task falls in a `--since`/`--until` window by its last run.
 
+<a name="engineering-phases"></a>
+**Engineering phases.** `engineering:define` counts as `definition`, `engineering:investigate` as `investigation`, `engineering:implement` as `implementation` and `engineering:code-check` as `review`, whatever their arguments say. They also count as task skills for the session's task below. `engineering:proactive`, like any other skill, only gets a phase guessed from its arguments. To compare the two workflows, group by `--by skill` or `--by workflow_version`.
+
 <a name="session-task"></a>
 **Session task.** Follow-up turns ("Save and fix") and a definition that creates its file name no task. They get the session's task when there is exactly one, from the first of these that names any:
 
 1. the arguments of the session's skill runs
 2. the session's first prompt, such as a pasted handoff
-3. the `tasks/` files changed with Edit or Write, when a task skill ran
+3. the `tasks/` files changed with Edit or Write, when a `task` skill or one of the four `engineering` skills above ran
 
 With several tasks the runs stay without one. So does `main` when it includes requests from before the task work started, unless the first prompt named the task. Unrelated work later in the session counts for the task, so start it in a new session.
 
@@ -71,7 +74,7 @@ Unknown values are empty (`null`), never 0. Nothing else is stored: no prompts, 
 
 ## Reading the results
 
-- **Most of the output sits in `main` runs:** work happens outside the task skills or in follow-up turns, so per-phase numbers miss it (phase `—`), even when it counts for a task. Start task work with the phase command.
+- **Most of the output sits in `main` runs:** work happens outside the `task` and `engineering` skills or in follow-up turns, so per-phase numbers miss it (phase `—`), even when it counts for a task. Start task work with the phase command.
 - **High `cache_read` per run:** long sessions re-send their context with every request. Start a fresh session per task step.
 - **Many runs with `attempt > 1`:** retries and corrections. Group findings by category to see what caused them.
 - **Review and audit phases with a large share and no findings:** a candidate for a lighter review trigger, but a risk-triggered review can be worth it even when it finds nothing (design §5).

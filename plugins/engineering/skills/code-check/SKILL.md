@@ -1,8 +1,8 @@
 ---
 name: code-check
-description: "Check written code, especially AI-generated code, against eleven plain questions, such as: will it break something else, would it hold with 10x more users, does it belong here, could a junior engineer explain it, and is every API and package it uses real. Use for /code-check, \"will this break anything?\", \"does this scale?\", \"does this belong here?\", \"is this too clever?\" or \"check this AI-generated code\" about a diff, commit, branch, pull request or file. Read-only. To review a task in tasks/, use task:review."
+description: "Check written code, especially AI-generated code, against eleven plain questions, such as: will it break something else, would it hold with 10x more users, does it belong here, could a junior engineer explain it, and is every API and package it uses real. Use for /code-check, \"will this break anything?\", \"does this scale?\", \"does this belong here?\", \"is this too clever?\" or \"check this AI-generated code\" about a diff, commit, branch, pull request, file or finished task in tasks/. Also rechecks the fixes for its own findings. Read-only."
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Check the code
@@ -18,7 +18,11 @@ Answer eleven questions about a change, with evidence from the code. Report only
 
 ## What to check
 
-Use the target in the message: a file, commit, branch or pull request. Without one, take the uncommitted changes, including untracked files; if there are none, the current branch against its merge base with the default branch. Say which you used. If there is nothing to check, say so and stop. This check satisfies no review gate of a task in `tasks/`; that needs `/task:review`.
+Use the target in the message: a file, commit, branch, pull request or task file. Without one, take the uncommitted changes, including untracked files; if there are none, the current branch against its merge base with the default branch. Say which you used. If there is nothing to check, say so and stop.
+
+**For a task file,** check everything from the first step's Base to the last Candidate, plus any uncommitted changes to its files. Its goal, criteria, constraints and scope are the stated purpose. Its results and summary are claims to verify, so read them last. Say which criteria the code meets, misses or leaves unproven. The check counts as the task's independent review only if this session wrote none of the plan or the code; say whether it does. Don't edit the task file.
+
+**To recheck fixes,** when the message asks whether findings were fixed, follow [Rechecking fixes](#rechecking-fixes) instead of the eleven questions.
 
 Read the project's instructions and code guidelines, the whole diff, and enough surrounding code to answer. If the message asks only some of the questions, answer only those.
 
@@ -60,6 +64,7 @@ If it belongs elsewhere, name the exact place.
 
 - Confirm that each unfamiliar function, option, endpoint, config key and environment variable exists in the installed version, from its source, types or official documentation, never from memory.
 - For each new dependency, confirm in the official registry that it exists and is the intended package, not a lookalike name. Check that it is maintained, has a compatible license and no known serious vulnerability. Don't look up private package names on public sites.
+- For anything the change leaves to a default (permissions, configuration, platform behavior), confirm the default in each environment it will run in. Local, CI and hosted can differ, so a pass in one doesn't prove the others.
 - Look for outdated or deprecated usage, and for invented values: sample data, placeholder URLs, made-up limits.
 
 ### 6. Does it solve the real problem?
@@ -96,7 +101,9 @@ If it belongs elsewhere, name the exact place.
 
 ## Findings
 
-Report each problem once, under the question it fits best, and only what you can show: the location, a concrete case, what happens and the smallest fix. Taste is not a finding. Put what you couldn't confirm under Not checked, never as a pass.
+Report each problem once, under the question it fits best, and only what you can show: the location, a concrete case, what happens and the smallest fix. Taste is not a finding.
+
+**Settle serious doubts before you answer.** If a doubt would be Fix first or Should fix when true, look for the answer in the code, the installed version, saved check output or the official documentation. It then becomes a finding or is dropped. If you can't settle it, list it under Open risks. Not checked is for checks you couldn't run, not for questions you didn't pursue. Never count either as a pass.
 
 - **Fix first:** breaks existing behavior, misses the purpose, loses or exposes data, uses something that doesn't exist, weakens a test or CI check to pass, can't be undone and has no safeguard, or fails at today's load.
 - **Should fix:** fails at 10x, sits in the wrong place, can't be explained by a junior, or fails without a test or signal that would show it.
@@ -123,7 +130,29 @@ Start with one sentence: is it safe to go ahead, and if not, what to fix first. 
 Then the findings, most serious first, each with `path:line`, case, consequence and fix. End with:
 
 - **Checks run:** each command and its result.
-- **Not checked:** what you couldn't confirm.
+- **Open risks:** each serious doubt you couldn't settle, its consequence if true, what you tried and who can answer it.
+- **Not checked:** the checks you couldn't run.
 - **Decide yourself:** the assumptions and trade-offs a person must confirm before merging. The developer who merges the code is responsible for it and should be able to explain it; this check doesn't replace that.
 
+For a task file, add **Next:** `/engineering:implement tasks/<task>.md` with this answer, to fix the findings or, when there are none, to record the review. The task can close only once the result is recorded.
+
 With no findings, the table and these lines are the whole answer.
+
+## Rechecking fixes
+
+Confirm that each finding is resolved and that its fix broke nothing. This is not a second full check.
+
+1. Take the findings from the message, or from the task file's Step Results. If you can't find them, ask for them and stop. Compare the version that was checked with the current one, including uncommitted changes. If you can't tell which version was checked, say so.
+2. Check each finding at the current version:
+   - **Fixed:** its case no longer occurs, and a test fails without the fix where a test can show it.
+   - **Wrong:** the evidence against it holds.
+   - **Left open:** the developer's reason is recorded.
+3. Check the corrected code, its callers and its tests for new problems. Report other problems only if you come across them.
+
+Start with one sentence: are all the findings settled, and if not, which one isn't. Then:
+
+| Finding | Claimed | Result | Evidence |
+|---|---|---|---|
+| <finding> | Fixed / Wrong / Left open | Settled / Not settled | <`path:line` or check> |
+
+Then any new findings, Checks run, Open risks and Not checked, as above. For a task file, say which versions you compared and whether this counts as independent: only if this session wrote none of the plan, the code or the fixes. End with **Next:** `/engineering:implement tasks/<task>.md` with this answer, to fix what isn't settled or to record the result.

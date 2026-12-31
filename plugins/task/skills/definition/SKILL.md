@@ -22,7 +22,7 @@ Write down what was asked and confirmed, so a fresh reader can build it and tell
 2. **Surface [decisions](../../references/lanes.md#decisions); don't settle them.** Put them under Open Questions with the work they block, unless the developer approved them on record.
 3. **Make every criterion observable and verifiable,** in the format below, with the material error and edge cases. No "works correctly". An unknown platform, device, target (accessibility, performance, offline) or check prerequisite is a question, not a guess.
 4. **Cite only paths you confirmed exist.** Don't trace implementations; that is investigation.
-5. **Record authorization in the developer's words,** or `no authorization recorded`. Defining a task doesn't authorize investigating it.
+5. **Record authorization in the developer's words,** or `no authorization recorded`. Defining a task doesn't authorize investigating it. When the developer's answers also authorize investigation or implementation, record that, finish the task file and stop: those phases start in a fresh session, never in this one.
 6. **Write only Goal through Open Questions, and the lane and next action in Handoff.** On creation leave later fields as placeholders and criteria unchecked. On resume keep `AC-n` IDs, check marks and downstream evidence. Before changing a verified criterion, flag the evidence it invalidates and what needs rechecking.
 
 ## Steps

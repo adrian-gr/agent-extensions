@@ -1,8 +1,8 @@
 ---
 name: proactive
-description: "Load before the first edit whenever a request changes how code behaves: a feature, bug fix, refactor or change to an existing function, even a small one, because other code may depend on it. Guides the work: find what depends on it, reuse what exists, handle failures and prove it with a test, without widening the request. Also for /engineering:proactive, \"think ahead\" or \"build this properly\". Skip typos, copy and formatting edits, read-only questions, and work in a task phase, `one cycle` included (the task skills cover this). To check finished code, use code-check."
+description: "Load before the first edit whenever a request changes how code behaves: a feature, bug fix, refactor or change to an existing function, even a small one, because other code may depend on it. Guides the work: find what depends on it, reuse what exists, handle failures and prove it with a test, without widening the request. Also for /engineering:proactive, \"think ahead\" or \"build this properly\". Skip typos, copy and formatting edits, read-only questions, and work that another implementation skill already guides, such as implement. To check finished code, use code-check."
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Think ahead while coding
@@ -16,7 +16,7 @@ Match the effort to the risk. A small local change needs a few searches and one 
 - **Look further, don't change more.** The request sets the scope.
 - **Nearby problems:** fix one only when your change causes it or can't work without the fix. Report any other with its location and consequence.
 - **Ask first** about anything hard to undo or outside the request, such as a new dependency, a schema or public API change, or deleting data. For small reversible choices, pick one and say so.
-- **Project instructions win.** For a task file in `tasks/` or a running task phase, `one cycle` included, use the `task` skills instead when they are installed; they already include these questions.
+- **Project instructions win.** To build the steps of a task file in `tasks/`, use `implement` instead. When another implementation skill already guides the work, follow that one.
 
 ## Before writing
 

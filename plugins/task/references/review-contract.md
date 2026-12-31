@@ -8,6 +8,7 @@ Reviewing authorizes reading and read-only checks only. Don't create or edit any
 
 - Use `git --no-optional-locks status`, `git diff --no-ext-diff --no-textconv` (diff converters need temp files a read-only sandbox refuses), `git show`, `git log`, `git blame` and searches.
 - Run existing analysis and tests, through the [Verify](execution.md#verify) entry point, only when the workspace matches the reviewed commit and their side effects fit the permissions. List any other check under Not checked.
+- Looking up public official documentation is allowed. Never put private names, code or data in a query.
 - Never run migrations, file-writing code generation, dependency installs, or anything against shared or remote environments.
 - Record `git --no-optional-locks status --short -uall` and `git diff HEAD --no-ext-diff --no-textconv | git hash-object --stdin` before you start and compare them at the end. Report any difference and leave the affected evidence outstanding.
 
@@ -29,11 +30,11 @@ Reviewing authorizes reading and read-only checks only. Don't create or edit any
 
 **Independence.** A required audit, review or recheck needs enforced read-only access, a fresh context, and the vendor that didn't write the reviewed work. A recheck also needs the original reviewer's vendor and model. Controlled review and recheck run at high effort. If any of this can't be established, the requirement stays outstanding.
 
-**Gate.** Where a review is required, end it with `Review gate: satisfied | outstanding` and the reason. It is outstanding when evidence, coverage or dispositions are missing, or a confirmed Blocker or consequential dispute is unresolved. Missing evidence of behavior keeps its criterion open. Merge CI is a gate on the PR, so its absence from the task file is not a finding. An older review without this line needs the same evidence.
+**Gate.** Where a review is required, end it with `Review gate: satisfied | outstanding` and the reason. It is outstanding when evidence, coverage or dispositions are missing, or a confirmed Blocker, consequential dispute or open risk that could be a Blocker is unresolved. Missing evidence of behavior keeps its criterion open. Merge CI is a gate on the PR, so its absence from the task file is not a finding. An older review without this line needs the same evidence.
 
 ## Findings
 
-Record only what you can demonstrate: an input or situation, what happens, and what should happen, tied to a criterion, a project rule or plainly wrong behavior. Re-read the lines to confirm the case can occur. No case, no finding: put what you couldn't confirm under Not checked.
+Record only what you can demonstrate: an input or situation, what happens, and what should happen, tied to a criterion, a project rule or plainly wrong behavior. Re-read the lines to confirm the case can occur. No case, no finding: try to settle the doubt first, then report what stays open as the skill's return format says.
 
 Grade by consequence, not by the rule or criterion a finding cites. Severity decides the recheck, never whether an unmet criterion gets fixed.
 
@@ -51,7 +52,7 @@ Grade by consequence, not by the rule or criterion a finding cites. Severity dec
 - Scope: In task scope
 ```
 
-Number findings `F-1`, `F-2`, … by severity and fill in every field. Against is a criterion, a rule link or "behavior". Scope is `In task scope`, `Outside task scope` or `Needs decision`. Propose the smallest fix in the right place, preferably by removing code. Write plain, short sentences: no praise, style preferences or vague worries.
+Number findings `F-1`, `F-2`, … and fill in every field. List findings about the code, tests and documentation first, then those about the lane, approvals and record, each group by severity. The order changes no severity or gate. Against is a criterion, a rule link or "behavior". Scope is `In task scope`, `Outside task scope` or `Needs decision`. Propose the smallest fix in the right place, preferably by removing code. Write plain, short sentences: no praise, style preferences or vague worries.
 
 ## Finding dispositions
 
